@@ -37,12 +37,14 @@ FRONT_IN = P.FRONT_FAN_X0                   # inner face of the front panel
 
 # front I/O on the top, just behind the facet (clear of the front fans and the
 # top fans; the module drops into the hollow top cover)
-# power button = a short segment of one fin (translucent green PETG, lit from
-# behind), sliding in the fin ends; it presses a sub-miniature micro switch
-# (e.g. Omron D2F-01) on the fixed front frame. No wiring in the removable
-# cover. No front ports for now.
-BUTTON_Y = 60.0                             # the fin nearest this y is the power button (top left, no fan behind)
-BUTTON_Z = (400.0, 446.0)                   # button segment of that fin
+# power button: a slim chamfered island in the fins (top left) guides a slim
+# rectangular plunger (translucent green PETG, lit from behind) that presses a
+# sub-miniature micro switch (e.g. Omron D2F-01) on the fixed front frame.
+# No wiring in the removable cover. No front ports for now.
+BUTTON_Y = 60.0                             # centred on the fin nearest this y (top left, no fan behind)
+BUTTON_Z = (400.0, 446.0)                   # island height
+ISLAND_W, ISLAND_CH = 14.0, 3.5             # slim chamfered bar around the fin
+PLUNGER_W, PLUNGER_H, PLUNGER_CH = 5.4, 30.0, 1.5
 BUTTON_TRAVEL = 1.5
 
 
@@ -357,18 +359,23 @@ def front_panel():
     cover -= inner & box(X_F - 1, Y_L - 1, Z_BOT - 1, X_F + FIN_INSET, Y_R + 1, Z_TOP + 1)   # blades behind the frame face
     for y, z in MAG_POS:
         cover -= cyl("x", (COVER_BACK - MAGNET[1] / 2 + 0.01, y, z), MAGNET[0] / 2, MAGNET[1])
-    # power button: one fin segment, guided by tongues in the fin ends above/below
+    # power button: slim chamfered island around one fin + slim plunger
     yf = button_fin_y()
     zb0, zb1 = BUTTON_Z
+    zc = (zb0 + zb1) / 2
     xf = X_F + FIN_INSET
-    cover -= box(xf - 1, yf - FIN_T / 2 - 0.3, zb0, COVER_BACK + 1, yf + FIN_T / 2 + 0.3, zb1)
-    for z0, z1 in ((zb0 - 5, zb0), (zb1, zb1 + 5)):                           # tongue slots, closed at the front (stop)
-        cover -= box(xf + 3, yf - 0.9, z0, COVER_BACK + 1, yf + 0.9, z1)
+
+    def yz_prism(w, h, ch, x0, x1):
+        f = make_face(Polyline(*_chamfered(yf - w / 2, zc - h / 2, yf + w / 2, zc + h / 2, ch, ch, ch, ch), close=True))
+        return Pos(x0, 0, 0) * (Rot(Z=90) * Rot(X=90) * extrude(f, amount=x1 - x0))
+
+    cover += yz_prism(ISLAND_W, zb1 - zb0, ISLAND_CH, xf, COVER_BACK)
+    cover -= yz_prism(PLUNGER_W + 0.6, PLUNGER_H + 0.6, PLUNGER_CH, xf - 1, COVER_BACK + 1)          # guide
+    cover -= yz_prism(PLUNGER_W + 4.6, PLUNGER_H + 4.6, PLUNGER_CH, COVER_BACK - 4, COVER_BACK + 1)  # flange pocket
     out.update(split("front_cover", cover, ys=[140], zs=[160, 330]))
-    btn = box(xf, yf - FIN_T / 2 + 0.15, zb0 + 0.3, COVER_BACK - BUTTON_TRAVEL, yf + FIN_T / 2 - 0.15, zb1 - 0.3)
-    for z0, z1 in ((zb0 - 4.7, zb0 + 1), (zb1 - 1, zb1 + 4.7)):
-        btn += box(xf + 3.3, yf - 0.75, z0, COVER_BACK - BUTTON_TRAVEL, yf + 0.75, z1)
-    out.update(light("light_power_fin", btn))                                 # translucent: its edge glows
+    plunger = yz_prism(PLUNGER_W, PLUNGER_H, PLUNGER_CH, xf, COVER_BACK - 2)
+    plunger += yz_prism(PLUNGER_W + 4, PLUNGER_H + 4, PLUNGER_CH, COVER_BACK - 3.8, COVER_BACK - 2)   # stop flange
+    out.update(light("light_power_button", plunger))                           # translucent: glows from the LED behind
     return out
 
 
