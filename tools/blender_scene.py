@@ -218,7 +218,7 @@ def camera(name, direction, lens=50):
 # exported coordinates: +x rear, +z up, window on the case's right = -y.
 # Looking at the window, the front is on your left.
 cam_main = camera("Cam window 3/4", (-0.75, -1.0, 0.55))
-camera("Cam front", (-1.0, -0.15, 0.25))
+cam_front = camera("Cam front", (-1.0, -0.15, 0.25))
 camera("Cam rear", (1.0, 0.4, 0.35))
 camera("Cam top (desk)", (-0.3, -0.6, 1.4))
 scene.camera = cam_main

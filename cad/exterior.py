@@ -10,11 +10,11 @@ LED strip behind each.
 from functools import lru_cache
 
 from build123d import (
-    HexLocations, Plane, Polyline, Pos, RegularPolygon, Rot, Sketch, chamfer,
-    extrude, make_face,
+    Axis, Polyline, Pos, Rot, chamfer, extrude, make_face,
 )
 
 from . import params as P
+from . import shell
 from .shell import (
     ACCENT, ACCENT_TRANS, ACRYLIC, BODY, D, FAN_YC, FLOOR_TOP_FAN_XC, H, S,
     TPU, W, X_F, X_R, Y_L, Y_R, box, cyl, one, slots, split,
@@ -23,9 +23,17 @@ from .shell import (
 Z_BOT = -P.FEET_H + 5                       # bottom of the skirt
 Z_PLATE = H + P.TOP_PLATE_T                 # top of the top fan plate
 Z_TOP = Z_PLATE + P.TOP_COVER_T             # top of the case
-FACET = 24.0                                # front-top facet (larger exposes the top-front rail)
-CH = 10.0                                   # other profile corners
-SIDE_CH = 4.0                               # chamfer on the side outlines
+# Chamfer legs per edge (mm). Each is as large as the 2020 frame allows with
+# >= 3 mm of wall over the frame corner (leg <= gap_a + gap_b - 4.2), so the
+# front/bottom get big facets and the tight top/rear get smaller ones.
+FACET = 26.0          # front-top facet        (frame gaps 20 + 11)
+CH_FB = 25.0          # front-bottom           (20 + 20)
+CH_RB = 20.0          # rear-bottom            (5 + 20)
+CH_RT = 11.0          # rear-top               (5 + 11)
+CH_TL, CH_TR = 11.0, 14.0     # top edges, left / window side   (5|8 + 11)
+CH_BL, CH_BR = 20.0, 20.0     # bottom edges                     (5|8 + 20)
+CH_FL, CH_FR = 20.0, 20.0     # front vertical edges             (5|8 + 20)
+CH_KL, CH_KR = 5.0, 8.0       # rear vertical edges              (5|8 + 5)
 COL_Y1 = 105.0                              # control column / grille boundary
 FRONT_IN = P.FRONT_FAN_X0                   # inner face of the front panel
 
@@ -34,34 +42,58 @@ POCKET = (175.0, 24.0, 305.0, 86.0)         # x0, y0, x1, y1 (tub stays clear of
 POCKET_Z0 = H - 33.0
 
 
+def _chamfered(u0, v0, u1, v1, c00, c10, c11, c01):
+    """Rectangle polygon with chamfered corners (legs given per corner)."""
+    return [(u0 + c00, v0), (u1 - c10, v0), (u1, v0 + c10), (u1, v1 - c11),
+            (u1 - c11, v1), (u0 + c01, v1), (u0, v1 - c01), (u0, v0 + c00)]
+
+
 @lru_cache(maxsize=1)
 def hull():
-    pts = [
-        (X_F, Z_BOT + CH), (X_F + CH, Z_BOT), (X_R - CH, Z_BOT), (X_R, Z_BOT + CH),
-        (X_R, Z_TOP - CH), (X_R - CH, Z_TOP), (X_F + FACET, Z_TOP), (X_F, Z_TOP - FACET),
-    ]
-    width = Y_R - Y_L
-    prof = extrude(make_face(Polyline(*pts, close=True)), amount=width)
-    solid = Pos(0, Y_R, 0) * (Rot(X=90) * prof)
-    side_edges = [e for e in solid.edges()
-                  if abs(e.center().Y - Y_L) < 0.01 or abs(e.center().Y - Y_R) < 0.01]
-    return chamfer(side_edges, length=SIDE_CH)
+    """Case outline = side ∩ front ∩ plan profiles, each chamfered.
+
+    Intersecting three extrusions gives crisp faceted corners where the
+    chamfers meet, like a bevelled block."""
+    big = 2000
+    # side profile (x, z), extruded along y: edges running across the width
+    side = make_face(Polyline(*_chamfered(X_F, Z_BOT, X_R, Z_TOP, CH_FB, CH_RB, CH_RT, FACET), close=True))
+    side = Pos(0, Y_R + 1, 0) * (Rot(X=90) * extrude(side, amount=Y_R - Y_L + 2))
+    # front profile (y, z), extruded along x: edges running front to back
+    front = make_face(Polyline(*_chamfered(Y_L, Z_BOT, Y_R, Z_TOP, CH_BL, CH_BR, CH_TR, CH_TL), close=True))
+    front = Pos(X_F - 1, 0, 0) * (Rot(Z=90) * Rot(X=90) * extrude(front, amount=X_R - X_F + 2))
+    # plan profile (x, y), extruded along z: vertical edges
+    plan = make_face(Polyline(*_chamfered(X_F, Y_L, X_R, Y_R, CH_FL, CH_KL, CH_KR, CH_FR), close=True))
+    plan = Pos(0, 0, Z_BOT - 1) * extrude(plan, amount=Z_TOP - Z_BOT + 2)
+    h = side & front & plan
+    bb = h.bounding_box()
+    assert abs(bb.min.X - X_F) < 0.1 and abs(bb.max.Y - Y_R) < 0.1 and abs(bb.max.Z - Z_TOP) < 0.1, bb
+    return h
 
 
 def clip(part):
     return part & hull()
 
 
-def hex_cut(y0, y1, z0, z1, x0, x1, r=6.5, gap=2.2):
-    """Hex holes through x0..x1 filling the y/z rectangle."""
-    apothem = r * 3 ** 0.5 / 2
-    pitch = 2 * apothem + gap
-    ny = int((y1 - y0) / (pitch * 0.866)) + 2
-    nz = int((z1 - z0) / pitch) + 2
-    sk = Sketch() + (HexLocations(apothem + gap / 2, ny, nz) * RegularPolygon(r, 6, rotation=30))
-    tool = extrude(Plane.YZ * sk, amount=x1 - x0)
-    tool = Pos(x0, (y0 + y1) / 2, (z0 + z1) / 2) * tool
-    return tool & box(x0 - 1, y0, z0, x1 + 1, y1, z1)
+def fins(axis, u0, u1, v0, v1, w0, w1, slot=6.0, pitch=8.5, along="u"):
+    """Cutting tool for a field of parallel fin slots (2.5 mm fins).
+
+    Same axis convention as shell.slots: (u, v) are the in-plane axes in xyz
+    order without `axis`; slots run along `along` and repeat across."""
+    ax = [a for a in "xyz" if a != axis]
+    span = (v0, v1) if along == "u" else (u0, u1)
+    n = int((span[1] - span[0] - slot) // pitch) + 1
+    start = span[0] + (span[1] - span[0] - slot - (n - 1) * pitch) / 2      # centre the field
+    tool = None
+    for i in range(n):
+        a0 = start + i * pitch
+        r = {axis: (w0, w1)}
+        if along == "u":
+            r[ax[0]], r[ax[1]] = (u0, u1), (a0, a0 + slot)
+        else:
+            r[ax[0]], r[ax[1]] = (a0, a0 + slot), (v0, v1)
+        bx = box(r["x"][0], r["y"][0], r["z"][0], r["x"][1], r["y"][1], r["z"][1])
+        tool = bx if tool is None else tool + bx
+    return tool
 
 
 def light(name, part):
@@ -112,10 +144,9 @@ def top_fan_plate():
 
 def top_cover():
     p = clip(box(X_F - 1, Y_L - 1, Z_PLATE, X_R + 1, Y_R + 1, Z_TOP + 1))
-    # hex vents over the top fans (cut along z)
+    # fins over the top fans, running front to back
     for xc in FLOOR_TOP_FAN_XC:
-        vent = _hex_z(xc - 62, xc + 62, P.FAN_Y0 + 8, W - S - 8, Z_PLATE - 1, Z_TOP + 1)
-        p -= vent
+        p -= fins("z", xc - 62, xc + 62, P.FAN_Y0 + 8, W - S - 8, Z_PLATE - 1, Z_TOP + 1, along="u")
     p -= _pocket_cut(Z_PLATE - 1, Z_TOP + 1)
     # light-line channel along the window-side top edge
     ch = box(30, W - 12, Z_TOP - 3, 400, W - 8, Z_TOP + 1)
@@ -123,16 +154,6 @@ def top_cover():
     out = split("top_cover", p, xs=[210], ys=[140])
     out.update(split("light_top", box(30, W - 12, Z_TOP - 3, 400, W - 8, Z_TOP), xs=[215], color=ACCENT_TRANS))
     return out
-
-
-def _hex_z(x0, x1, y0, y1, z0, z1, r=6.5, gap=2.2):
-    apothem = r * 3 ** 0.5 / 2
-    pitch = 2 * apothem + gap
-    nx = int((x1 - x0) / (pitch * 0.866)) + 2
-    ny = int((y1 - y0) / pitch) + 2
-    sk = Sketch() + (HexLocations(apothem + gap / 2, nx, ny) * RegularPolygon(r, 6, rotation=30))
-    tool = Pos((x0 + x1) / 2, (y0 + y1) / 2, z0) * extrude(sk, amount=z1 - z0)
-    return tool & box(x0, y0, z0 - 1, x1, y1, z1 + 1)
 
 
 def handle_pocket():
@@ -185,18 +206,29 @@ def front_panel():
     plate = chamfer([e for e in plate.edges() if e.center().X < x_back - 0.5
                      and (abs(e.center().Z - pz0) < 0.01 or abs(e.center().Z - pz1) < 0.01
                           or abs(e.center().Y - y0) < 0.01 or abs(e.center().Y - y1) < 0.01)], length=2.5)
-    # hex only in front of the fans (y 115..255), so the right front post stays hidden
-    plate -= hex_cut(y0 + 9, P.FAN_Y0 + P.FAN140 + 3, pz0 + 6, pz1 - 4, X_F - 2, x_back + 2)
+    # horizontal fins, only in front of the fans (y 115..255), so the right front post stays hidden
+    plate -= fins("x", y0 + 9, P.FAN_Y0 + P.FAN140 + 3, pz0 + 6, pz1 - 4, X_F - 2, x_back + 2, along="u")
+    plate = clip(plate)                                                  # follows the hull's corner facets
     out.update(split("front_grille", plate, zs=[235]))
     return out
 
 
+def filter_drawer():
+    """Slide-out floor filter; its front follows the bottom facet."""
+    out = shell.filter_drawer()
+    for k, v in out.items():
+        c = clip(v)
+        c.label, c.color = v.label, v.color
+        out[k] = c
+    return out
+
+
 def floor_covers():
-    """Visible inner floor; hex vents over the floor fans so their rings show."""
+    """Visible inner floor; fins over the floor fans so their rings show."""
     z0, z1 = P.MAIN_FLOOR_Z - 5, P.MAIN_FLOOR_Z - 2
     main = box(P.FRONT_FAN_POST_X, P.FAN_Y0, z0, D - S, W - S, z1)                   # covers the front bottom rail too
     for xc in FLOOR_TOP_FAN_XC:
-        main -= _hex_z(xc - 66, xc + 66, FAN_YC - 66, FAN_YC + 66, z0 - 1, z1 + 1) & cyl("z", (xc, FAN_YC, (z0 + z1) / 2), 64, 10)
+        main -= fins("z", xc - 66, xc + 66, FAN_YC - 66, FAN_YC + 66, z0 - 1, z1 + 1, along="u") & cyl("z", (xc, FAN_YC, (z0 + z1) / 2), 64, 10)
     out = split("floor_cover", main, xs=[228])
     out.update(one("floor_cover_left", box(47, S, z0, 140, P.FAN_Y0 - S - 3, z1)))
     return out
@@ -238,6 +270,9 @@ def window():
     acr = box(ACR_X[0] + 0.3, yb, ACR_Z[0] + 0.3, ACR_X[1] - 0.3, Y_R, ACR_Z[1] - 0.3)
     for x, z in STANDOFFS:
         acr -= cyl("y", (x, Y_R - t_acr / 2, z), 3.0, 10)
+    # trim to the hull outline on the outer face: straight edges, laser-cuttable
+    outer = (hull() & box(X_F - 5, Y_R - 0.2, Z_BOT - 5, X_R + 5, Y_R + 1, Z_TOP + 5)).faces().sort_by(Axis.Y)[-1]
+    acr &= extrude(outer, amount=t_acr + 1, dir=(0, -1, 0))
     out.update(one("acrylic_window", acr, ACRYLIC))
     for i, (x, z) in enumerate(STANDOFFS):
         out.update(one(f"standoff_cap_{i+1}", cyl("y", (x, Y_R + 2.5, z), 6.5, 5), ACCENT))
@@ -255,7 +290,7 @@ def rear_panel():
     p -= box(D - 1, S + 3, S + 3, X_R + 1, S + P.PSU_H - 3, S + P.PSU_W - 3)
     p -= box(D - 1, S - 6, S - 6, D + 2, S + P.PSU_H + 6, S + P.PSU_W + 6)
     p -= box(D - 1, gpu_y0 - 5, P.GPU_Z0 - 10, D + 2, W - S + 3, P.GPU_Z0 + P.GPU_MAX_H + 10)
-    p -= hex_cut(30, 85, 200, 440, D - 1, X_R + 2, r=5)                      # clear of post_tray_rear (y 90)
+    p -= fins("x", 30, 85, 200, 440, D - 1, X_R + 2, along="u")                      # clear of post_tray_rear (y 90)
     gpu_post_y = gpu_y0 + P.GPU_MAX_T + 4                                   # post_gpu_mount starts here
-    p -= hex_cut(gpu_y0 + 2, gpu_post_y - 3, 30, P.GPU_Z0 - 15, D - 1, X_R + 2, r=5)
+    p -= fins("x", gpu_y0 + 2, gpu_post_y - 3, 30, P.GPU_Z0 - 15, D - 1, X_R + 2, along="u")
     return split("rear_panel", p, ys=[140], zs=[235])

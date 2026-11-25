@@ -78,7 +78,7 @@ def _fan(c, name, size, thick, normal, at):
 def printed_parts(frame):
     parts = {}
     parts.update(motherboard_tray())
-    for builder in (exterior.floor_plate, exterior.floor_covers, exterior.base_skirt, shell.filter_drawer,
+    for builder in (exterior.floor_plate, exterior.floor_covers, exterior.base_skirt, exterior.filter_drawer,
                     exterior.top_fan_plate, exterior.top_cover, exterior.handle_pocket, shell.front_fan_tiles,
                     exterior.front_panel, exterior.left_panel, exterior.window, exterior.rear_panel,
                     shell.radiator_frame, shell.psu_supports, shell.gpu_support):
@@ -126,6 +126,29 @@ def print_orientation(part):
     return place_min(part, 0, 0, 0)
 
 
+HULL_EXEMPT = ("foot_", "standoff_cap_")   # meant to stand proud of the outline
+
+
+def hull_check(printed):
+    """Every printed part (and the acrylic) must stay inside the faceted hull."""
+    h = exterior.hull()
+    hb = h.bounding_box()
+    out = []
+    for name, part in printed.items():
+        if name.startswith(HULL_EXEMPT):
+            continue
+        b = part.bounding_box()
+        m = 30.0                                  # deep inside: cannot cross the chamfers
+        if (b.min.X > hb.min.X + m and b.max.X < hb.max.X - m and b.min.Y > hb.min.Y + m
+                and b.max.Y < hb.max.Y - m and b.min.Z > hb.min.Z + m and b.max.Z < hb.max.Z - m):
+            continue
+        r = part - h
+        v = r.volume if r is not None else 0.0
+        if v > 1.0:
+            out.append(f"- {name}: {v:.0f} mm³ outside")
+    return out
+
+
 def to_world(part):
     """Design coordinates -> real handedness.
 
@@ -144,6 +167,7 @@ def main():
     comps = components()
     printed = printed_parts(frame)
     hw = shell.hardware()
+    outside = hull_check(printed)
     frame = [to_world(f) for f in frame]
     comps, printed, hw = ({k: to_world(v) for k, v in d.items()} for d in (comps, printed, hw))
 
@@ -181,6 +205,7 @@ def main():
             if v > 1.0:
                 hits.append(f"- {a} × {f.label}: {v:.0f} mm³")
     lines += ["## Collisions", ""] + (hits or ["None."]) + [""]
+    lines += ["## Outside the hull", ""] + (outside or ["None."]) + [""]
 
     # print files
     stl = OUT / "stl"
