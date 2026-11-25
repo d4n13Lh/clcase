@@ -126,22 +126,31 @@ def fins(axis, u0, u1, v0, v1, w0, w1, slot=6.0, pitch=8.5, along="u"):
     return tool
 
 
-def slant_vents(free, x0, x1, w=7.0, h=34.0, slant=12.0, pitch_y=14.0, pitch_z=42.0):
-    """Parallelogram slots leaning toward +y; keep only whole slots inside
-    one of the free (y0, z0, y1, z1) rectangles. Rows are centred per area."""
+def slant_vents(free, w0, w1, axis="x", w=7.0, h=34.0, slant=12.0, pitch_u=14.0, pitch_v=42.0):
+    """Parallelogram slots (MODCASE-style) through w0..w1 along `axis`.
+
+    (u, v) are the in-plane axes in xyz order without `axis`. Slots are h
+    long along v and lean toward +u; only whole slots inside one of the free
+    (u0, v0, u1, v1) rectangles are kept, centred in each rectangle."""
     tool = None
-    for y0, z0, y1, z1 in free:
-        ny = int((y1 - y0 - w - slant) // pitch_y) + 1
-        nz = int((z1 - z0 - h) // pitch_z) + 1
-        if ny < 1 or nz < 1:
+    for u0, v0, u1, v1 in free:
+        nu = int((u1 - u0 - w - slant) // pitch_u) + 1
+        nv = int((v1 - v0 - h) // pitch_v) + 1
+        if nu < 1 or nv < 1:
             continue
-        oy = y0 + (y1 - y0 - (w + slant) - (ny - 1) * pitch_y) / 2
-        oz = z0 + (z1 - z0 - h - (nz - 1) * pitch_z) / 2
-        for j in range(nz):
-            for i in range(ny):
-                u, v = oy + i * pitch_y, oz + j * pitch_z
-                face = make_face(Polyline((u, v), (u + w, v), (u + w + slant, v + h), (u + slant, v + h), close=True))
-                cell = Pos(x0, 0, 0) * (Rot(Z=90) * Rot(X=90) * extrude(face, amount=x1 - x0))
+        ou = u0 + (u1 - u0 - (w + slant) - (nu - 1) * pitch_u) / 2
+        ov = v0 + (v1 - v0 - h - (nv - 1) * pitch_v) / 2
+        for j in range(nv):
+            for i in range(nu):
+                u, v = ou + i * pitch_u, ov + j * pitch_v
+                prism = extrude(make_face(Polyline((u, v), (u + w, v), (u + w + slant, v + h), (u + slant, v + h), close=True)),
+                                amount=w1 - w0)
+                if axis == "x":                      # (u, v) = (y, z)
+                    cell = Pos(w0, 0, 0) * (Rot(Z=90) * Rot(X=90) * prism)
+                elif axis == "y":                    # (u, v) = (x, z)
+                    cell = Pos(0, w1, 0) * (Rot(X=90) * prism)
+                else:                                # (u, v) = (x, y)
+                    cell = Pos(0, 0, w0) * prism
                 tool = cell if tool is None else tool + cell
     return tool
 
@@ -202,8 +211,8 @@ def top_cover():
     p = clip(box(X_F - 1, Y_L - 1, Z_PLATE, X_R + 1, Y_R + 1, Z_TOP + 1))
     p -= box(X_F + 40, Y_L + 30, Z_PLATE - 1, X_R - 35, Y_R - 28, Z_TOP - skin)
     # fins over the top fans, running front to back
-    for xc in FLOOR_TOP_FAN_XC:
-        p -= fins("z", xc - 62, xc + 62, P.FAN_Y0 + 8, W - S - 8, Z_PLATE - 1, Z_TOP + 1, along="u")
+    p -= slant_vents([(xc - 64, FAN_YC - 64, xc + 64, FAN_YC + 64) for xc in FLOOR_TOP_FAN_XC],
+                     Z_PLATE - 1, Z_TOP + 1, axis="z", h=36.0, pitch_v=43.0)
     p -= _pocket_cut(Z_PLATE - 1, Z_TOP + 1)
     # front I/O, facing up: power, USB-C, 2 × USB-A, audio
     p -= cyl("z", (IO_XC, PORTS_Y["power"], Z_TOP), 8.5, 20)
@@ -328,8 +337,9 @@ def floor_covers():
 def left_panel():
     p = clip(box(FRONT_IN, Y_L - 1, -P.FLOOR_PLATE_T, D, 0, Z_PLATE))      # from the front panel: no corner gap
     p -= box(FRONT_IN + 30, Y_L + 3, 30, D - 30, 1, H - 30)                 # hollow: 3 mm skin, rims carry the chamfers
-    p = slots(p, "y", P.RAD_X0 + 8, P.RAD_X0 + P.RAD_W - 8, P.RAD_Z0 + 10, P.RAD_Z0 + P.RAD_L - 10, Y_L - 2, 1, 5, 10, along="u")
-    p = slots(p, "y", D - P.PSU_L + 10, D - S - 5, S + 8, S + P.PSU_W - 8, Y_L - 2, 1, 5, 10, along="u")   # stop before the rear post
+    p -= slant_vents([(P.RAD_X0 + 6, P.RAD_Z0 + 8, P.RAD_X0 + P.RAD_W - 6, P.RAD_Z0 + P.RAD_L - 8),   # radiator exhaust
+                      (D - P.PSU_L + 8, S + 6, D - S - 5, S + P.PSU_W - 6)],                         # PSU intake
+                     Y_L - 2, 1, axis="y")
     for x in (60, 370):
         p -= cyl("y", (x, Y_L / 2, H - 12), 2.75, 10)
     return split("left_panel", p, xs=[D / 2], zs=[235])
@@ -389,5 +399,5 @@ def rear_panel():
         (board_y + P.IO_H + 4, S + 3, gpu_post_y - 3, P.GPU_Z0 - 13),       # beside the I/O, below the GPU
         (P.TRAY_Y + 3, P.GPU_Z0 + P.GPU_MAX_H + 13, gpu_post_y - 3, H - S - 3),  # above the GPU
     ]
-    p -= slant_vents(free, D - 1, X_R + 1)
+    p -= slant_vents(free, D - 1, X_R + 1, axis="x")
     return split("rear_panel", p, ys=[140], zs=[235])

@@ -275,5 +275,5 @@ Still open, in priority order:
 - Hull = side ∩ front ∩ plan profiles with per-edge chamfers: front-top facet 36, other side-profile corners 30, top edges 24–26, bottom 23–25, front verticals 20–25, rear verticals 18–20 mm.
 - Front and rear are **fully flat** (no chamfers on their edges); the chamfers run along the top, bottom and side edges.
 - To make room: left panel 10 mm, rear panel 5 mm (flat), top cover 18 mm (all hollow with rims), feet 35 mm (15 mm open intake gap under a skirt that follows the bottom facets). Front panel 34 mm for the deep fins. Case now **469 × 298 × 526 mm ≈ 73.5 L** (was 455 × 293 × 506). The floor filter drawer now sits behind the cover (take the cover off to pull it).
-- Vents: fins on the top; rear has slanted parallelogram slots (MODCASE-style cutouts), only whole slots placed in the free areas clear of openings, bracket pockets and frame members.
+- Vents: slanted parallelogram slots (MODCASE-style cutouts) on the top (over the fans), left side (radiator exhaust, PSU intake) and rear, only whole slots placed in the free areas clear of openings, bracket pockets and frame members.
 - Build checks: collisions, parts outside the hull, bed fit.
