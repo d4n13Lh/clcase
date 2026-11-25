@@ -10,36 +10,41 @@ LED strip behind each.
 from functools import lru_cache
 
 from build123d import (
-    Axis, Polyline, Pos, Rot, chamfer, extrude, make_face,
+    Axis, Polyline, Pos, Rot, chamfer, extrude, make_face, offset,
 )
 
 from . import params as P
-from . import shell
 from .shell import (
-    ACCENT, ACCENT_TRANS, ACRYLIC, BODY, D, FAN_YC, FLOOR_TOP_FAN_XC, H, S,
+    ACCENT, ACCENT_TRANS, ACRYLIC, BODY, D, MESH, FAN_YC, FLOOR_TOP_FAN_XC, H, S,
     TPU, W, X_F, X_R, Y_L, Y_R, box, cyl, one, slots, split,
 )
 
-Z_BOT = -P.FEET_H + 5                       # bottom of the skirt
+Z_BOT = -20.0                               # bottom of the skirt (feet go below it)
 Z_PLATE = H + P.TOP_PLATE_T                 # top of the top fan plate
 Z_TOP = Z_PLATE + P.TOP_COVER_T             # top of the case
 # Chamfer legs per edge (mm). Each is as large as the 2020 frame allows with
 # >= 3 mm of wall over the frame corner (leg <= gap_a + gap_b - 4.2), so the
 # front/bottom get big facets and the tight top/rear get smaller ones.
-FACET = 26.0          # front-top facet        (frame gaps 20 + 11)
-CH_FB = 25.0          # front-bottom           (20 + 20)
-CH_RB = 20.0          # rear-bottom            (5 + 20)
-CH_RT = 11.0          # rear-top               (5 + 11)
-CH_TL, CH_TR = 11.0, 14.0     # top edges, left / window side   (5|8 + 11)
-CH_BL, CH_BR = 20.0, 20.0     # bottom edges                     (5|8 + 20)
-CH_FL, CH_FR = 20.0, 20.0     # front vertical edges             (5|8 + 20)
-CH_KL, CH_KR = 5.0, 8.0       # rear vertical edges              (5|8 + 5)
-COL_Y1 = 105.0                              # control column / grille boundary
+FACET = 36.0          # front-top facet        (frame gaps 20 + 21)
+CH_FB = 30.0          # front-bottom           (20 + 20)
+CH_RB = 30.0          # rear-bottom            (15 + 20)
+CH_RT = 30.0          # rear-top               (15 + 21)
+CH_TL, CH_TR = 26.0, 24.0     # top edges, left / window side   (10|8 + 21)
+CH_BL, CH_BR = 25.0, 23.0     # bottom edges                     (10|8 + 20)
+CH_FL, CH_FR = 25.0, 20.0     # front vertical edges (window side kept for the corner standoff)
+CH_KL, CH_KR = 20.0, 18.0     # rear vertical edges              (10|8 + 15)
 FRONT_IN = P.FRONT_FAN_X0                   # inner face of the front panel
+
+# front I/O on the top, just behind the facet (clear of the front fans and the
+# top fans; the module drops into the hollow top cover)
+IO_X = (30.0, 110.0)
+IO_Y = (95.0, 235.0)
+IO_XC = 70.0
+PORTS_Y = {"power": 215.0, "usb_c": 180.0, "usb_a1": 156.0, "usb_a2": 134.0, "audio": 112.0}
 
 # handle pocket: above the rear chamber, centred front-to-back
 POCKET = (175.0, 24.0, 305.0, 86.0)         # x0, y0, x1, y1 (tub stays clear of the tray post at y 90)
-POCKET_Z0 = H - 33.0
+POCKET_Z0 = H - 20.0                        # ≈ 41 mm deep grip from the top surface
 
 
 def _chamfered(u0, v0, u1, v1, c00, c10, c11, c01):
@@ -111,17 +116,20 @@ def floor_plate():
 
 
 def base_skirt():
-    z1, t = -P.FLOOR_PLATE_T, 4.0
-    ring = clip(box(X_F - 1, Y_L - 1, Z_BOT, X_R + 1, Y_R + 1, z1))
-    ring -= box(X_F + t, Y_L + t, Z_BOT - 1, X_R - t, Y_R - t, z1 + 1)
-    ring -= box(X_F - 1, 108, -17, X_F + t + 1, 264, z1 + 1)            # filter drawer opening
-    for a, b in ((40, 180), (250, 400)):                                # side air inlets
-        ring = slots(ring, "y", a, b, Z_BOT + 5, z1 - 3, Y_L - 1, Y_R + 1, 6, 10, along="v")
+    """Thin wall following the hull's bottom facets, open underneath: the
+    floor fans breathe through the 15 mm gap between the feet."""
+    z1, t = -P.FLOOR_PLATE_T, 3.0
+    slab = clip(box(X_F - 1, Y_L - 1, Z_BOT, X_R + 1, Y_R + 1, z1))
+    faces = slab.faces()
+    ends = [f for f in faces if abs(f.normal_at().Z) > 0.99]
+    ring = offset(slab, amount=-t, openings=ends)
+    ring -= box(X_F - 40, 108, -17, 60, 264, z1 + 1)                    # filter drawer opening (front facet)
+    for a, b in ((60, 190), (260, 400)):                                # side inlets
+        ring = slots(ring, "y", a, b, Z_BOT + 4, z1 - 3, Y_L - 5, Y_R + 5, 6, 10, along="v")
     parts = split("base_skirt", ring, xs=[210], ys=[140])
-    # angled feet (TPU pads) under the corners
-    for i, (x, y) in enumerate(((X_F + 12, Y_L + 10), (X_F + 12, Y_R - 50), (X_R - 62, Y_L + 10), (X_R - 62, Y_R - 50))):
+    for i, (x, y) in enumerate(((X_F + 30, Y_L + 22), (X_F + 30, Y_R - 62), (X_R - 80, Y_L + 22), (X_R - 80, Y_R - 62))):
         foot = box(x, y, -P.FEET_H, x + 50, y + 40, Z_BOT)
-        foot = chamfer([e for e in foot.edges() if abs(e.center().Z + P.FEET_H) < 0.01], length=4)
+        foot = chamfer([e for e in foot.edges() if abs(e.center().Z + P.FEET_H) < 0.01], length=5)
         parts.update(one(f"foot_{i+1}", foot, TPU))
     return parts
 
@@ -139,20 +147,33 @@ def top_fan_plate():
     for xc in FLOOR_TOP_FAN_XC:
         p -= cyl("z", (xc, FAN_YC, H + t / 2), 66, t + 2)
     p -= box(POCKET[0] - 3, 0, H - 1, POCKET[2] + 3, POCKET[3] + 3, H + t + 1)   # pocket tub + flange
+    p -= box(IO_X[0] - 2, IO_Y[0] - 2, H - 1, IO_X[1] + 2, IO_Y[1] + 2, H + t + 1)  # front I/O module
     return split("top_fan_plate", clip(p), xs=[D / 2], ys=[110])
 
 
 def top_cover():
+    """Hollow top: a 4 mm skin with deep rims that carry the corner chamfers."""
+    skin = 4.0
     p = clip(box(X_F - 1, Y_L - 1, Z_PLATE, X_R + 1, Y_R + 1, Z_TOP + 1))
+    p -= box(X_F + 40, Y_L + 30, Z_PLATE - 1, X_R - 35, Y_R - 28, Z_TOP - skin)
     # fins over the top fans, running front to back
     for xc in FLOOR_TOP_FAN_XC:
         p -= fins("z", xc - 62, xc + 62, P.FAN_Y0 + 8, W - S - 8, Z_PLATE - 1, Z_TOP + 1, along="u")
     p -= _pocket_cut(Z_PLATE - 1, Z_TOP + 1)
-    # light-line channel along the window-side top edge
-    ch = box(30, W - 12, Z_TOP - 3, 400, W - 8, Z_TOP + 1)
-    p -= ch
-    out = split("top_cover", p, xs=[210], ys=[140])
-    out.update(split("light_top", box(30, W - 12, Z_TOP - 3, 400, W - 8, Z_TOP), xs=[215], color=ACCENT_TRANS))
+    # front I/O, facing up: power, USB-C, 2 × USB-A, audio
+    p -= cyl("z", (IO_XC, PORTS_Y["power"], Z_TOP), 8.5, 20)
+    p -= box(IO_XC - 4.5, PORTS_Y["usb_c"] - 5.5, Z_TOP - 10, IO_XC + 4.5, PORTS_Y["usb_c"] + 5.5, Z_TOP + 1)
+    for k in ("usb_a1", "usb_a2"):
+        p -= box(IO_XC - 3.5, PORTS_Y[k] - 7.5, Z_TOP - 10, IO_XC + 3.5, PORTS_Y[k] + 7.5, Z_TOP + 1)
+    p -= cyl("z", (IO_XC, PORTS_Y["audio"], Z_TOP), 3.3, 20)
+    # light lines: window-side top edge, and one beside the I/O row
+    lines = [box(40, W - 14, Z_TOP - 3, 400, W - 10, Z_TOP + 1), box(IO_XC + 14, IO_Y[0], Z_TOP - 3, IO_XC + 18, IO_Y[1], Z_TOP + 1)]
+    for ln in lines:
+        p -= ln
+    out = split("top_cover", p, xs=[210], ys=[90])
+    out.update(split("light_top", clip(lines[0]), xs=[215], color=ACCENT_TRANS))
+    out.update(light("light_io", clip(lines[1])))
+    out.update(one("power_button", cyl("z", (IO_XC, PORTS_Y["power"], Z_TOP - 3), 8.0, 5.5), ACCENT))
     return out
 
 
@@ -171,55 +192,59 @@ def handle_pocket():
 
 # --- Front -----------------------------------------------------------------
 
+MAGNET = (10.2, 3.2)          # pocket for 10 × 3 mm N52 disc magnets (Ø, depth)
+COVER_BACK = FRONT_IN - 4.0   # cover / fixed frame interface
+MAG_POS = [(y, z) for y in (106.0, 266.0) for z in (45.0, 235.0, 425.0)]
+
+
 def front_panel():
-    region = box(X_F - 1, Y_L - 1, -P.FLOOR_PLATE_T, FRONT_IN, Y_R + 1, Z_PLATE)
-    front = clip(region)
-    column = front & box(X_F - 1, Y_L - 1, -10, FRONT_IN + 1, COL_Y1, Z_TOP)
-    grille = front & box(X_F - 1, COL_Y1, -10, FRONT_IN + 1, Y_R + 1, Z_TOP)
+    """Front = fixed frame with a fine dust mesh over the fans, plus an
+    exchangeable fin cover held by magnets.
 
-    yc = 50.0
-    column -= cyl("x", (X_F + 7, yc, 430), 8, 20)                      # power button
-    column -= box(X_F - 1, yc - 5, 404, FRONT_IN + 1, yc + 5, 408)      # USB-C
-    column -= box(X_F - 1, yc - 7, 384, FRONT_IN + 1, yc + 7, 390)      # USB-A
-    column -= box(X_F - 1, yc - 7, 369, FRONT_IN + 1, yc + 7, 375)      # USB-A
-    column -= cyl("x", (X_F + 7, yc, 354), 3.2, 20)                     # audio
-    line = box(X_F - 1, COL_Y1 - 7, 30, X_F + 6, COL_Y1 - 3, 440)        # light line along the column edge
-    column -= line
-    out = split("front_column", column, zs=[235])
-    out.update(split("light_column", box(X_F, COL_Y1 - 7, 30, X_F + 6, COL_Y1 - 3, 440), zs=[235], color=ACCENT_TRANS))
-    out.update(one("power_button", cyl("x", (X_F + 3, yc, 430), 7.5, 6), ACCENT))
+    Cover: vertical fins across the whole front, wrapping into the corner
+    chamfers; through in front of the fans, blind (3 mm back skin) elsewhere
+    so no frame shows. Hidden back ribs tie the fins at the fan seams and the
+    print split; the cover tiles are bonded into one piece."""
+    out = {}
+    fan_y = (P.FAN_Y0 + 3, P.FAN_Y0 + P.FAN140 - 3)
+    fan_z = (P.PROFILE + 8, P.PROFILE + 5 + 3 * P.FAN140 - 3)
 
-    # grille: a separate, layered plate in front of a recessed frame. Its face
-    # is angled toward the window (5 mm back at the column, flush at the
-    # window edge) and it floats with a reveal to the column.
-    gap, x_back = 3.0, X_F + 10.0
-    pz0, pz1 = 10.0, Z_TOP - FACET - 6
-    frame = grille & box(x_back, COL_Y1, -10, FRONT_IN + 1, Y_R + 1, Z_TOP)
-    frame -= box(x_back - 1, COL_Y1 + gap + 4, pz0 + 6, FRONT_IN + 2, Y_R - 8, pz1 - 6)    # opening over the fans
-    frame -= box(x_back - 1, COL_Y1 + 12, 2, x_back + 3, Y_R - 14, 6)                    # light channel under the plate
-    out.update(split("front_frame", frame, zs=[235]))
-    out.update(light("light_front_bottom", box(x_back, COL_Y1 + 12, 2, x_back + 3, Y_R - 14, 6)))
+    # fixed frame: ring around the fan area, carries the mesh and the magnets
+    frame = clip(box(COVER_BACK, Y_L - 1, -P.FLOOR_PLATE_T, FRONT_IN, Y_R + 1, Z_PLATE))
+    frame -= box(COVER_BACK - 1, fan_y[0], fan_z[0], FRONT_IN + 1, fan_y[1], fan_z[1])
+    frame -= box(COVER_BACK + 1, fan_y[0] - 4, fan_z[0] - 4, COVER_BACK + 2, fan_y[1] + 4, fan_z[1] + 4)  # mesh rebate
+    for y, z in MAG_POS:
+        frame -= cyl("x", (COVER_BACK + MAGNET[1] / 2 - 0.01, y, z), MAGNET[0] / 2, MAGNET[1])
+    out.update(split("front_frame", frame, ys=[140], zs=[235]))
+    out.update(one("front_filter_mesh", box(COVER_BACK + 1, fan_y[0] - 4, fan_z[0] - 4, COVER_BACK + 1.6, fan_y[1] + 4, fan_z[1] + 4), MESH))
 
-    y0, y1 = COL_Y1 + gap, Y_R - 0.5
-    face = Polyline((X_F + 5, y0), (X_F + 0.5, y1), (x_back, y1), (x_back, y0), close=True)
-    plate = Pos(0, 0, pz0) * extrude(make_face(face), amount=pz1 - pz0)
-    plate = chamfer([e for e in plate.edges() if e.center().X < x_back - 0.5
-                     and (abs(e.center().Z - pz0) < 0.01 or abs(e.center().Z - pz1) < 0.01
-                          or abs(e.center().Y - y0) < 0.01 or abs(e.center().Y - y1) < 0.01)], length=2.5)
-    # horizontal fins, only in front of the fans (y 115..255), so the right front post stays hidden
-    plate -= fins("x", y0 + 9, P.FAN_Y0 + P.FAN140 + 3, pz0 + 6, pz1 - 4, X_F - 2, x_back + 2, along="u")
-    plate = clip(plate)                                                  # follows the hull's corner facets
-    out.update(split("front_grille", plate, zs=[235]))
+    # exchangeable fin cover
+    cover = clip(box(X_F - 1, Y_L - 1, -P.FLOOR_PLATE_T, COVER_BACK, Y_R + 1, Z_PLATE))
+    z0, z1 = Z_BOT + CH_FB + 6, Z_TOP - FACET - 3          # from the bottom facet up to the top facet
+    field = fins("x", Y_L - 20, Y_R + 20, z0, z1, X_F - 5, COVER_BACK + 1, slot=6.0, pitch=9.0, along="v")
+    through = field & box(X_F - 6, fan_y[0], z0 - 1, COVER_BACK + 2, fan_y[1], z1 + 1)
+    blind = field & box(X_F - 6, Y_L - 25, z0 - 1, COVER_BACK - 3, Y_R + 25, z1 + 1)
+    blind -= box(X_F - 7, fan_y[0], z0 - 2, COVER_BACK + 3, fan_y[1], z1 + 2)
+    for zr in (165.0, 235.0, 305.0):                          # hidden ribs behind the fins
+        through -= box(COVER_BACK - 4, Y_L - 30, zr - 3, COVER_BACK + 3, Y_R + 30, zr + 3)
+    cover -= through
+    cover -= blind
+    for y, z in MAG_POS:
+        cover -= cyl("x", (COVER_BACK - MAGNET[1] / 2 + 0.01, y, z), MAGNET[0] / 2, MAGNET[1])
+    fl = box(X_F + 4, Y_L + 30, Z_TOP - FACET + 4, X_F + 10, Y_R - 25, Z_TOP - FACET + 8)   # light on the facet
+    cover -= fl
+    out.update(split("front_cover", cover, ys=[140], zs=[235]))
+    out.update(light("light_facet", clip(fl)))
     return out
 
 
 def filter_drawer():
-    """Slide-out floor filter; its front follows the bottom facet."""
-    out = shell.filter_drawer()
-    for k, v in out.items():
-        c = clip(v)
-        c.label, c.color = v.label, v.color
-        out[k] = c
+    """Slide-out floor filter under the floor fans; its front follows the
+    bottom facet, its rear stops short of the skirt's rear wall."""
+    z0, z1 = -15.0, -6.0
+    fr = box(X_F, 110, z0, 395, 262, z1) - box(X_F + 30, 118, z0 - 1, 387, 254, z1 + 1)
+    out = split("filter_drawer", clip(fr), xs=[205], color=ACCENT)
+    out.update(one("filter_mesh", clip(box(X_F + 30, 118, z0 + 2, 387, 254, z0 + 3)), MESH))
     return out
 
 
@@ -238,6 +263,7 @@ def floor_covers():
 
 def left_panel():
     p = clip(box(FRONT_IN, Y_L - 1, -P.FLOOR_PLATE_T, D, 0, Z_PLATE))      # from the front panel: no corner gap
+    p -= box(FRONT_IN + 30, Y_L + 3, 30, D - 30, 1, H - 30)                 # hollow: 3 mm skin, rims carry the chamfers
     p = slots(p, "y", P.RAD_X0 + 8, P.RAD_X0 + P.RAD_W - 8, P.RAD_Z0 + 10, P.RAD_Z0 + P.RAD_L - 10, Y_L - 2, 1, 5, 10, along="u")
     p = slots(p, "y", D - P.PSU_L + 10, D - S - 5, S + 8, S + P.PSU_W - 8, Y_L - 2, 1, 5, 10, along="u")   # stop before the rear post
     for x in (60, 370):
@@ -283,6 +309,7 @@ def window():
 
 def rear_panel():
     p = clip(box(D, Y_L - 1, -P.FLOOR_PLATE_T, X_R + 1, Y_R + 1, Z_PLATE))
+    p -= box(D - 1, Y_L + 30, 30, X_R - 3, Y_R - 25, H - 30)                # hollow: 3 mm skin, rims carry the chamfers
     board_y = P.TRAY_Y + P.TRAY_T + P.STANDOFF + P.BOARD_T
     p -= box(D - 1, board_y - 1, P.BOARD_Z0 - 1, X_R + 1, board_y + P.IO_H + 1, P.BOARD_Z0 + P.IO_L + 1)
     gpu_y0 = board_y + P.GPU_GAP_TO_BOARD

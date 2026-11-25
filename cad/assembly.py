@@ -110,7 +110,7 @@ EXPECTED = {
     frozenset(("psu", "psu_cable_zone")),
 }
 
-NOT_PRINTED = ("acrylic_window", "filter_mesh")
+NOT_PRINTED = ("acrylic_window", "filter_mesh", "front_filter_mesh")
 # light-line inserts are printed in translucent PETG; standoff caps in neon green
 
 
@@ -181,9 +181,10 @@ def main():
         total += length * qty
     lines += ["", f"Total: {total / 1000:.2f} m", ""]
 
-    gpu = comps["gpu_space_360"].bounding_box()
+    gpu = comps["gpu_space_360"].bounding_box()       # world coords: window frame face at y = 0
+    gpu_gap = gpu.min.Y
     lines += ["## Clearances", "",
-              f"- GPU (360 mm space) fans to window frame face: {P.FRAME_W - gpu.max.Y:.1f} mm (min {P.WINDOW_GAP_MIN:.0f})",
+              f"- GPU (360 mm space) fans to window frame face: {gpu_gap:.1f} mm (min {P.WINDOW_GAP_MIN:.0f})",
               f"- GPU cable zone top to top fans: {P.FRAME_H - P.FAN140_T - (gpu.max.Z + P.GPU_CABLE_CLEAR):.1f} mm",
               f"- Radiator top to top rail: {P.FRAME_H - P.PROFILE - (P.RAD_Z0 + P.RAD_L):.1f} mm", ""]
 

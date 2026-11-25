@@ -1,6 +1,6 @@
 # Custom 3D-Printed Gaming PC Case — Plan
 
-Status: **Phase 6 – styled design v2 (faceted cyber) modelled; fixings pass next**
+Status: **Phase 6 – styled design v3 (faceted cyber: fin cover, top I/O, large chamfers) modelled; review items + fixings pass next**
 Last updated: 2026-11-25
 
 ---
@@ -123,8 +123,8 @@ Upgrade headroom (decided):
 | D5 | Cooling | Air / AIO (size) / custom loop. Airflow direction | AIO 360 (existing). **Concept D-open (decided)**: AIO 360 radiator vertical, tubes down, on the left wall of the main chamber's front-left zone, **exhaust** through the left panel, 3× RGB 120 PWM fans on the inside (visible through the window). Asymmetric front with control column | See concepts.html |
 | D6 | Fan configuration | Placement and direction of 6× 140 mm + AIO 3× 120 mm. Intake / exhaust balance | **In:** 3× 140 front (decided) + 2× 140 floor. **Out:** radiator 3× 120 (left) + 2× 140 top. ~balanced | GPU-heat baffle at GPU front end to keep flow-through air away from the radiator. Tune curves to favour front intake. Silent Wings 3 become spares | Previous case used 3 front in, 2 bottom, 1 rear out (reference only) |
 | D7 | Dust filtration | None / slide-out / magnetic | | |
-| D8 | Front I/O | Ports, power button, LED. Off-the-shelf module? | Location: **left control column** (105 mm strip in front of the rear chamber), top: power button, USB-C, USB-A, audio. Ports/module TBD | Asymmetric front: column with vertical neon green light strip; grille over the 3× 120 RGB radiator fans on the right |
-| D9 | Panel attachment | Screws / magnets / snap-fit / tool-less | **Decided:** window = 4 corner standoff screws through the acrylic into the right posts (neon green caps); left panel = bottom hooks + 2 top thumbscrews; front grille + top cover = N52 magnets + locating pins; floor filter = slide-out drawer | Must stay secure when carried by the handle. All panels also hide the aluminium |
+| D8 | Front I/O | Ports, power button, LED. Off-the-shelf module? | **Decided (v3):** on the **top**, just behind the front facet, facing up: power button (neon green), USB-C, 2× USB-A, audio, with a light line beside the row. Module sits in the hollow top cover. Ports/module TBD | Front is now one full-width fin cover (no control column) |
+| D9 | Panel attachment | Screws / magnets / snap-fit / tool-less | **Decided:** window = 4 corner standoff screws through the acrylic into the right posts (neon green caps); left panel = bottom hooks + 2 top thumbscrews; front fin cover (exchangeable) + top cover = 10×3 mm N52 magnets + locating pins; fine dust mesh on a fixed frame directly in front of the front fans; floor filter = slide-out drawer | Must stay secure when carried by the handle. All panels also hide the aluminium |
 | D10 | Window | None / acrylic / tempered glass | **Acrylic** | Light, cuttable to any shape (laser-cut service or DIY), not limited by bed size. 3–4 mm thick. **Clear.** Mount with standoffs / thumbscrews / magnets in printed frame. Option: edge-lit in accent colour. Scratches easily, so keep the protective film on until final assembly |
 | D11 | Cable management | PSU shroud, tie points, grommets | | |
 | D12 | Materials per part | Frame / tray / panels / accents | **PETG** for printed parts (best colour range). Black PETG or PETG-CF body, neon green (fluorescent) PETG accents, TPU for gaskets/feet | PETG is fine because the aluminium carries the loads. Rules: no PETG part carries the GPU weight (metal vertical GPU bracket bolted to the extrusion), PSU held by metal brackets, keep ≥ 10 mm gap from GPU backplate/heatsink, radiator exhaust air (~40–45 °C) through the left panel is OK for PETG |
@@ -267,3 +267,12 @@ Still open, in priority order:
 7. Style vs mockup: bigger chamfers, bolder front hex, chunky feet with shadow gap, fewer window lines, black tray strips.
 8. BOM: CH/DE supplier for every item, not just the frame.
 9. Phase 4 text says PSU rear face x 408; params use 430.
+
+## Design v3 – 2026-11-25
+
+- Front: exchangeable **fin cover** (vertical fins across the whole front, wrapping into the corner chamfers; through in front of the fans, blind elsewhere), held by 6 magnets on a fixed **front frame** that carries a **fine dust mesh** over the fans. Cover tiles are bonded into one piece.
+- Front I/O moved to the top (D8). Control column removed.
+- Hull = side ∩ front ∩ plan profiles with per-edge chamfers: front-top facet 36, other side-profile corners 30, top edges 24–26, bottom 23–25, front verticals 20–25, rear verticals 18–20 mm.
+- To make room: left panel 10 mm, rear panel 15 mm, top cover 18 mm (all hollow with rims), feet 35 mm (15 mm open intake gap under a skirt that follows the bottom facets). Case now **465 × 298 × 526 mm ≈ 72.9 L** (was 455 × 293 × 506).
+- All vents are fins (no hex).
+- Build checks: collisions, parts outside the hull, bed fit.

@@ -94,7 +94,7 @@ def classify(name):
         return "Case", "acrylic"
     if n.startswith(("front_light_strip", "light_")):
         return "Case", "light"
-    if n.startswith("front_grille"):
+    if n.startswith("front_cover"):
         return "Case", "body2"
     if n.startswith(ACCENT_NAMES):
         return "Case", "accent"

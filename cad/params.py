@@ -2,25 +2,26 @@
 
 Coordinate system (frame coordinates):
   X = depth, 0 at the FRONT face of the aluminium frame, increasing to the rear
-  Y = width, 0 at the LEFT face of the frame (rear-chamber side), increasing to
-      the right (window side)
+  Y = width, 0 at the LEFT face of the frame (rear-chamber side), increasing
+      toward the window side. NOTE: with +X to the rear and +Z up this is a
+      left-handed frame; cad.assembly mirrors the model on export so the real
+      case has the window on its right (see assembly.to_world).
   Z = height, 0 at the BOTTOM of the frame (top of the feet), increasing upward
 
 Values marked ESTIMATE are not measured yet; see PLAN.md "To measure".
 """
 
 # --- Outer shell -----------------------------------------------------------
-FEET_H = 25.0           # feet below the frame
-PANEL_SIDE = 5.0        # left panel thickness outside the frame
+FEET_H = 35.0           # frame bottom to floor: 17 mm skirt + 15 mm open intake gap (+3 floor plate)
+PANEL_SIDE = 10.0       # left panel outside the frame (room for 25 mm corner chamfers)
 PANEL_WINDOW = 8.0      # window side: printed bezel with a rebate for 4 mm acrylic
 ACRYLIC_T = 4.0
 PANEL_FRONT = 20.0      # front panel + grille depth in front of the frame
-PANEL_REAR = 5.0        # rear panel behind the frame
+PANEL_REAR = 15.0       # rear panel behind the frame (hollow; room for 30 mm chamfers)
 TOP_PLATE_T = 3.0       # top fan plate, sits on the top rails
-TOP_COVER_T = 8.0       # magnetic top cover with vents and handle
+TOP_COVER_T = 18.0      # magnetic top cover (hollow) with fins, handle pocket and front I/O
 PANEL_TOP = TOP_PLATE_T + TOP_COVER_T
 FLOOR_PLATE_T = 3.0     # floor fan plate, under the bottom rails
-HANDLE_H = 38.0
 
 # --- Aluminium frame (2020, slot 6 B-type) ---------------------------------
 PROFILE = 20.0
@@ -29,9 +30,9 @@ FRAME_D = 430.0         # X
 FRAME_W = 280.0         # Y (+5 so the fan rows clear the post covers)
 FRAME_H = 470.0         # Z
 
-CASE_D = PANEL_FRONT + FRAME_D + PANEL_REAR      # 455
-CASE_W = PANEL_SIDE + FRAME_W + PANEL_WINDOW     # 293
-CASE_H = FEET_H + FRAME_H + PANEL_TOP            # 506 (+ handle)
+CASE_D = PANEL_FRONT + FRAME_D + PANEL_REAR      # 465
+CASE_W = PANEL_SIDE + FRAME_W + PANEL_WINDOW     # 298
+CASE_H = FEET_H + FRAME_H + PANEL_TOP            # 526
 
 # --- Chambers (Y) -----------------------------------------------------------
 TRAY_Y = 110.0          # left face of the motherboard tray
