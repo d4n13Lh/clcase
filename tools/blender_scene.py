@@ -75,6 +75,7 @@ MAT = {
     "rgb": principled("RGB fan ring", GREEN, rough=0.4, emission=GREEN, strength=3.0),
     "fan": principled("Fan frame", (0.015, 0.015, 0.018), rough=0.6),
     "carrier": principled("Fan carrier (highlight)", (0.95, 0.42, 0.03), rough=0.45),   # orange so the carriers stand out
+    "deco": principled("Decorative shell (white)", (0.7, 0.7, 0.68), rough=0.5),      # outer, mainly decorative parts
     "zone": principled("Keep-out zone", (1.0, 0.55, 0.1), alpha=0.15),
     "space": principled("GPU 360 space", (0.3, 0.6, 1.0), alpha=0.1),
     "riser": principled("Riser cable", (0.25, 0.2, 0.05), rough=0.6),
@@ -83,10 +84,18 @@ MAT = {
 ACCENT_NAMES = ("tray_strip", "filter_drawer", "gpu_support_pillar", "power_button", "standoff_cap")
 
 
+# outer, mainly decorative printed parts (shown white); structural/internal
+# printed parts stay black, carriers orange, light inserts green
+DECO_NAMES = ("front_cover", "top_cover", "left_panel", "window_bezel", "rear_panel",
+              "base_skirt", "bottom_plate", "drawer_front")
+
+
 def classify(name):
     n = name.lower()
     if "carrier" in n:
         return "Carriers", "carrier"
+    if n.startswith(DECO_NAMES):
+        return "Case", "deco"
     if n.startswith(("post_", "rail_")):
         return "Frame", "alu"
     if n.startswith(("gpu_space",)):
@@ -99,8 +108,6 @@ def classify(name):
         return "Case", "acrylic"
     if n.startswith(("front_light_strip", "light_")):
         return "Case", "light"
-    if n.startswith("front_cover"):
-        return "Case", "body2"
     if n.startswith(ACCENT_NAMES):
         return "Case", "accent"
     if n.startswith(("foot_", "psu_pad")):
@@ -279,7 +286,7 @@ def add_bloom(sc):
         rl.scene = sc                       # each scene reads its own render
         gl = tree.nodes.new("CompositorNodeGlare")
         gl.inputs["Type"].default_value = "Bloom"
-        gl.inputs["Threshold"].default_value = 0.9
+        gl.inputs["Threshold"].default_value = 2.5
         gl.inputs["Strength"].default_value = 0.4
         gl.inputs["Size"].default_value = 0.6
         out = tree.nodes.new("NodeGroupOutput")
