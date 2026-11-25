@@ -46,6 +46,7 @@ BUTTON_Z = (400.0, 446.0)                   # island height
 ISLAND_W, ISLAND_CH = 14.0, 3.5             # slim chamfered bar around the fin
 PLUNGER_W, PLUNGER_H, PLUNGER_CH = 5.4, 30.0, 1.5
 BUTTON_TRAVEL = 1.5
+ISLAND_RECESS = 2.5                         # island face sits this far behind the fin fronts; the plunger is flush with the fins
 
 
 
@@ -369,11 +370,11 @@ def front_panel():
         f = make_face(Polyline(*_chamfered(yf - w / 2, zc - h / 2, yf + w / 2, zc + h / 2, ch, ch, ch, ch), close=True))
         return Pos(x0, 0, 0) * (Rot(Z=90) * Rot(X=90) * extrude(f, amount=x1 - x0))
 
-    cover += yz_prism(ISLAND_W, zb1 - zb0, ISLAND_CH, xf, COVER_BACK)
+    cover += yz_prism(ISLAND_W, zb1 - zb0, ISLAND_CH, xf + ISLAND_RECESS, COVER_BACK)
     cover -= yz_prism(PLUNGER_W + 0.6, PLUNGER_H + 0.6, PLUNGER_CH, xf - 1, COVER_BACK + 1)          # guide
     cover -= yz_prism(PLUNGER_W + 4.6, PLUNGER_H + 4.6, PLUNGER_CH, COVER_BACK - 4, COVER_BACK + 1)  # flange pocket
     out.update(split("front_cover", cover, ys=[140], zs=[160, 330]))
-    plunger = yz_prism(PLUNGER_W, PLUNGER_H, PLUNGER_CH, xf, COVER_BACK - 2)
+    plunger = yz_prism(PLUNGER_W, PLUNGER_H, PLUNGER_CH, xf, COVER_BACK - 2)   # flush with the fin fronts, proud of the recessed island
     plunger += yz_prism(PLUNGER_W + 4, PLUNGER_H + 4, PLUNGER_CH, COVER_BACK - 3.8, COVER_BACK - 2)   # stop flange
     out.update(light("light_power_button", plunger))                           # translucent: glows from the LED behind
     return out
