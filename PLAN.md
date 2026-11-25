@@ -1,6 +1,6 @@
 # Custom 3D-Printed Gaming PC Case — Plan
 
-Status: **Phase 2 complete (D-open, 2020 aluminium skeleton, PETG) → Phase 3 – toolchain & references**
+Status: **Phase 4 – critical interfaces in progress** (tray v1 done, test coupons ready to print)
 Last updated: 2026-11-25
 
 ---
@@ -124,12 +124,12 @@ Upgrade headroom (decided):
 | D6 | Fan configuration | Placement and direction of 6× 140 mm + AIO 3× 120 mm. Intake / exhaust balance | **In:** 3× 140 front (decided) + 2× 140 floor. **Out:** radiator 3× 120 (left) + 2× 140 top. ~balanced | GPU-heat baffle at GPU front end to keep flow-through air away from the radiator. Tune curves to favour front intake. Silent Wings 3 become spares | Previous case used 3 front in, 2 bottom, 1 rear out (reference only) |
 | D7 | Dust filtration | None / slide-out / magnetic | | |
 | D8 | Front I/O | Ports, power button, LED. Off-the-shelf module? | Location: **left control column** (105 mm strip in front of the rear chamber), top: power button, USB-C, USB-A, audio. Ports/module TBD | Asymmetric front: column with vertical neon green light strip; grille over the 3× 120 RGB radiator fans on the right |
-| D9 | Panel attachment | Screws / magnets / snap-fit / tool-less | Proposed: window + left panel = bottom hooks + 2 top thumbscrews (printed bezel, TPU seal); front grille + top cover = N52 magnets + locating pins; floor filter = slide-out drawer | Must stay secure when carried by the handle. All panels also hide the aluminium |
+| D9 | Panel attachment | Screws / magnets / snap-fit / tool-less | **Decided:** window + left panel = bottom hooks + 2 top thumbscrews (printed bezel, TPU seal); front grille + top cover = N52 magnets + locating pins; floor filter = slide-out drawer | Must stay secure when carried by the handle. All panels also hide the aluminium |
 | D10 | Window | None / acrylic / tempered glass | **Acrylic** | Light, cuttable to any shape (laser-cut service or DIY), not limited by bed size. 3–4 mm thick. **Clear.** Mount with standoffs / thumbscrews / magnets in printed frame. Option: edge-lit in accent colour. Scratches easily, so keep the protective film on until final assembly |
 | D11 | Cable management | PSU shroud, tie points, grommets | | |
 | D12 | Materials per part | Frame / tray / panels / accents | **PETG** for printed parts (best colour range). Black PETG or PETG-CF body, neon green (fluorescent) PETG accents, TPU for gaskets/feet | PETG is fine because the aluminium carries the loads. Rules: no PETG part carries the GPU weight (metal vertical GPU bracket bolted to the extrusion), PSU held by metal brackets, keep ≥ 10 mm gap from GPU backplate/heatsink, radiator exhaust air (~40–45 °C) through the left panel is OK for PETG |
-| D13 | Fastening standard | M3 inserts everywhere? Insert size? Screw lengths | Proposed: M5 + slot-6 T-nuts for anything on the frame; M3 brass heat-set inserts for print-to-print; M3 standoffs in inserts in a printed tray (aluminium tray plate as upgrade) | PSU on metal brackets → frame earthed |
-| D14 | Part joining | Dovetail / dowel / butterfly / screws | Proposed: tiles ≤ 250 mm each screwed to the frame; seams on frame members or under neon green trim strips; tongue-and-groove + M3 insert where unsupported | |
+| D13 | Fastening standard | M3 inserts everywhere? Insert size? Screw lengths | **Decided:** M5 + slot-6 T-nuts for anything on the frame; M3 brass heat-set inserts for print-to-print; **printed standoffs** (6.35 mm bosses with M3 inserts) on a printed tray, board screws straight in (aluminium tray plate as upgrade) | PSU on metal brackets → frame earthed |
+| D14 | Part joining | Dovetail / dowel / butterfly / screws | **Decided:** tiles ≤ 250 mm each screwed to the frame; seams on frame members or under neon green trim strips; tongue-and-groove + M3 insert where unsupported | |
 | D15 | CAD toolchain | Fusion / Onshape / FreeCAD / CadQuery / build123d | **build123d (Python), written by Claude** in `cad/`. Exports STEP (inspect/tweak in Fusion), GLB (view/render in Blender, Blender MCP) | All dimensions in `cad/params.py`. `uv run python -m cad.assembly` builds, checks collisions/clearances, writes `build/`. `blender -b --python tools/render_preview.py` renders previews |
 | D16 | Feet / handle / extras | | | |
 
@@ -154,7 +154,7 @@ Upgrade headroom (decided):
 - [~] Component reference geometry: v0 envelopes (board, socket/pump, GPU 360×150×80, PSU, radiator, fans) in `cad/assembly.py`. Replace estimates once measured
 
 ### Phase 4 – Critical interfaces
-- [ ] Motherboard tray and standoff positions
+- [x] Motherboard tray v1 (`cad/printed.py`): 2 tiles 252 × 210 mm split at z 240, each screwed (M5) to two tray posts; 2 neon green grommet strips in front (lap flange + M3 inserts); 9 printed standoffs at the ATX holes detected in the ASUS render; CPU backplate cut-out; EPS and header pass-throughs. PSU moved 22 mm forward (rear face x 408) to make room for the rear tray post, so its AC inlet sits ~27 mm recessed behind the rear panel
 - [ ] Rear I/O cutout and PCIe bracket area (including bracket screw / retention)
 - [ ] PSU mount and power inlet
 - [ ] Fan / radiator mounting patterns
@@ -162,7 +162,8 @@ Upgrade headroom (decided):
 - [ ] Insert bosses and joint designs (D13, D14)
 
 ### Phase 5 – Test prints
-- [ ] Heat-set insert test coupon (hole sizes, wall thickness)
+- [ ] Heat-set insert test coupon (hole sizes, wall thickness) → `build/stl/coupon_inserts.stl` ready (Ø 3.8–4.3 mm)
+- [ ] 2020 sleeve/cover fit coupon → `build/stl/coupon_sleeve_*.stl` ready (clearance 0.15/0.25/0.35 mm)
 - [ ] Joint / dovetail clearance coupon
 - [ ] PCIe slot section and I/O cutout section
 - [ ] PSU mount section

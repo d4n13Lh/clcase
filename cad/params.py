@@ -30,7 +30,13 @@ CASE_H = FEET_H + FRAME_H + PANEL_TOP            # 500
 # --- Chambers (Y) -----------------------------------------------------------
 TRAY_Y = 110.0          # left face of the motherboard tray
 TRAY_T = 5.0
-TRAY_X0 = 180.0         # D-open: tray starts here; front-left zone is open main chamber
+TRAY_X0 = 178.0         # D-open: main tray tiles start here; front-left zone is open main chamber
+TRAY_STRIP_X0 = 145.0   # cable/grommet strip in front of the tray tiles
+TRAY_POST_FRONT_X = 190.0   # front tray post (x .. x+20), behind the board
+TRAY_POST_REAR_X = 408.2    # rear tray post, centred behind the rear board-hole column
+TRAY_SPLIT_Z = 240.0    # tray tiles split horizontally here (both halves screw to both posts)
+INSERT_M3_D = 4.0       # heat-set insert hole (Ruthex M3, verify with coupon)
+INSERT_M3_L = 5.7
 MAIN_FLOOR_Z = 30.0     # top of the floor-fan zone / floor grille
 
 # --- Motherboard: ASUS TUF X670E-Plus, ATX, inverted ------------------------
@@ -43,11 +49,18 @@ BOARD_Z0 = MAIN_FLOOR_Z + 25.0   # bottom edge of the board (the I/O edge, inver
 # Positions measured from the ASUS product render (top-down, 2400 px, scaled to
 # 305 x 244 mm = 6.84 px/mm), accuracy about +/- 2 mm. "Top edge" = the edge with
 # the EPS connectors, which is the BOTTOM edge in the inverted layout.
-SOCKET_FROM_IO_EDGE = 90.0     # socket centre from the top (EPS/I-O) edge
-SOCKET_FROM_REAR = 130.0       # socket centre from the rear (I/O) edge
+SOCKET_FROM_IO_EDGE = 91.0     # socket centre from the top edge (centre of the 54 x 90 mm AM5 holes)
+SOCKET_FROM_REAR = 128.0       # socket centre from the rear (I/O) edge
 PCIE1_FROM_TOP = 184.0         # x16 slot (PCIEX16_1) centre line from the top edge
 EPS_FROM_REAR = (41.0, 73.0)   # 2x 8-pin EPS along the top edge
 ATX24_FROM_TOP = (57.0, 124.0) # 24-pin along the front edge
+# Mounting holes (from rear edge, from top edge), detected in the render and
+# snapped to the ATX inch grid. Board holes are 3.96 mm.
+BOARD_HOLES = [
+    (32.4, 6.0), (164.7, 6.0), (237.1, 6.0),
+    (9.8, 163.5), (164.7, 163.5), (237.1, 163.5),
+    (9.8, 287.9), (164.7, 287.9), (237.1, 287.9),
+]
 # I/O shield opening
 IO_L = 158.75           # along Z
 IO_H = 44.45            # along Y (away from the board)
@@ -78,6 +91,7 @@ PSU_L = 175.0           # along X
 PSU_W = 150.0           # along Z (standing on its side)
 PSU_H = 86.0            # along Y, fan faces the left panel
 PSU_CABLE_CLEAR = 35.0  # modular connectors in front of the PSU
+PSU_REAR_X = 408.0      # PSU rear face, just in front of the rear tray post
 
 # --- Fans -------------------------------------------------------------------
 FAN140 = 140.0

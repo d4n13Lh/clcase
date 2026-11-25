@@ -3,7 +3,7 @@
 Run:  blender -b --python tools/render_preview.py
 Writes build/preview_*.png (iso from the window side, front, top).
 """
-import math
+import sys
 from pathlib import Path
 
 import bpy
@@ -11,9 +11,14 @@ from mathutils import Vector
 
 ROOT = Path(__file__).resolve().parent.parent
 GLB = ROOT / "build" / "case_assembly.glb"
+# optional: blender -b --python tools/render_preview.py -- part.stl  (renders one STL)
+ARGS = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
-bpy.ops.import_scene.gltf(filepath=str(GLB))
+if ARGS:
+    bpy.ops.wm.stl_import(filepath=str(Path(ARGS[0]).resolve()))
+else:
+    bpy.ops.import_scene.gltf(filepath=str(GLB))
 
 objs = [o for o in bpy.context.scene.objects if o.type == "MESH"]
 pts = [o.matrix_world @ Vector(c) for o in objs for c in o.bound_box]
@@ -48,7 +53,9 @@ def shoot(name, direction):
     scene.render.filepath = str(ROOT / "build" / f"preview_{name}.png")
     bpy.ops.render.render(write_still=True)
 
-# glTF import converts Z-up (build123d) to Blender Z-up via Y-up; directions below are in Blender space
-shoot("iso_window_side", (-0.8, 1.0, 0.6))
-shoot("front", (-1.0, 0.0, 0.0))
-shoot("window_side", (0.0, 1.0, 0.0))
+if ARGS:
+    shoot(Path(ARGS[0]).stem, (0.5, -0.8, 1.0))
+else:
+    shoot("iso_window_side", (-0.8, 1.0, 0.6))
+    shoot("front", (-1.0, 0.0, 0.0))
+    shoot("window_side", (0.0, 1.0, 0.0))

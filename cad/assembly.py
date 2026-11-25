@@ -7,11 +7,12 @@ and build/report.md (cut list, clearances, collisions).
 
 from pathlib import Path
 
-from build123d import Compound, export_gltf, export_step
+from build123d import Compound, export_gltf, export_step, export_stl
 
 from . import params as P
 from .frame import build_frame
 from .parts import block, fan
+from .printed import coupon_inserts, coupon_sleeves, lay_flat, motherboard_tray
 
 OUT = Path(__file__).resolve().parent.parent / "build"
 
@@ -24,10 +25,6 @@ def components():
     c = {}
     board_y = P.TRAY_Y + P.TRAY_T + P.STANDOFF
     board_x0 = P.BOARD_REAR_X - P.BOARD_W
-
-    # motherboard tray (D-open: only behind the board)
-    c["tray"] = block("tray", (P.FRAME_D - P.PROFILE - P.TRAY_X0, P.TRAY_T, P.FRAME_H - 2 * P.PROFILE - P.MAIN_FLOOR_Z),
-                      (P.TRAY_X0, P.TRAY_Y, P.MAIN_FLOOR_Z), DARK)
 
     c["motherboard"] = block("motherboard", (P.BOARD_W, P.BOARD_T, P.BOARD_L),
                              (board_x0, board_y, P.BOARD_Z0), (0.15, 0.3, 0.2))
@@ -56,9 +53,9 @@ def components():
 
     # PSU: rear chamber, rear bottom, fan to the left panel
     c["psu"] = block("psu", (P.PSU_L, P.PSU_H, P.PSU_W),
-                     (P.FRAME_D - P.PSU_L, P.PROFILE, P.PROFILE), DARK)
-    c["psu_cable_zone"] = block("psu_cable_zone", (P.PSU_CABLE_CLEAR, P.PSU_H, P.PSU_W),
-                                (P.FRAME_D - P.PSU_L - P.PSU_CABLE_CLEAR, P.PROFILE, P.PROFILE), (0.9, 0.6, 0.2))
+                     (P.PSU_REAR_X - P.PSU_L, P.PROFILE, P.PROFILE), DARK)
+    c["psu_cable_zone"] = block("psu_cable_zone", (P.PSU_CABLE_CLEAR, P.PSU_H - 20, P.PSU_W),
+                                (P.PSU_REAR_X - P.PSU_L - P.PSU_CABLE_CLEAR, P.PROFILE, P.PROFILE), (0.9, 0.6, 0.2))
 
     # front intake: 3 x 140 stacked
     for i in range(3):
@@ -93,6 +90,8 @@ def main():
     OUT.mkdir(exist_ok=True)
     frame, cut = build_frame()
     comps = components()
+    tray = motherboard_tray()
+    comps.update(tray)
 
     lines = ["# Assembly report (concept D-open)", "",
              f"Case outer: {P.CASE_D:.0f} × {P.CASE_W:.0f} × {P.CASE_H:.0f} mm (D × W × H), "
@@ -136,6 +135,16 @@ def main():
     report = "\n".join(lines) + "\n"
     (OUT / "report.md").write_text(report)
     print(report)
+
+    # print files: printed parts laid flat, plus test coupons
+    stl = OUT / "stl"
+    stl.mkdir(exist_ok=True)
+    for name, part in tray.items():
+        # tiles: standoffs up; strips: lap flange up
+        export_stl(lay_flat(part, "-y" if "strip" in name else "y"), str(stl / f"{name}.stl"))
+    for name, part in {**coupon_inserts(), **coupon_sleeves()}.items():
+        export_stl(lay_flat(part, "z"), str(stl / f"{name}.stl"))
+    print(f"STL files in {stl}")
 
     asm = Compound(children=frame + list(comps.values()), label="pc_case_D_open")
     export_step(asm, str(OUT / "case_assembly.step"))

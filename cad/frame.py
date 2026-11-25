@@ -35,9 +35,11 @@ def build_frame():
     ]:
         parts.append(profile_2020(name, W - 2 * S, "y", (x, S, z)))
 
-    # tray support: vertical member at the tray's front edge (D-open: tray starts at TRAY_X0)
+    # tray supports: two vertical members behind the tray (D-open: tray only behind the board)
     parts.append(profile_2020("post_tray_front", H - 2 * S, "z",
-                              (P.TRAY_X0 - S, P.TRAY_Y - S, S)))
+                              (P.TRAY_POST_FRONT_X, P.TRAY_Y - S, S)))
+    parts.append(profile_2020("post_tray_rear", H - 2 * S, "z",
+                              (P.TRAY_POST_REAR_X, P.TRAY_Y - S, S)))
 
     # GPU mount: vertical member at the rear, beside the GPU on the window side,
     # for a metal vertical-GPU bracket
