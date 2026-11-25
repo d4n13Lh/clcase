@@ -128,14 +128,44 @@ def fins(axis, u0, u1, v0, v1, w0, w1, slot=6.0, pitch=8.5, along="u"):
     return tool
 
 
-def slant_vents(free, w0, w1, axis="x", w=7.0, h=34.0, slant=12.0, pitch_u=14.0, pitch_v=42.0):
+SEAM_BAND = 8.0       # solid plastic each side of a print seam (glue face)
+# print seams of the vented panels (design coordinates)
+BOTTOM_SEAM_X = 210.0
+TOP_SEAM = (210.0, 90.0)          # x, y
+LEFT_SEAM = (D / 2, 235.0)        # x, z
+REAR_SEAM = (140.0, 235.0)        # y, z
+
+
+def _split_free(free, seams_u=(), seams_v=(), band=SEAM_BAND):
+    """Cut free rectangles at print seams, leaving a solid band at each seam."""
+    for c in seams_u:
+        nxt = []
+        for u0, v0, u1, v1 in free:
+            if u0 < c < u1:
+                nxt += [(u0, v0, c - band, v1), (c + band, v0, u1, v1)]
+            else:
+                nxt.append((u0, v0, u1, v1))
+        free = nxt
+    for c in seams_v:
+        nxt = []
+        for u0, v0, u1, v1 in free:
+            if v0 < c < v1:
+                nxt += [(u0, v0, u1, c - band), (u0, c + band, u1, v1)]
+            else:
+                nxt.append((u0, v0, u1, v1))
+        free = nxt
+    return free
+
+
+def slant_vents(free, w0, w1, axis="x", w=7.0, h=34.0, slant=12.0, pitch_u=14.0, pitch_v=42.0,
+                seams_u=(), seams_v=()):
     """Parallelogram slots (MODCASE-style) through w0..w1 along `axis`.
 
     (u, v) are the in-plane axes in xyz order without `axis`. Slots are h
     long along v and lean toward +u; only whole slots inside one of the free
     (u0, v0, u1, v1) rectangles are kept, centred in each rectangle."""
     tool = None
-    for u0, v0, u1, v1 in free:
+    for u0, v0, u1, v1 in _split_free(free, seams_u, seams_v):
         nu = int((u1 - u0 - w - slant) // pitch_u) + 1
         nv = int((v1 - v0 - h) // pitch_v) + 1
         if nu < 1 or nv < 1:
@@ -181,29 +211,35 @@ def base_skirt():
     ends = [f for f in faces if abs(f.normal_at().Z) > 0.99]
     ring = offset(slab, amount=-t, openings=ends)
     ring -= box(X_F - 40, 108, -17, 60, 264, z1 + 1)                    # filter drawer opening (front facet)
-    for a, b in ((60, 190), (260, 400)):                                # side inlets
-        ring = slots(ring, "y", a, b, Z_BOT + 4, z1 - 3, Y_L - 5, Y_R + 5, 6, 10, along="v")
+    # side inlets: small slanted slots (same style as the other vents, scaled to
+    # the 15 mm band), kept above the bottom plate
+    side_free = [(a, Z_BOT + 5, b, z1 - 2) for a, b in ((60, 190), (260, 400))]
+    for y0, y1 in ((Y_L - 5, Y_L + 30), (Y_R - 30, Y_R + 5)):
+        ring -= slant_vents(side_free, y0, y1, axis="y", w=5.0, h=9.0, slant=4.0, pitch_u=10.0, pitch_v=12.0)
     parts = split("base_skirt", ring, xs=[210], ys=[140])
 
     # bottom plate across the whole underside, same slanted slots as the top;
     # solid pads under the feet
-    feet = [(X_F + 30, Y_L + 22), (X_F + 30, Y_R - 62), (X_R - 80, Y_L + 22), (X_R - 80, Y_R - 62)]
+    # feet sit fully on the flat bottom (inside the bottom chamfers), inset from
+    # the flat front/rear faces; the plate stays solid over each foot
+    FL, FW, inset = 50.0, 40.0, 8.0
+    edge = 6.0
+    yl, yr = Y_L + CH_BL, Y_R - CH_BR                 # flat bottom face between the bottom chamfers
+    fxs = (COVER_BACK + 15, X_R - 15 - FL)
+    fys = (yl + inset, yr - inset - FW)
+    feet = [(x, y) for x in fxs for y in fys]
     bt = 3.0
     plate = clip(box(X_F - 1, Y_L - 1, Z_BOT, X_R + 1, Y_R + 1, Z_BOT + bt)) - ring
-    fx0, fx1 = X_F + 30, X_R - 30                    # feet span in x
-    fy0, fy1 = Y_L + 22, Y_R - 22                    # feet span in y
-    xa, xb = fx0 + 50 + 6, X_R - 80 - 6              # between the front and rear feet
-    ya, yb = fy0 + 40 + 6, fy1 - 40 - 6              # between the left and right feet
-    edge = 6.0
-    yl, yr = Y_L + CH_BL + edge, Y_R - CH_BR - edge   # flat bottom face between the bottom chamfers
-    free = [(xa, yl, xb, yr),                                    # middle, full width
+    xa, xb = fxs[0] + FL + edge, fxs[1] - edge        # between the front and rear feet
+    ya, yb = fys[0] + FW + edge, fys[1] - edge        # between the left and right feet
+    free = [(xa, yl + edge, xb, yr - edge),                      # middle, full width
             (COVER_BACK + edge, ya, xa - 4, yb),                 # front, between the feet
             (xb + 4, ya, X_R - edge, yb)]                        # rear, between the feet
-    plate -= slant_vents(free, Z_BOT - 1, Z_BOT + bt + 1, axis="z", h=36.0, pitch_v=43.0)
-    parts.update(split("bottom_plate", plate, xs=[210]))
+    plate -= slant_vents(free, Z_BOT - 1, Z_BOT + bt + 1, axis="z", h=36.0, pitch_v=43.0, seams_u=[BOTTOM_SEAM_X])
+    parts.update(split("bottom_plate", plate, xs=[BOTTOM_SEAM_X]))
 
     for i, (x, y) in enumerate(feet):
-        foot = box(x, y, -P.FEET_H, x + 50, y + 40, Z_BOT)
+        foot = box(x, y, -P.FEET_H, x + FL, y + FW, Z_BOT)
         foot = chamfer([e for e in foot.edges() if abs(e.center().Z + P.FEET_H) < 0.01], length=5)
         parts.update(one(f"foot_{i+1}", foot, TPU))
     return parts
@@ -234,7 +270,7 @@ def top_cover():
     p -= box(IO_X[0] - 1, IO_Y[0] - 2, Z_PLATE - 1, IO_X[1] + 1, IO_Y[1] + 2, Z_TOP - skin)   # pocket for the port row
     # fins over the top fans, running front to back
     p -= slant_vents([(xc - 64, FAN_YC - 64, xc + 64, FAN_YC + 64) for xc in FLOOR_TOP_FAN_XC],
-                     Z_PLATE - 1, Z_TOP + 1, axis="z", h=36.0, pitch_v=43.0)
+                     Z_PLATE - 1, Z_TOP + 1, axis="z", h=36.0, pitch_v=43.0, seams_u=[TOP_SEAM[0]], seams_v=[TOP_SEAM[1]])
     p -= _pocket_cut(Z_PLATE - 1, Z_TOP + 1)
     # front I/O, facing up: power, USB-C, 2 × USB-A, audio
     p -= cyl("z", (POWER_X, PORTS_Y["power"], Z_TOP), 8.5, 20)
@@ -246,7 +282,7 @@ def top_cover():
     lines = [box(40, W - 14, Z_TOP - 3, 400, W - 10, Z_TOP + 1), box(IO_XC + 14, IO_Y[0], Z_TOP - 3, IO_XC + 18, IO_Y[1], Z_TOP + 1)]
     for ln in lines:
         p -= ln
-    out = split("top_cover", p, xs=[210], ys=[90])
+    out = split("top_cover", p, xs=[TOP_SEAM[0]], ys=[TOP_SEAM[1]])
     out.update(split("light_top", clip(lines[0]), xs=[215], color=ACCENT_TRANS))
     out.update(light("light_io", clip(lines[1])))
     out.update(one("power_button", cyl("z", (POWER_X, PORTS_Y["power"], Z_TOP - 3), 8.0, 5.5), ACCENT))
@@ -362,10 +398,10 @@ def left_panel():
     p -= box(FRONT_IN + 30, Y_L + 3, 30, D - 30, 1, H - 30)                 # hollow: 3 mm skin, rims carry the chamfers
     p -= slant_vents([(P.RAD_X0 + 6, P.RAD_Z0 + 8, P.RAD_X0 + P.RAD_W - 6, P.RAD_Z0 + P.RAD_L - 8),   # radiator exhaust
                       (D - P.PSU_L + 8, S + 6, D - S - 5, S + P.PSU_W - 6)],                         # PSU intake
-                     Y_L - 2, 1, axis="y")
+                     Y_L - 2, 1, axis="y", seams_u=[LEFT_SEAM[0]], seams_v=[LEFT_SEAM[1]])
     for x in (60, 370):
         p -= cyl("y", (x, Y_L / 2, H - 12), 2.75, 10)
-    return split("left_panel", p, xs=[D / 2], zs=[235])
+    return split("left_panel", p, xs=[LEFT_SEAM[0]], zs=[LEFT_SEAM[1]])
 
 
 ACR_X = (2.0, 428.0)
@@ -422,5 +458,5 @@ def rear_panel():
         (board_y + P.IO_H + 4, S + 3, gpu_post_y - 3, P.GPU_Z0 - 13),       # beside the I/O, below the GPU
         (P.TRAY_Y + 3, P.GPU_Z0 + P.GPU_MAX_H + 13, gpu_post_y - 3, H - S - 3),  # above the GPU
     ]
-    p -= slant_vents(free, D - 1, X_R + 1, axis="x")
-    return split("rear_panel", p, ys=[140], zs=[235])
+    p -= slant_vents(free, D - 1, X_R + 1, axis="x", seams_u=[REAR_SEAM[0]], seams_v=[REAR_SEAM[1]])
+    return split("rear_panel", p, ys=[REAR_SEAM[0]], zs=[REAR_SEAM[1]])
