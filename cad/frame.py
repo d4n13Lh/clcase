@@ -1,0 +1,52 @@
+"""2020 aluminium skeleton: a box frame plus mounting members.
+
+Posts run the full height; depth and width rails sit between the posts
+(screwed into tapped profile ends). Returns the profiles and a cut list.
+"""
+
+from . import params as P
+from .parts import profile_2020
+
+S = P.PROFILE
+
+
+def build_frame():
+    D, W, H = P.FRAME_D, P.FRAME_W, P.FRAME_H
+    parts = []
+
+    # 4 corner posts, full height
+    for name, x, y in [
+        ("post_front_left", 0, 0), ("post_front_right", 0, W - S),
+        ("post_rear_left", D - S, 0), ("post_rear_right", D - S, W - S),
+    ]:
+        parts.append(profile_2020(name, H, "z", (x, y, 0)))
+
+    # depth rails (X), between front and rear posts
+    for name, y, z in [
+        ("rail_x_bottom_left", 0, 0), ("rail_x_bottom_right", W - S, 0),
+        ("rail_x_top_left", 0, H - S), ("rail_x_top_right", W - S, H - S),
+    ]:
+        parts.append(profile_2020(name, D - 2 * S, "x", (S, y, z)))
+
+    # width rails (Y), between left and right posts
+    for name, x, z in [
+        ("rail_y_bottom_front", 0, 0), ("rail_y_bottom_rear", D - S, 0),
+        ("rail_y_top_front", 0, H - S), ("rail_y_top_rear", D - S, H - S),
+    ]:
+        parts.append(profile_2020(name, W - 2 * S, "y", (x, S, z)))
+
+    # tray support: vertical member at the tray's front edge (D-open: tray starts at TRAY_X0)
+    parts.append(profile_2020("post_tray_front", H - 2 * S, "z",
+                              (P.TRAY_X0 - S, P.TRAY_Y - S, S)))
+
+    # GPU mount: vertical member at the rear, beside the GPU on the window side,
+    # for a metal vertical-GPU bracket
+    gpu_y1 = P.TRAY_Y + P.TRAY_T + P.STANDOFF + P.BOARD_T + P.GPU_GAP_TO_BOARD + P.GPU_MAX_T
+    parts.append(profile_2020("post_gpu_mount", H - 2 * S, "z", (D - S, gpu_y1 + 2, S)))
+
+    cut = {}
+    for p in parts:
+        bb = p.bounding_box()
+        length = round(max(bb.size.X, bb.size.Y, bb.size.Z), 1)
+        cut[length] = cut.get(length, 0) + 1
+    return parts, cut

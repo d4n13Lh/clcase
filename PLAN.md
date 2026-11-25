@@ -123,7 +123,7 @@ Upgrade headroom (decided):
 | D12 | Materials per part | Frame / tray / panels / accents | **PETG** for printed parts (best colour range). Black PETG or PETG-CF body, neon green (fluorescent) PETG accents, TPU for gaskets/feet | PETG is fine because the aluminium carries the loads. Rules: no PETG part carries the GPU weight (metal vertical GPU bracket bolted to the extrusion), PSU held by metal brackets, keep ≥ 10 mm gap from GPU backplate/heatsink, radiator exhaust air (~40–45 °C) through the left panel is OK for PETG |
 | D13 | Fastening standard | M3 inserts everywhere? Insert size? Screw lengths | | |
 | D14 | Part joining | Dovetail / dowel / butterfly / screws | | |
-| D15 | CAD toolchain | Fusion / Onshape / FreeCAD / CadQuery / build123d | | |
+| D15 | CAD toolchain | Fusion / Onshape / FreeCAD / CadQuery / build123d | **build123d (Python), written by Claude** in `cad/`. Exports STEP (inspect/tweak in Fusion), GLB (view/render in Blender, Blender MCP) | All dimensions in `cad/params.py`. `uv run python -m cad.assembly` builds, checks collisions/clearances, writes `build/`. `blender -b --python tools/render_preview.py` renders previews |
 | D16 | Feet / handle / extras | | | |
 
 ---
@@ -142,9 +142,9 @@ Upgrade headroom (decided):
 - [x] Pick one concept → **D-open** (455 × 285 × 500 mm, ≈ 65 L)
 
 ### Phase 3 – Toolchain and references
-- [ ] Decide D15 and set up the project structure (and git)
+- [x] Decide D15 and set up the project structure (and git) → build123d + uv, repo on `main`
 - [ ] Verify standard dimensions (§2.4) against official specs
-- [ ] Import or model component reference geometry
+- [~] Component reference geometry: v0 envelopes (board, socket/pump, GPU 360×150×80, PSU, radiator, fans) in `cad/assembly.py`. Replace estimates once measured
 
 ### Phase 4 – Critical interfaces
 - [ ] Motherboard tray and standoff positions
