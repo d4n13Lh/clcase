@@ -290,7 +290,7 @@ def hardware():
     board_y = P.TRAY_Y + P.TRAY_T + P.STANDOFF + P.BOARD_T
     gpu_y0 = board_y + P.GPU_GAP_TO_BOARD
     # front I/O module now sits under the top cover, behind the facet
-    out.update(one("front_io_module", box(32, 97, H - 16, 108, 233, H + P.PANEL_TOP - 10), METAL))
+    out.update(one("front_io_module", box(47, 97, H - 16, 123, 233, H + P.PANEL_TOP - 10), METAL))
     psu_b = box(D, S - 5, S - 5, D + 2, S + P.PSU_H + 5, S + P.PSU_W + 5) - box(D - 1, S + 3, S + 3, D + 3, S + P.PSU_H - 3, S + P.PSU_W - 3)
     out.update(one("psu_rear_bracket_steel", psu_b, METAL))
     gb = box(D, gpu_y0 - 4, P.GPU_Z0 - 9, D + 2, W - S + 2, P.GPU_Z0 + P.GPU_MAX_H + 9)

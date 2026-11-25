@@ -25,21 +25,21 @@ Z_TOP = Z_PLATE + P.TOP_COVER_T             # top of the case
 # Chamfer legs per edge (mm). Each is as large as the 2020 frame allows with
 # >= 3 mm of wall over the frame corner (leg <= gap_a + gap_b - 4.2), so the
 # front/bottom get big facets and the tight top/rear get smaller ones.
-FACET = 36.0          # front-top facet        (frame gaps 20 + 21)
-CH_FB = 30.0          # front-bottom           (20 + 20)
+FACET = 40.0          # front-top facet        (frame gaps 34 + 21)
+CH_FB = 30.0          # front-bottom           (34 + 20)
 CH_RB = 30.0          # rear-bottom            (15 + 20)
 CH_RT = 30.0          # rear-top               (15 + 21)
 CH_TL, CH_TR = 26.0, 24.0     # top edges, left / window side   (10|8 + 21)
 CH_BL, CH_BR = 25.0, 23.0     # bottom edges                     (10|8 + 20)
-CH_FL, CH_FR = 25.0, 20.0     # front vertical edges (window side kept for the corner standoff)
+CH_FL, CH_FR = 30.0, 20.0     # front vertical edges (window side kept for the corner standoff)
 CH_KL, CH_KR = 20.0, 18.0     # rear vertical edges              (10|8 + 15)
 FRONT_IN = P.FRONT_FAN_X0                   # inner face of the front panel
 
 # front I/O on the top, just behind the facet (clear of the front fans and the
 # top fans; the module drops into the hollow top cover)
-IO_X = (30.0, 110.0)
+IO_X = (45.0, 125.0)
 IO_Y = (95.0, 235.0)
-IO_XC = 70.0
+IO_XC = 85.0
 PORTS_Y = {"power": 215.0, "usb_c": 180.0, "usb_a1": 156.0, "usb_a2": 134.0, "audio": 112.0}
 
 # handle pocket: above the rear chamber, centred front-to-back
@@ -75,8 +75,26 @@ def hull():
     return h
 
 
+FIN_DEPTH = 25.0      # depth of the fin cover, measured front to back
+
+
+@lru_cache(maxsize=1)
+def cover_zone():
+    """The fin cover = every bit of the hull within FIN_DEPTH of its front
+    surface (front face, top facet, bottom chamfer, corner chamfers)."""
+    layer = hull() - Pos(FIN_DEPTH, 0, 0) * hull()
+    # keep clear of the frame: on the flat front stop at the mesh frame; only
+    # above the top plate / below the floor plate may it follow the facets back
+    big = 2000
+    allowed = (box(-big, -big, -big, X_F + FIN_DEPTH, big, big)
+               + box(-big, -big, Z_PLATE, big, big, big)
+               + box(-big, -big, -big, big, big, -P.FLOOR_PLATE_T))
+    return layer & allowed
+
+
 def clip(part):
-    return part & hull()
+    """Body parts: inside the hull and behind the fin cover."""
+    return (part & hull()) - cover_zone()
 
 
 def fins(axis, u0, u1, v0, v1, w0, w1, slot=6.0, pitch=8.5, along="u"):
@@ -193,18 +211,20 @@ def handle_pocket():
 # --- Front -----------------------------------------------------------------
 
 MAGNET = (10.2, 3.2)          # pocket for 10 × 3 mm N52 disc magnets (Ø, depth)
-COVER_BACK = FRONT_IN - 4.0   # cover / fixed frame interface
+COVER_BACK = X_F + FIN_DEPTH  # cover / fixed frame interface on the flat front
 MAG_POS = [(y, z) for y in (106.0, 266.0) for z in (45.0, 235.0, 425.0)]
+BLIND_SKIN = 5.0              # back skin where the fins are blind
 
 
 def front_panel():
     """Front = fixed frame with a fine dust mesh over the fans, plus an
     exchangeable fin cover held by magnets.
 
-    Cover: vertical fins across the whole front, wrapping into the corner
-    chamfers; through in front of the fans, blind (3 mm back skin) elsewhere
-    so no frame shows. Hidden back ribs tie the fins at the fan seams and the
-    print split; the cover tiles are bonded into one piece."""
+    The cover is the whole front skin of the hull (cover_zone), so it takes in
+    the top facet, the bottom chamfer and the corner chamfers. Vertical fins
+    run over all of it: through in front of the fans, blind elsewhere (5 mm
+    back skin) so no frame shows. Hidden back ribs tie the fins at the fan
+    seams; the cover tiles are bonded into one piece."""
     out = {}
     fan_y = (P.FAN_Y0 + 3, P.FAN_Y0 + P.FAN140 - 3)
     fan_z = (P.PROFILE + 8, P.PROFILE + 5 + 3 * P.FAN140 - 3)
@@ -219,22 +239,18 @@ def front_panel():
     out.update(one("front_filter_mesh", box(COVER_BACK + 1, fan_y[0] - 4, fan_z[0] - 4, COVER_BACK + 1.6, fan_y[1] + 4, fan_z[1] + 4), MESH))
 
     # exchangeable fin cover
-    cover = clip(box(X_F - 1, Y_L - 1, -P.FLOOR_PLATE_T, COVER_BACK, Y_R + 1, Z_PLATE))
-    z0, z1 = Z_BOT + CH_FB + 6, Z_TOP - FACET - 3          # from the bottom facet up to the top facet
-    field = fins("x", Y_L - 20, Y_R + 20, z0, z1, X_F - 5, COVER_BACK + 1, slot=6.0, pitch=9.0, along="v")
-    through = field & box(X_F - 6, fan_y[0], z0 - 1, COVER_BACK + 2, fan_y[1], z1 + 1)
-    blind = field & box(X_F - 6, Y_L - 25, z0 - 1, COVER_BACK - 3, Y_R + 25, z1 + 1)
-    blind -= box(X_F - 7, fan_y[0], z0 - 2, COVER_BACK + 3, fan_y[1], z1 + 2)
+    cover = cover_zone()
+    field = fins("x", Y_L - 20, Y_R + 20, Z_BOT - 10, Z_TOP + 10, X_F - 5, X_F + FIN_DEPTH + FACET + 5,
+                 slot=6.0, pitch=9.0, along="v")
+    through = field & box(X_F - 6, fan_y[0], fan_z[0], COVER_BACK + 2, fan_y[1], fan_z[1])
     for zr in (165.0, 235.0, 305.0):                          # hidden ribs behind the fins
         through -= box(COVER_BACK - 4, Y_L - 30, zr - 3, COVER_BACK + 3, Y_R + 30, zr + 3)
+    blind = field & (hull() - Pos(FIN_DEPTH - BLIND_SKIN, 0, 0) * hull())
     cover -= through
     cover -= blind
     for y, z in MAG_POS:
         cover -= cyl("x", (COVER_BACK - MAGNET[1] / 2 + 0.01, y, z), MAGNET[0] / 2, MAGNET[1])
-    fl = box(X_F + 4, Y_L + 30, Z_TOP - FACET + 4, X_F + 10, Y_R - 25, Z_TOP - FACET + 8)   # light on the facet
-    cover -= fl
-    out.update(split("front_cover", cover, ys=[140], zs=[235]))
-    out.update(light("light_facet", clip(fl)))
+    out.update(split("front_cover", cover, ys=[140], zs=[160, 330]))
     return out
 
 
