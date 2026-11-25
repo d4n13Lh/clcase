@@ -37,12 +37,13 @@ FRONT_IN = P.FRONT_FAN_X0                   # inner face of the front panel
 
 # front I/O on the top, just behind the facet (clear of the front fans and the
 # top fans; the module drops into the hollow top cover)
-# power button in the front: switch on the fixed front frame, its button
-# reaches through a solid round island in the fin cover (top left, nothing
-# behind it there). No front ports for now.
-BUTTON_YZ = (60.0, 440.0)
-BUTTON_R = 8.1                              # Ø16 momentary switch, mounting hole
-ISLAND_R = 16.0
+# power button = a short segment of one fin (translucent green PETG, lit from
+# behind), sliding in the fin ends; it presses a sub-miniature micro switch
+# (e.g. Omron D2F-01) on the fixed front frame. No wiring in the removable
+# cover. No front ports for now.
+BUTTON_Y = 60.0                             # the fin nearest this y is the power button (top left, no fan behind)
+BUTTON_Z = (400.0, 446.0)                   # button segment of that fin
+BUTTON_TRAVEL = 1.5
 
 
 
@@ -297,6 +298,16 @@ FIN_SLOT = (P.CASE_W - 8.0 - 17 * FIN_T) / 18   # 17 blades, 18 gaps filling the
 FIN_INSET = 2.0               # blade fronts sit just behind the frame face
 
 
+def button_fin_y():
+    """Centre y of the fin nearest BUTTON_Y (same field layout as fins())."""
+    y0, y1 = Y_L + COVER_FRAME, Y_R - COVER_FRAME
+    pitch = FIN_SLOT + FIN_T
+    n = int((y1 - y0 - FIN_SLOT) // pitch) + 1
+    start = y0 + (y1 - y0 - FIN_SLOT - (n - 1) * pitch) / 2
+    centres = [start + i * pitch + FIN_SLOT + FIN_T / 2 for i in range(n - 1)]
+    return min(centres, key=lambda c: abs(c - BUTTON_Y))
+
+
 def front_panel():
     """Front = fixed frame with a fine dust mesh over the fans, plus an
     exchangeable fin cover held by magnets.
@@ -316,7 +327,8 @@ def front_panel():
     frame -= box(COVER_BACK + 1, fan_y[0] - 4, fan_z[0] - 4, COVER_BACK + 2, fan_y[1] + 4, fan_z[1] + 4)  # mesh rebate
     for y, z in MAG_POS:
         frame -= cyl("x", (COVER_BACK + MAGNET[1] / 2 - 0.01, y, z), MAGNET[0] / 2, MAGNET[1])
-    frame -= cyl("x", (COVER_BACK + 2, *BUTTON_YZ), BUTTON_R, 10)            # power switch
+    yf = button_fin_y()
+    frame -= box(COVER_BACK - 1, yf - 4, BUTTON_Z[0] + 6, FRONT_IN + 1, yf + 4, BUTTON_Z[1] - 6)   # switch lever + LED window
     out.update(split("front_frame", frame, ys=[140], zs=[235]))
     out.update(one("front_filter_mesh", box(COVER_BACK + 1, fan_y[0] - 4, fan_z[0] - 4, COVER_BACK + 1.6, fan_y[1] + 4, fan_z[1] + 4), MESH))
 
@@ -345,17 +357,18 @@ def front_panel():
     cover -= inner & box(X_F - 1, Y_L - 1, Z_BOT - 1, X_F + FIN_INSET, Y_R + 1, Z_TOP + 1)   # blades behind the frame face
     for y, z in MAG_POS:
         cover -= cyl("x", (COVER_BACK - MAGNET[1] / 2 + 0.01, y, z), MAGNET[0] / 2, MAGNET[1])
-    yb, zb = BUTTON_YZ
-    xm = (X_F + COVER_BACK) / 2
-    cover += cyl("x", (xm, yb, zb), ISLAND_R, FIN_DEPTH) & hull()             # solid island in the fins
-    cover -= cyl("x", (xm, yb, zb), BUTTON_R + 1.5, FIN_DEPTH + 2)            # button passes through
-    ring = cyl("x", (X_F + 1.7, yb, zb), ISLAND_R - 2.5, 3.2) - cyl("x", (X_F + 1.7, yb, zb), ISLAND_R - 5, 4)
-    cover -= ring                                                             # light ring channel
+    # power button: one fin segment, guided by tongues in the fin ends above/below
+    yf = button_fin_y()
+    zb0, zb1 = BUTTON_Z
+    xf = X_F + FIN_INSET
+    cover -= box(xf - 1, yf - FIN_T / 2 - 0.3, zb0, COVER_BACK + 1, yf + FIN_T / 2 + 0.3, zb1)
+    for z0, z1 in ((zb0 - 5, zb0), (zb1, zb1 + 5)):                           # tongue slots, closed at the front (stop)
+        cover -= box(xf + 3, yf - 0.9, z0, COVER_BACK + 1, yf + 0.9, z1)
     out.update(split("front_cover", cover, ys=[140], zs=[160, 330]))
-    out.update(light("light_power", ring))
-    # printed plunger (green) glued on the switch actuator: runs through the island to the front face;
-    # the cover lifts off over it
-    out.update(one("power_button", cyl("x", (xm, yb, zb), BUTTON_R - 0.6, FIN_DEPTH - 0.4), ACCENT))
+    btn = box(xf, yf - FIN_T / 2 + 0.15, zb0 + 0.3, COVER_BACK - BUTTON_TRAVEL, yf + FIN_T / 2 - 0.15, zb1 - 0.3)
+    for z0, z1 in ((zb0 - 4.7, zb0 + 1), (zb1 - 1, zb1 + 4.7)):
+        btn += box(xf + 3.3, yf - 0.75, z0, COVER_BACK - BUTTON_TRAVEL, yf + 0.75, z1)
+    out.update(light("light_power_fin", btn))                                 # translucent: its edge glows
     return out
 
 

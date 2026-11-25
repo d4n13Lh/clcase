@@ -289,8 +289,10 @@ def hardware():
     out = {}
     board_y = P.TRAY_Y + P.TRAY_T + P.STANDOFF + P.BOARD_T
     gpu_y0 = board_y + P.GPU_GAP_TO_BOARD
-    # Ø16 power switch on the fixed front frame; plunger reaches the front face through the fin cover
-    out.update(one("power_switch_body", cyl("x", (P.FRONT_FAN_X0 + 8, 60.0, 440.0), 8.0, 20), METAL))
+    # power micro switch (Omron D2F-01 size) on the fixed front frame, behind the button fin
+    from .exterior import BUTTON_Z, button_fin_y
+    yf, zc = button_fin_y(), sum(BUTTON_Z) / 2
+    out.update(one("power_microswitch", box(P.FRONT_FAN_X0, yf - 2.9, zc - 6.4, P.FRONT_FAN_X0 + 6.5, yf + 2.9, zc + 6.4), METAL))
     psu_b = box(D, S - 5, S - 5, D + 2, S + P.PSU_H + 5, S + P.PSU_W + 5) - box(D - 1, S + 3, S + 3, D + 3, S + P.PSU_H - 3, S + P.PSU_W - 3)
     out.update(one("psu_rear_bracket_steel", psu_b, METAL))
     gb = box(D, gpu_y0 - 4, P.GPU_Z0 - 9, D + 2, W - S + 2, P.GPU_Z0 + P.GPU_MAX_H + 9)
