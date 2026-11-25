@@ -41,6 +41,11 @@ def principled(name, color, metallic=0.0, rough=0.5, emission=None, strength=0.0
     if emission:
         b.inputs["Emission Color"].default_value = (*emission, 1.0)
         b.inputs["Emission Strength"].default_value = strength
+    # viewport (Solid mode) colour: Solid shading ignores the node tree
+    vc = emission if emission and strength >= 1.0 else color
+    m.diffuse_color = (*[max(c, 0.03) for c in vc], alpha if alpha < 1.0 else 1.0)
+    m.metallic = metallic
+    m.roughness = rough
     for attr, val in (("surface_render_method", "BLENDED"), ("use_screen_refraction", True)):
         if alpha < 1.0 or transmission:
             try:
@@ -282,6 +287,7 @@ for scr in bpy.data.screens:
             for sp in area.spaces:
                 if sp.type == "VIEW_3D":
                     sp.shading.type = "RENDERED"
+                    sp.shading.color_type = "MATERIAL"     # used if you switch to Solid
                     sp.region_3d.view_perspective = "CAMERA"
 
 bpy.ops.wm.save_as_mainfile(filepath=str(BLEND))
