@@ -221,8 +221,8 @@ MAGNET = (10.2, 3.2)          # pocket for 10 × 3 mm N52 disc magnets (Ø, dept
 COVER_BACK = X_F + FIN_DEPTH  # cover / fixed frame interface on the flat front
 MAG_POS = [(y, z) for y in (106.0, 266.0) for z in (45.0, 235.0, 425.0)]
 BLIND_SKIN = 5.0              # back skin where the fins are blind
-COVER_FRAME = 15.0            # solid frame around the fin field
-FIN_INSET = 3.0               # fin fronts sit this far behind the frame face
+COVER_FRAME = 4.0             # thin frame around the fin field
+FIN_INSET = 8.0               # fin fronts sit this far behind the frame face (deep lip)
 
 
 def front_panel():
