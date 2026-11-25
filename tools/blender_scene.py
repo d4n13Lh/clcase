@@ -202,6 +202,9 @@ fo.scale = (size * 4, size * 4, 1)
 fo.location = (centre.x, centre.y, lo.z)
 fo.data.materials.append(principled("Floor", (0.08, 0.08, 0.09), rough=0.7))
 scene.collection.objects.link(fo)
+# hidden by default (viewport and render); toggle the eye / camera icon on "Floor" to show it
+fo.hide_set(True)
+fo.hide_render = True
 
 
 def camera(name, direction, lens=50):
