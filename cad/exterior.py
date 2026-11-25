@@ -267,8 +267,19 @@ def top_cover():
     p = clip(box(X_F - 1, Y_L - 1, Z_PLATE, X_R + 1, Y_R + 1, Z_TOP + 1))
     p -= box(X_F + 40, Y_L + 30, Z_PLATE - 1, X_R - 35, Y_R - 28, Z_TOP - skin)
     # fins over the top fans, running front to back
-    p -= slant_vents([(xc - 64, FAN_YC - 64, xc + 64, FAN_YC + 64) for xc in FLOOR_TOP_FAN_XC],
-                     Z_PLATE - 1, Z_TOP + 1, axis="z", h=36.0, pitch_v=43.0, seams_u=[TOP_SEAM[0]], seams_v=[TOP_SEAM[1]])
+    # slanted slots across the whole flat top (like the bottom plate), clear of
+    # the handle pocket, the light line and the print seams; where no fan is
+    # below, the dark top fan plate shows through
+    edge = 6.0
+    yl, yr = Y_L + CH_TL + edge, Y_R - CH_TR - edge          # flat top between the top chamfers
+    xf, xr = 3.0, X_R - edge                                 # x 3: in front of that is the front cover / fan gap
+    px0, py0, px1, py1 = POCKET
+    pk = 3.0 + edge                                          # tub wall + margin
+    free = [(xf, yl, px0 - pk, yr),                          # front of the handle pocket
+            (px1 + pk, yl, xr, yr),                          # behind it
+            (px0 - pk, py1 + pk, px1 + pk, yr)]              # beside it
+    p -= slant_vents(free, Z_PLATE - 1, Z_TOP + 1, axis="z", h=36.0, pitch_v=43.0,
+                     seams_u=[TOP_SEAM[0]], seams_v=[TOP_SEAM[1]])
     p -= _pocket_cut(Z_PLATE - 1, Z_TOP + 1)
     # light line along the window-side top edge
     lines = [box(40, W - 14, Z_TOP - 3, 400, W - 10, Z_TOP + 1)]
