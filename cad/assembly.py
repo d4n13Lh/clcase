@@ -110,7 +110,7 @@ EXPECTED = {
     frozenset(("psu", "psu_cable_zone")),
 }
 
-NOT_PRINTED = ("acrylic_window", "filter_mesh", "front_filter_mesh", "top_filter_mesh")
+NOT_PRINTED = ("acrylic_window", "filter_mesh", "front_filter_mesh", "top_filter_mesh_1", "top_filter_mesh_2")
 # light-line inserts are printed in translucent PETG; standoff caps in neon green
 
 

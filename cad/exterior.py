@@ -133,6 +133,13 @@ SEAM_BAND = 8.0       # solid plastic each side of a print seam (glue face)
 # print seams of the vented panels (design coordinates)
 BOTTOM_SEAM_X = 210.0
 TOP_SEAM_X = (X_F + FIN_DEPTH + X_R) / 2   # top cover (behind the fin cover): one seam in the middle, 2 equal pieces
+# magnetic top cover: 12 magnet pairs in solid bands (front edge, both sides of the seam, rear edge)
+TOP_MAG_X = (10.0, TOP_SEAM_X - 9.0, TOP_SEAM_X + 9.0, X_R - 11.0)   # seam rows: one per cover half
+TOP_MAG_Y = (60.0, 140.0, 220.0)
+TOP_MAG_COVER = (10.2, 3.2)       # 10 × 3 mm magnets in bosses under the cover
+TOP_MAG_PLATE = (10.2, 2.2)       # 10 × 2 mm magnets in the 3 mm top fan plate
+TOP_SLOT_X = (22.0, X_R - 23.0)   # slot field in x (front / rear bands carry magnets)
+TOP_SEAM_BAND = 18.0              # solid stripe across the middle carries the seam magnets
 LEFT_SEAM = (D / 2, 245.0)        # x, z
 REAR_SEAM = (140.0, 235.0)        # y, z
 
@@ -159,14 +166,14 @@ def _split_free(free, seams_u=(), seams_v=(), band=SEAM_BAND):
 
 
 def slant_vents(free, w0, w1, axis="x", w=7.0, h=34.0, slant=12.0, pitch_u=14.0, pitch_v=42.0,
-                seams_u=(), seams_v=()):
+                seams_u=(), seams_v=(), band=SEAM_BAND):
     """Parallelogram slots (MODCASE-style) through w0..w1 along `axis`.
 
     (u, v) are the in-plane axes in xyz order without `axis`. Slots are h
     long along v and lean toward +u; only whole slots inside one of the free
     (u0, v0, u1, v1) rectangles are kept, centred in each rectangle."""
     tool = None
-    for u0, v0, u1, v1 in _split_free(free, seams_u, seams_v):
+    for u0, v0, u1, v1 in _split_free(free, seams_u, seams_v, band):
         nu = int((u1 - u0 - w - slant) // pitch_u) + 1
         nv = int((v1 - v0 - h) // pitch_v) + 1
         if nu < 1 or nv < 1:
@@ -253,7 +260,10 @@ def top_fan_plate():
     p = box(0, 0, H, D, W, H + t)
     for xc in FLOOR_TOP_FAN_XC:
         p -= cyl("z", (xc, FAN_YC, H + t / 2), 66, t + 2)
-    return split("top_fan_plate", clip(p), xs=[D / 2], ys=[110])
+    for x in TOP_MAG_X:
+        for y in TOP_MAG_Y:
+            p -= cyl("z", (x, y, H + t - TOP_MAG_PLATE[1] / 2 + 0.01), TOP_MAG_PLATE[0] / 2, TOP_MAG_PLATE[1])
+    return split("top_fan_plate", clip(p), xs=[TOP_SEAM_X + 20], ys=[110])
 
 
 def top_cover():
@@ -269,18 +279,26 @@ def top_cover():
     # fan plate shows through
     edge = 6.0
     yl, yr = fy0 + edge, fy1 - 12.0                          # window side: room for the light line
-    xf, xr = 3.0, X_R - edge                                 # x 3: in front of that is the front cover / fan gap
+    xf, xr = TOP_SLOT_X
     p -= slant_vents([(xf, yl, xr, yr)], Z_PLATE - 1, Z_TOP + 1, axis="z", h=36.0, pitch_v=43.0,
-                     seams_u=[TOP_SEAM_X])
-    # fine dust mesh under all top slots: one sheet on the top fan plate, in a
-    # 0.6 mm rebate in the cover's underside
-    mesh = box(1, yl - 4, Z_PLATE, D - 1, yr + 4, Z_PLATE + 0.6)
-    p -= mesh
+                     seams_u=[TOP_SEAM_X], band=TOP_SEAM_BAND)
+    # magnets: bosses down from the skin, 10 × 3 mm magnet pockets from below
+    for x in TOP_MAG_X:
+        for y in TOP_MAG_Y:
+            p += cyl("z", (x, y, (Z_PLATE + Z_TOP - skin) / 2 + 0.5), 6.5, Z_TOP - skin - Z_PLATE + 1)
+            p -= cyl("z", (x, y, Z_PLATE + TOP_MAG_COVER[1] / 2 - 0.01), TOP_MAG_COVER[0] / 2, TOP_MAG_COVER[1])
+    # fine dust mesh under the slots: two sheets (one per cover half) on the top
+    # fan plate, in a 0.6 mm rebate in the cover's underside, clear of the magnets
+    meshes = [box(xf - 4, yl - 4, Z_PLATE, TOP_SEAM_X - 14.5, yr + 4, Z_PLATE + 0.6),
+              box(TOP_SEAM_X + 14.5, yl - 4, Z_PLATE, xr + 4, yr + 4, Z_PLATE + 0.6)]
+    for m in meshes:
+        p -= m
     # light line along the window-side edge of the flat top
     line = box(40, fy1 - 9, Z_TOP - 3, 400, fy1 - 5, Z_TOP + 1)
     p -= line
     out = split("top_cover", p, xs=[TOP_SEAM_X])
-    out.update(one("top_filter_mesh", mesh, MESH))
+    out.update(one("top_filter_mesh_1", meshes[0], MESH))
+    out.update(one("top_filter_mesh_2", meshes[1], MESH))
     out.update(split("light_top", clip(line), xs=[TOP_SEAM_X], color=ACCENT_TRANS))
     return out
 

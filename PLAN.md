@@ -280,3 +280,4 @@ Still open, in priority order:
 - Vent fields stop at every print seam: a 16 mm solid band (8 mm each side) gives a clean glue face (bottom plate, top cover, left panel, rear panel). Skirt side inlets use small slanted slots.
 - **Handle removed** (grip recess, light line and the cut-outs in the top cover, top fan plate and mesh); slots now run across the full top.
 - **Top cover in 2 pieces** (222 × 248 mm each): it is only the flat top; the top-edge chamfer strips belong to the left panel and the window bezel, so those seams sit on the chamfer edges.
+- **Magnetic top cover**: 12 magnet pairs (10×3 mm in bosses under the cover, 10×2 mm in the 3 mm top fan plate) along the front edge, both sides of the centre seam (36 mm solid stripe) and the rear edge; 6 per cover half. Lift a half off to clean its mesh sheet (top mesh = 2 sheets, one per half).
