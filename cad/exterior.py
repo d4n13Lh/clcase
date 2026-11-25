@@ -23,7 +23,7 @@ from .shell import (
 Z_BOT = -P.FEET_H + 5                       # bottom of the skirt
 Z_PLATE = H + P.TOP_PLATE_T                 # top of the top fan plate
 Z_TOP = Z_PLATE + P.TOP_COVER_T             # top of the case
-FACET = 30.0                                # front-top facet
+FACET = 24.0                                # front-top facet (larger exposes the top-front rail)
 CH = 10.0                                   # other profile corners
 SIDE_CH = 4.0                               # chamfer on the side outlines
 COL_Y1 = 105.0                              # control column / grille boundary
@@ -185,7 +185,8 @@ def front_panel():
     plate = chamfer([e for e in plate.edges() if e.center().X < x_back - 0.5
                      and (abs(e.center().Z - pz0) < 0.01 or abs(e.center().Z - pz1) < 0.01
                           or abs(e.center().Y - y0) < 0.01 or abs(e.center().Y - y1) < 0.01)], length=2.5)
-    plate -= hex_cut(y0 + 9, y1 - 9, pz0 + 10, pz1 - 10, X_F - 2, x_back + 2)
+    # hex only in front of the fans (y 115..255), so the right front post stays hidden
+    plate -= hex_cut(y0 + 9, P.FAN_Y0 + P.FAN140 + 3, pz0 + 6, pz1 - 4, X_F - 2, x_back + 2)
     out.update(split("front_grille", plate, zs=[235]))
     return out
 
@@ -193,7 +194,7 @@ def front_panel():
 def floor_covers():
     """Visible inner floor; hex vents over the floor fans so their rings show."""
     z0, z1 = P.MAIN_FLOOR_Z - 5, P.MAIN_FLOOR_Z - 2
-    main = box(45, P.FAN_Y0, z0, D - S, W - S, z1)
+    main = box(P.FRONT_FAN_POST_X, P.FAN_Y0, z0, D - S, W - S, z1)                   # covers the front bottom rail too
     for xc in FLOOR_TOP_FAN_XC:
         main -= _hex_z(xc - 66, xc + 66, FAN_YC - 66, FAN_YC + 66, z0 - 1, z1 + 1) & cyl("z", (xc, FAN_YC, (z0 + z1) / 2), 64, 10)
     out = split("floor_cover", main, xs=[228])
@@ -204,9 +205,9 @@ def floor_covers():
 # --- Sides -----------------------------------------------------------------
 
 def left_panel():
-    p = clip(box(0, Y_L - 1, -P.FLOOR_PLATE_T, D, 0, Z_PLATE))
+    p = clip(box(FRONT_IN, Y_L - 1, -P.FLOOR_PLATE_T, D, 0, Z_PLATE))      # from the front panel: no corner gap
     p = slots(p, "y", P.RAD_X0 + 8, P.RAD_X0 + P.RAD_W - 8, P.RAD_Z0 + 10, P.RAD_Z0 + P.RAD_L - 10, Y_L - 2, 1, 5, 10, along="u")
-    p = slots(p, "y", D - P.PSU_L + 10, D - 10, S + 8, S + P.PSU_W - 8, Y_L - 2, 1, 5, 10, along="u")
+    p = slots(p, "y", D - P.PSU_L + 10, D - S - 5, S + 8, S + P.PSU_W - 8, Y_L - 2, 1, 5, 10, along="u")   # stop before the rear post
     for x in (60, 370):
         p -= cyl("y", (x, Y_L / 2, H - 12), 2.75, 10)
     return split("left_panel", p, xs=[D / 2], zs=[235])
@@ -223,7 +224,7 @@ def window():
     it hides the frame; light lines glow through the acrylic edge zone."""
     t_acr = P.ACRYLIC_T
     yb = Y_R - t_acr                                   # bezel / acrylic interface
-    bez = clip(box(0, W, -P.FLOOR_PLATE_T, D, Y_R + 1, Z_PLATE))
+    bez = clip(box(FRONT_IN, W, -P.FLOOR_PLATE_T, D, Y_R + 1, Z_PLATE))   # from the front panel: no corner gap
     bez -= box(ACR_X[0], yb, ACR_Z[0], ACR_X[1], Y_R + 2, ACR_Z[1])
     bez -= box(25, W - 1, 25, D - 25, Y_R + 2, H - 25)
     lines = [box(412, yb - 2, 40, 416, yb, 440), box(30, yb - 2, 12, 400, yb, 16)]
@@ -254,6 +255,7 @@ def rear_panel():
     p -= box(D - 1, S + 3, S + 3, X_R + 1, S + P.PSU_H - 3, S + P.PSU_W - 3)
     p -= box(D - 1, S - 6, S - 6, D + 2, S + P.PSU_H + 6, S + P.PSU_W + 6)
     p -= box(D - 1, gpu_y0 - 5, P.GPU_Z0 - 10, D + 2, W - S + 3, P.GPU_Z0 + P.GPU_MAX_H + 10)
-    p -= hex_cut(30, 100, 200, 440, D - 1, X_R + 2, r=5)
-    p -= hex_cut(gpu_y0 + 2, W - 25, 30, P.GPU_Z0 - 15, D - 1, X_R + 2, r=5)
+    p -= hex_cut(30, 85, 200, 440, D - 1, X_R + 2, r=5)                      # clear of post_tray_rear (y 90)
+    gpu_post_y = gpu_y0 + P.GPU_MAX_T + 4                                   # post_gpu_mount starts here
+    p -= hex_cut(gpu_y0 + 2, gpu_post_y - 3, 30, P.GPU_Z0 - 15, D - 1, X_R + 2, r=5)
     return split("rear_panel", p, ys=[140], zs=[235])

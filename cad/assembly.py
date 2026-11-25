@@ -10,7 +10,7 @@ Writes to build/:
 
 from pathlib import Path
 
-from build123d import Compound, Rot, export_gltf, export_step, export_stl
+from build123d import Compound, Plane, Pos, Rot, export_gltf, export_step, export_stl, mirror
 
 from . import params as P
 from . import exterior, shell
@@ -126,12 +126,26 @@ def print_orientation(part):
     return place_min(part, 0, 0, 0)
 
 
+def to_world(part):
+    """Design coordinates -> real handedness.
+
+    The modules are written with Y measured from the case's left (rear-chamber
+    side) to the window. With +X to the rear and +Z up that is a left-handed
+    frame, so mirror about the frame's mid-width plane: in the exported model
+    the window is on the case's right, as planned (y' = FRAME_W - y)."""
+    m = Pos(0, P.FRAME_W, 0) * mirror(part, Plane.XZ)
+    m.label, m.color = part.label, part.color
+    return m
+
+
 def main():
     OUT.mkdir(exist_ok=True)
     frame, cut = build_frame()
     comps = components()
     printed = printed_parts(frame)
     hw = shell.hardware()
+    frame = [to_world(f) for f in frame]
+    comps, printed, hw = ({k: to_world(v) for k, v in d.items()} for d in (comps, printed, hw))
 
     lines = ["# Assembly report (concept D-open)", "",
              f"Case outer: {P.CASE_D:.0f} × {P.CASE_W:.0f} × {P.CASE_H:.0f} mm (D × W × H, recessed handle), "

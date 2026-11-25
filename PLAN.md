@@ -249,3 +249,21 @@ Upgrade headroom (decided):
 - https://jisaku.com/posts/3d-printing-pc-parts-material
 - https://www.tomshardware.com/features/pc-form-factor-basics
 - https://www.wikipedia.org/wiki/ATX
+
+## Requirements review – 2026-11-25 (open items)
+
+Automated review against the requirements. Fixed already: model was mirrored
+(window on the left) – export now mirrors design coordinates so the window is
+on the case's right; front corner gaps; facet 30→24; grille/rear/PSU vents no
+longer show frame members; floor cover extended over the front bottom rail.
+
+Still open, in priority order:
+1. Frame still visible through the window: `post_rear_right` front face, bottom-right rail under the bezel lip, rear bottom rail, left rails and `post_front_left` in the open radiator zone → more sleeves / bezel lip.
+2. Floor intake starved: 5 mm ground clearance, side inlets ≈3 100 mm² vs ≈26 000 mm² fan area → shorter skirt on taller feet, bigger inlets; add a magnetic front filter.
+3. Radiator frame has nothing to bolt to → vertical 2020 member or flanges to the rails, 105 mm fan pattern.
+4. Hardware: PSU rests on printed parts (D12) → metal floor support; EPS pass-through opens onto the PSU; GPU pillar misses a 320 mm card and the GPU bracket has one anchor; RAM envelope missing (GPU clearance ≈3 mm, unverified); rear I/O and GPU cut-outs leave a 0.25 mm web; front I/O module does not cover the lower ports.
+5. Printability: tray-strip M3 inserts (5.7 mm) in a 5 mm plate; front column is a 15 mm solid slab; 2 mm bezel rims.
+6. Fixings pass (see Phase 6), incl. left thumbscrews off slot centre (z 458 vs 460), panel seams at x 215 / z 235 not over frame members (D14), LED channels too shallow for 5 mm strips.
+7. Style vs mockup: bigger chamfers, bolder front hex, chunky feet with shadow gap, fewer window lines, black tray strips.
+8. BOM: CH/DE supplier for every item, not just the frame.
+9. Phase 4 text says PSU rear face x 408; params use 430.

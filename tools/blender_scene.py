@@ -158,18 +158,18 @@ MAT["hub"] = principled("GPU fan hub", (0.35, 0.36, 0.38), metallic=1.0, rough=0
 gpu = bpy.data.objects.get("gpu_now")
 if gpu:
     lo_, hi_ = world_bbox(gpu)
-    fy, zc, L = hi_.y, (lo_.z + hi_.z) / 2, hi_.x - lo_.x
+    fy, zc, L = lo_.y, (lo_.z + hi_.z) / 2, hi_.x - lo_.x
     r = min(0.047, (hi_.z - lo_.z) / 2 - 0.01)
     for i in range(3):
         xc = lo_.x + L * (i + 0.5) / 3
         add(bpy.ops.mesh.primitive_cylinder_add, MAT["gpu_fan"], radius=r, depth=0.003,
-            location=(xc, fy + 0.0015, zc), rotation=(math.radians(90), 0, 0), vertices=48)
+            location=(xc, fy - 0.0015, zc), rotation=(math.radians(90), 0, 0), vertices=48)
         add(bpy.ops.mesh.primitive_cylinder_add, MAT["hub"], radius=r * 0.3, depth=0.002,
-            location=(xc, fy + 0.0035, zc), rotation=(math.radians(90), 0, 0), vertices=32)
+            location=(xc, fy - 0.0035, zc), rotation=(math.radians(90), 0, 0), vertices=32)
         add(bpy.ops.mesh.primitive_torus_add, MAT["hub"], major_radius=r, minor_radius=0.002,
-            location=(xc, fy + 0.002, zc), rotation=(math.radians(90), 0, 0))
+            location=(xc, fy - 0.002, zc), rotation=(math.radians(90), 0, 0))
     # RGB light bar along the top edge of the shroud (like the TUF card)
-    add(bpy.ops.mesh.primitive_cube_add, MAT["light"], size=1, location=((lo_.x + hi_.x) / 2, fy + 0.0005, hi_.z - 0.006),
+    add(bpy.ops.mesh.primitive_cube_add, MAT["light"], size=1, location=((lo_.x + hi_.x) / 2, fy - 0.0005, hi_.z - 0.006),
         scale=(L - 0.04, 0.002, 0.004))
 
 pump = bpy.data.objects.get("pump")
@@ -178,9 +178,9 @@ if pump:
     c_ = (lo_ + hi_) / 2
     rr = (hi_.x - lo_.x) * 0.38
     add(bpy.ops.mesh.primitive_torus_add, MAT["rgb"], major_radius=rr, minor_radius=0.0025,
-        location=(c_.x, hi_.y + 0.002, c_.z), rotation=(math.radians(90), 0, 0))
+        location=(c_.x, lo_.y - 0.002, c_.z), rotation=(math.radians(90), 0, 0))
     add(bpy.ops.mesh.primitive_cylinder_add, MAT["hub"], radius=rr * 0.75, depth=0.002,
-        location=(c_.x, hi_.y + 0.001, c_.z), rotation=(math.radians(90), 0, 0), vertices=48)
+        location=(c_.x, lo_.y - 0.001, c_.z), rotation=(math.radians(90), 0, 0), vertices=48)
 
 # --- framing ---------------------------------------------------------------
 meshes = [o for o in cols["Case"].objects]
@@ -210,12 +210,12 @@ def camera(name, direction, lens=50):
     return cam
 
 
-# frame coordinates: +x rear, +y window side, +z up. You stand at the window
-# side with the front on your right.
-cam_main = camera("Cam window 3/4", (-0.75, 1.0, 0.55))
-camera("Cam front", (-1.0, 0.15, 0.25))
-camera("Cam rear", (1.0, -0.4, 0.35))
-camera("Cam top (desk)", (-0.3, 0.6, 1.4))
+# exported coordinates: +x rear, +z up, window on the case's right = -y.
+# Looking at the window, the front is on your left.
+cam_main = camera("Cam window 3/4", (-0.75, -1.0, 0.55))
+camera("Cam front", (-1.0, -0.15, 0.25))
+camera("Cam rear", (1.0, 0.4, 0.35))
+camera("Cam top (desk)", (-0.3, -0.6, 1.4))
 scene.camera = cam_main
 
 
@@ -231,10 +231,10 @@ def area_light(name, direction, energy, sz):
 
 
 # same rig as the style mockups (scene in metres)
-area_light("Key", (-0.6, 1.0, 1.0), 60, 0.8)
-area_light("Fill", (-1.0, -0.5, 0.4), 15, 0.8)
-area_light("Rim", (1.0, 0.4, 0.9), 45, 0.5)
-area_light("Inner fill", (-0.2, 1.0, 0.1), 20, 0.6)
+area_light("Key", (-0.6, -1.0, 1.0), 60, 0.8)
+area_light("Fill", (-1.0, 0.5, 0.4), 15, 0.8)
+area_light("Rim", (1.0, -0.4, 0.9), 45, 0.5)
+area_light("Inner fill", (-0.2, -1.0, 0.1), 20, 0.6)
 
 world = bpy.data.worlds.new("World")
 world.use_nodes = True
