@@ -371,12 +371,15 @@ def front_panel():
 
 
 def filter_drawer():
-    """Slide-out floor filter under the floor fans; its front follows the
-    bottom facet, its rear stops short of the skirt's rear wall."""
+    """Slide-out floor filter under the floor fans. A dark front panel fills the
+    skirt's drawer opening flush with the backing behind the fin cover; take
+    the cover off to pull the drawer."""
     z0, z1 = -15.0, -6.0
-    fr = box(X_F, 110, z0, 395, 262, z1) - box(X_F + 30, 118, z0 - 1, 387, 254, z1 + 1)
+    x0 = COVER_BACK + 4.0                                    # behind the front panel
+    fr = box(x0, 110, z0, 395, 262, z1) - box(x0 + 26, 118, z0 - 1, 387, 254, z1 + 1)
     out = split("filter_drawer", clip(fr), xs=[205], color=ACCENT)
-    out.update(one("filter_mesh", clip(box(X_F + 30, 118, z0 + 2, 387, 254, z0 + 3)), MESH))
+    out.update(one("filter_mesh", clip(box(x0 + 26, 118, z0 + 2, 387, 254, z0 + 3)), MESH))
+    out.update(one("drawer_front", clip(box(COVER_BACK, 108.5, -16.5, x0, 263.5, -3.5))))
     return out
 
 
