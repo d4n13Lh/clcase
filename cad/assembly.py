@@ -150,6 +150,21 @@ def hull_check(printed):
     return out
 
 
+def frame_check(frame):
+    """Every 2020 member must touch at least two others (no floating members)."""
+    def touch(a, b, tol=0.05):
+        ba, bb = a.bounding_box(), b.bounding_box()
+        return (ba.min.X <= bb.max.X + tol and bb.min.X <= ba.max.X + tol and
+                ba.min.Y <= bb.max.Y + tol and bb.min.Y <= ba.max.Y + tol and
+                ba.min.Z <= bb.max.Z + tol and bb.min.Z <= ba.max.Z + tol)
+    out = []
+    for f in frame:
+        n = sum(1 for g in frame if g is not f and touch(f, g))
+        if n < 2:
+            out.append(f"- {f.label}: touches {n} member(s)")
+    return out
+
+
 def to_world(part):
     """Design coordinates -> real handedness.
 
@@ -169,6 +184,7 @@ def main():
     printed = printed_parts(frame)
     hw = shell.hardware()
     outside = hull_check(printed)
+    floating = frame_check(frame)
     frame = [to_world(f) for f in frame]
     comps, printed, hw = ({k: to_world(v) for k, v in d.items()} for d in (comps, printed, hw))
 
@@ -208,6 +224,7 @@ def main():
                 hits.append(f"- {a} × {f.label}: {v:.0f} mm³")
     lines += ["## Collisions", ""] + (hits or ["None."]) + [""]
     lines += ["## Outside the hull", ""] + (outside or ["None."]) + [""]
+    lines += ["## Frame members touching fewer than 2 others", ""] + (floating or ["None."]) + [""]
 
     # print files
     stl = OUT / "stl"

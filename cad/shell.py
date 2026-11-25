@@ -161,22 +161,26 @@ def handle():
 
 def front_fan_tiles():
     """Front fan carriers: each fan is fixed to its carrier on the bench, then
-    the carrier goes in with M5 thumbscrews into drop-in T-nuts on
-    post_front_fan (front face) and the right front post (rear face)."""
+    the carrier goes in with M5 thumbscrews into drop-in T-nuts in the inner
+    faces of the two front corner posts (span 240 mm)."""
     out = {}
     x0, x1 = P.FRONT_FAN_POST_X - P.FAN_TILE_T, P.FRONT_FAN_POST_X
     edges = [S, 165, 305, H - S]
     for i in range(3):
+        z0, z1 = edges[i], edges[i + 1]
         zc = S + 5 + i * P.FAN140 + P.FAN140 / 2
-        t = box(x0, P.FAN_Y0 - S, edges[i], x1, W, edges[i + 1])
+        t = box(x0, S, z0, x1, W - S, z1)
         t -= cyl("x", (x0 + 1.5, FAN_YC, zc), 66, 6)
         h = P.FAN140_HOLES / 2
-        for dy in (-h, h):                                   # fan screws from inside, into the fan
+        for dy in (-h, h):                                   # fan pins / screws
             for dz in (-h, h):
                 t -= cyl("x", (x0 + 1.5, FAN_YC + dy, zc + dz), P.FAN_SCREW_CLEAR / 2, 6)
-        for y in (P.FAN_Y0 - S / 2, W - S / 2):              # M5 into post_front_fan (front face) and the right front post (rear face)
-            for z in (edges[i] + 15, edges[i + 1] - 15):
-                t -= cyl("x", (x0 + 1.5, y, z), P.M5_CLEAR / 2, 6)
+        t -= box(x0 - 1, S + 14, z0 + 14, x1 + 1, P.FAN_Y0 - 10, z1 - 14)   # lighten the part in front of the open zone
+        # tabs forward along the posts' inner faces, thumbscrews in y
+        for ya, yb in ((S, S + 3), (W - S - 3, W - S)):
+            t += box(3, ya, z0 + 4, x0, yb, z1 - 4)
+            for z in (z0 + 20, z1 - 20):
+                t -= cyl("y", (S / 2, (ya + yb) / 2, z), P.M5_CLEAR / 2, 6)
         out.update(one(f"front_fan_carrier_{i+1}", t))
     return out
 
@@ -277,7 +281,7 @@ def sleeves(frame_parts):
     out = {}
     c, t = 0.25, P.COVER_T
     for f in frame_parts:
-        if f.label not in ("post_gpu_mount", "post_front_fan"):
+        if f.label not in ("post_gpu_mount",):
             continue
         bb = f.bounding_box()
         from .carriers import TOP_FAN_Z0

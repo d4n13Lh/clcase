@@ -51,6 +51,16 @@ def _fan_plate(x0, y0, y1, z0, z1):
     return p
 
 
+# the front tray post's top/bottom stubs cross the carriers' left ends
+STUB = (P.TRAY_POST_FRONT_X - 2, P.TRAY_POST_FRONT_X + S + 2)        # x range incl. clearance
+
+
+def _stub_notch(p, x0, z0, z1):
+    if x0 < STUB[1] and x0 + FAN > STUB[0]:
+        p -= box(STUB[0], S - 10, z0, STUB[1], P.TRAY_Y + 2, z1)
+    return p
+
+
 def top_carrier(name, x0):
     """Spans the inner faces of the top rails (y 20..260)."""
     y0, y1 = S, W - S
@@ -65,6 +75,7 @@ def top_carrier(name, x0):
     p += box(x0 + 20, y1 - 3, zc - 8, x0 + FAN - 20, y1, TOP_Z1)
     for x in (x0 + 40, x0 + FAN - 40):
         p -= cyl("y", (x, y1 - 1.5, zc), M5 / 2, 6)
+    p = _stub_notch(p, x0, H - S - 12, H + 5)
     return one(name, p)
 
 
@@ -81,6 +92,7 @@ def floor_carrier(name, x0):
     p += box(x0 + 20, y1 - 3, FLOOR_Z0, x0 + FAN - 20, y1, S - 2)
     for x in (x0 + 40, x0 + FAN - 40):
         p -= cyl("y", (x, y1 - 1.5, S / 2), M5 / 2, 6)
+    p = _stub_notch(p, x0, -1, S + 2)
     return one(name, p)
 
 
@@ -89,6 +101,7 @@ def floor_track(x0, x1):
     slide into it (no loose parts)."""
     rib = box(x0, TRACK_Y[0], 0, x1, TRACK_Y[1], TRACK_Z1)
     rib -= box(x0 - 1, TRACK_Y[1] - GROOVE_D, GROOVE_Z[0], x1 + 1, TRACK_Y[1] + 1, GROOVE_Z[1])
+    rib -= box(STUB[0], TRACK_Y[0] - 1, -1, STUB[1], P.TRAY_Y + 0.5, TRACK_Z1 + 1)   # gap for the tray-post stub
     return rib
 
 

@@ -44,9 +44,11 @@ def build_frame():
     parts.append(profile_2020("post_tray_rear", H - S - (P.PSU_RAIL_Z + S), "z",
                               (P.TRAY_POST_REAR_X, P.TRAY_Y - S, P.PSU_RAIL_Z + S)))
 
-    # front fan post: carries the three front fan tiles on the left (tray) side
-    parts.append(profile_2020("post_front_fan", H - 2 * S, "z",
-                              (P.FRONT_FAN_POST_X, P.FAN_Y0 - S, S)))
+    # the front tray post is anchored top and bottom by short stubs from the
+    # left rails (end-tapped into the rails' inner faces; the post's ends are
+    # screwed into the stubs)
+    parts.append(profile_2020("rail_tray_top", P.TRAY_Y - S, "y", (P.TRAY_POST_FRONT_X, S, H - S)))
+    parts.append(profile_2020("rail_tray_bottom", P.TRAY_Y - S, "y", (P.TRAY_POST_FRONT_X, S, 0)))
 
     # GPU mount: vertical member at the rear, beside the GPU on the window side,
     # for a metal vertical-GPU bracket
