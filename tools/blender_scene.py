@@ -6,10 +6,12 @@ Then open build/case.blend (or run this script from Blender / Blender MCP).
 Collections:
   Case        printed parts (black PETG, neon green accents, acrylic window)
   Hardware    board, GPU, PSU, radiator, fans (RGB fans glow green)
-  Frame       2020 aluminium skeleton (hidden behind the panels)
+  Frame       2020 aluminium skeleton (excluded in the main scene; shown in
+              the "Frame + hardware" scene, pick it top right)
   Envelopes   GPU 360 mm space and cable keep-out zones (hidden by default)
 """
 import math
+import re
 from pathlib import Path
 
 import bpy
@@ -64,7 +66,7 @@ MAT = {
     "acrylic": principled("Acrylic clear", (0.6, 0.7, 0.8), rough=0.0, alpha=0.04, ior=1.49),
     "tpu": principled("TPU black", (0.03, 0.03, 0.03), rough=0.9),
     "mesh": principled("Filter mesh", (0.02, 0.02, 0.022), rough=0.8, alpha=0.55),   # fine mesh: fan glow shows through
-    "alu": principled("Aluminium 2020 black", (0.05, 0.05, 0.055), metallic=1.0, rough=0.35),
+    "alu": principled("Aluminium 2020 black", (0.16, 0.16, 0.17), metallic=1.0, rough=0.35),   # a bit lighter than real black anodising, to read in renders
     "steel": principled("Steel black", (0.03, 0.03, 0.035), metallic=0.8, rough=0.4),
     "pcb": principled("PCB", (0.02, 0.025, 0.02), rough=0.5),
     "gpu": principled("GPU shroud", (0.12, 0.12, 0.13), metallic=0.6, rough=0.35),
@@ -88,7 +90,7 @@ def classify(name):
         return "Envelopes", "space"
     if "cable_zone" in n:
         return "Envelopes", "zone"
-    if n.startswith(("front_fan_", "floor_fan_", "top_fan_", "rad_fan_")) and "tile" not in n:
+    if re.match(r"^(front|floor|top|rad)_fan_\d+(_ring)?(\.\d+)?$", n):     # fans only, not fan plates/tiles
         return "Hardware", "rgb" if "_ring" in n else "fan"
     if n.startswith("acrylic"):
         return "Case", "acrylic"
@@ -133,10 +135,10 @@ for o in list(scene.objects):
         c.objects.unlink(o)
     cols[cname].objects.link(o)
 
+# main scene: frame and envelopes excluded (per view layer, so the
+# "Frame + hardware" scene below can still show them)
 for cname in ("Frame", "Envelopes"):
-    lc = bpy.context.view_layer.layer_collection.children[cname]
-    lc.hide_viewport = True
-    cols[cname].hide_render = True
+    bpy.context.view_layer.layer_collection.children[cname].exclude = True
 
 
 # --- hardware dressing (render only, not part of the CAD) ---------------------
@@ -267,21 +269,53 @@ scene.view_settings.look = "None"
 scene.view_settings.exposure = -1.3
 
 # bloom so light lines and fan rings glow like real LEDs
+def add_bloom(sc):
+    try:
+        tree = bpy.data.node_groups.new(f"Compositor {sc.name}", "CompositorNodeTree")
+        rl = tree.nodes.new("CompositorNodeRLayers")
+        rl.scene = sc                       # each scene reads its own render
+        gl = tree.nodes.new("CompositorNodeGlare")
+        gl.inputs["Type"].default_value = "Bloom"
+        gl.inputs["Threshold"].default_value = 0.9
+        gl.inputs["Strength"].default_value = 0.4
+        gl.inputs["Size"].default_value = 0.6
+        out = tree.nodes.new("NodeGroupOutput")
+        tree.interface.new_socket("Image", in_out="OUTPUT", socket_type="NodeSocketColor")
+        tree.links.new(rl.outputs["Image"], gl.inputs["Image"])
+        tree.links.new(gl.outputs["Image"], out.inputs[0])
+        sc.compositing_node_group = tree
+    except Exception as e:  # older Blender: skip bloom
+        print("bloom skipped:", e)
+
+
+add_bloom(scene)
+
+# --- second scene: aluminium frame + hardware, no printed parts ------------
+# Switch with the scene selector (top right). Shares objects with the main scene.
+s2 = bpy.data.scenes.new("Frame + hardware")
+for cname in ("Frame", "Hardware"):
+    s2.collection.children.link(cols[cname])
+for o in scene.collection.objects:
+    if o.type == "LIGHT":
+        s2.collection.objects.link(o)
+s2.world = world
+cd2 = bpy.data.cameras.new("Cam frame")
+cd2.lens = 50
+cam2 = bpy.data.objects.new("Cam frame", cd2)
+cam2.location = centre + Vector((-0.75, -1.0, 0.55)).normalized() * size * 2.1
+cam2.rotation_euler = (centre - cam2.location).to_track_quat("-Z", "Y").to_euler()
+s2.collection.objects.link(cam2)
+s2.camera = cam2
+s2.render.engine = scene.render.engine
+s2.render.resolution_x, s2.render.resolution_y = scene.render.resolution_x, scene.render.resolution_y
+s2.view_settings.view_transform = scene.view_settings.view_transform
+s2.view_settings.look = scene.view_settings.look
+s2.view_settings.exposure = scene.view_settings.exposure
 try:
-    tree = bpy.data.node_groups.new("Compositor", "CompositorNodeTree")
-    rl = tree.nodes.new("CompositorNodeRLayers")
-    gl = tree.nodes.new("CompositorNodeGlare")
-    gl.inputs["Type"].default_value = "Bloom"
-    gl.inputs["Threshold"].default_value = 0.9
-    gl.inputs["Strength"].default_value = 0.4
-    gl.inputs["Size"].default_value = 0.6
-    out = tree.nodes.new("NodeGroupOutput")
-    tree.interface.new_socket("Image", in_out="OUTPUT", socket_type="NodeSocketColor")
-    tree.links.new(rl.outputs["Image"], gl.inputs["Image"])
-    tree.links.new(gl.outputs["Image"], out.inputs[0])
-    scene.compositing_node_group = tree
-except Exception as e:  # older Blender: skip bloom
-    print("bloom skipped:", e)
+    s2.eevee.use_raytracing = True
+except AttributeError:
+    pass
+add_bloom(s2)
 
 # open the file looking through the camera in rendered shading
 for scr in bpy.data.screens:
@@ -299,3 +333,6 @@ print(f"Saved {BLEND}")
 if "--render" in __import__("sys").argv:
     scene.render.filepath = str(ROOT / "build" / "render_window.png")
     bpy.ops.render.render(write_still=True)
+    s2.render.filepath = str(ROOT / "build" / "render_frame.png")
+    with bpy.context.temp_override(scene=s2):
+        bpy.ops.render.render(write_still=True)
