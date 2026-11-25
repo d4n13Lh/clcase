@@ -74,6 +74,7 @@ MAT = {
     "dark": principled("Hardware dark", (0.03, 0.03, 0.035), rough=0.5),
     "rgb": principled("RGB fan ring", GREEN, rough=0.4, emission=GREEN, strength=3.0),
     "fan": principled("Fan frame", (0.015, 0.015, 0.018), rough=0.6),
+    "carrier": principled("Fan carrier (highlight)", (0.95, 0.42, 0.03), rough=0.45),   # orange so the carriers stand out
     "zone": principled("Keep-out zone", (1.0, 0.55, 0.1), alpha=0.15),
     "space": principled("GPU 360 space", (0.3, 0.6, 1.0), alpha=0.1),
     "riser": principled("Riser cable", (0.25, 0.2, 0.05), rough=0.6),
@@ -85,7 +86,7 @@ ACCENT_NAMES = ("tray_strip", "filter_drawer", "gpu_support_pillar", "power_butt
 def classify(name):
     n = name.lower()
     if "carrier" in n:
-        return "Carriers", "body2"
+        return "Carriers", "carrier"
     if n.startswith(("post_", "rail_")):
         return "Frame", "alu"
     if n.startswith(("gpu_space",)):
