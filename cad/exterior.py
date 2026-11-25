@@ -280,12 +280,18 @@ def top_cover():
             (px0 - pk, py1 + pk, px1 + pk, yr)]              # beside it
     p -= slant_vents(free, Z_PLATE - 1, Z_TOP + 1, axis="z", h=36.0, pitch_v=43.0,
                      seams_u=[TOP_SEAM[0]], seams_v=[TOP_SEAM[1]])
+    # fine dust mesh under all top slots: one sheet on the top fan plate, in a
+    # 0.6 mm rebate in the cover's underside, cut around the handle pocket
+    mesh = box(1, yl - 4, Z_PLATE, D - 1, yr + 4, Z_PLATE + 0.6)
+    mesh -= box(px0 - 4, Y_L - 5, Z_PLATE - 1, px1 + 4, py1 + 4, Z_PLATE + 2)
+    p -= mesh
     p -= _pocket_cut(Z_PLATE - 1, Z_TOP + 1)
     # light line along the window-side top edge
     lines = [box(40, W - 14, Z_TOP - 3, 400, W - 10, Z_TOP + 1)]
     for ln in lines:
         p -= ln
     out = split("top_cover", p, xs=[TOP_SEAM[0]], ys=[TOP_SEAM[1]])
+    out.update(one("top_filter_mesh", mesh, MESH))
     out.update(split("light_top", clip(lines[0]), xs=[215], color=ACCENT_TRANS))
     return out
 
