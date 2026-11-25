@@ -270,7 +270,7 @@ Still open, in priority order:
 
 ## Design v3 – 2026-11-25
 
-- Front: exchangeable **fin cover** = the hull's entire front 25 mm skin (front face, top facet, bottom chamfer, corner chamfers) with **25 mm deep vertical fins** over all of it (through in front of the fans, blind elsewhere), held by 6 magnets on a fixed **front frame** that carries a **fine dust mesh** over the fans. Cover tiles are bonded into one piece.
+- Front: exchangeable **fin cover** = a **fully flat** 25 mm slab over the whole front (no front facet or front chamfers) with **25 mm deep vertical fins** (through in front of the fans, blind elsewhere), held by 6 magnets on a fixed **front frame** that carries a **fine dust mesh** over the fans. Cover tiles are bonded into one piece.
 - Front I/O moved to the top (D8). Control column removed.
 - Hull = side ∩ front ∩ plan profiles with per-edge chamfers: front-top facet 36, other side-profile corners 30, top edges 24–26, bottom 23–25, front verticals 20–25, rear verticals 18–20 mm.
 - To make room: left panel 10 mm, rear panel 15 mm, top cover 18 mm (all hollow with rims), feet 35 mm (15 mm open intake gap under a skirt that follows the bottom facets). Front panel 34 mm for the deep fins. Case now **479 × 298 × 526 mm ≈ 75.1 L** (was 455 × 293 × 506). The floor filter drawer now sits behind the cover (take the cover off to pull it).

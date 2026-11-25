@@ -25,13 +25,13 @@ Z_TOP = Z_PLATE + P.TOP_COVER_T             # top of the case
 # Chamfer legs per edge (mm). Each is as large as the 2020 frame allows with
 # >= 3 mm of wall over the frame corner (leg <= gap_a + gap_b - 4.2), so the
 # front/bottom get big facets and the tight top/rear get smaller ones.
-FACET = 40.0          # front-top facet        (frame gaps 34 + 21)
-CH_FB = 30.0          # front-bottom           (34 + 20)
+FACET = 0.0           # front-top edge: square (the front is fully flat)
+CH_FB = 0.0           # front-bottom: square
 CH_RB = 30.0          # rear-bottom            (15 + 20)
 CH_RT = 30.0          # rear-top               (15 + 21)
 CH_TL, CH_TR = 26.0, 24.0     # top edges, left / window side   (10|8 + 21)
 CH_BL, CH_BR = 25.0, 23.0     # bottom edges                     (10|8 + 20)
-CH_FL, CH_FR = 30.0, 20.0     # front vertical edges (window side kept for the corner standoff)
+CH_FL, CH_FR = 0.0, 0.0       # front vertical edges: square
 CH_KL, CH_KR = 20.0, 18.0     # rear vertical edges              (10|8 + 15)
 FRONT_IN = P.FRONT_FAN_X0                   # inner face of the front panel
 
@@ -49,8 +49,15 @@ POCKET_Z0 = H - 20.0                        # ≈ 41 mm deep grip from the top s
 
 def _chamfered(u0, v0, u1, v1, c00, c10, c11, c01):
     """Rectangle polygon with chamfered corners (legs given per corner)."""
-    return [(u0 + c00, v0), (u1 - c10, v0), (u1, v0 + c10), (u1, v1 - c11),
-            (u1 - c11, v1), (u0 + c01, v1), (u0, v1 - c01), (u0, v0 + c00)]
+    pts = [(u0 + c00, v0), (u1 - c10, v0), (u1, v0 + c10), (u1, v1 - c11),
+           (u1 - c11, v1), (u0 + c01, v1), (u0, v1 - c01), (u0, v0 + c00)]
+    out = []                                  # zero legs give square corners: drop duplicates
+    for q in pts:
+        if not out or abs(q[0] - out[-1][0]) > 1e-6 or abs(q[1] - out[-1][1]) > 1e-6:
+            out.append(q)
+    if abs(out[0][0] - out[-1][0]) < 1e-6 and abs(out[0][1] - out[-1][1]) < 1e-6:
+        out.pop()
+    return out
 
 
 @lru_cache(maxsize=1)
