@@ -4,7 +4,8 @@ Run:  blender -b --python tools/blender_scene.py
 Then open build/case.blend (or run this script from Blender / Blender MCP).
 
 Collections:
-  Case        printed parts (black PETG, neon green accents, acrylic window)
+  Case        printed parts, grouped by module (Front, Top, Left panel, Window,
+              Rear panel, Base, Sled, Interior): hide a whole module with its eye icon
   Hardware    board, GPU, PSU, radiator, fans (RGB fans glow green)
   Frame       2020 aluminium skeleton (excluded in the main scene; shown in
               the "Frame + hardware" scene, pick it top right)
@@ -135,6 +136,41 @@ for cname in ("Case", "Carriers", "Hardware", "Frame", "Envelopes"):
     scene.collection.children.link(c)
     cols[cname] = c
 
+# Case sub-groups (child collections of "Case")
+CASE_MODULES = [
+    ("Front", ("front_cover", "front_frame", "front_filter_mesh", "light_power")),
+    ("Top", ("top_cover", "top_fan_plate", "top_filter_mesh", "light_top")),
+    ("Left panel", ("left_panel",)),
+    ("Window", ("window_bezel", "acrylic", "standoff_cap", "light_window")),
+    ("Rear panel", ("rear_panel",)),
+    ("Base", ("base_skirt", "bottom_plate", "foot_", "floor_plate", "floor_cover", "filter_", "drawer_front")),
+    ("Sled", ("tray_",)),
+    ("Interior", ("sleeve_", "psu_", "gpu_support")),
+]
+
+
+def case_module(name):
+    n = name.lower()
+    for mod, prefixes in CASE_MODULES:
+        if n.startswith(prefixes):
+            return mod
+    return "Other"
+
+
+_case_groups = {}
+
+
+def case_group(mod):
+    if mod not in _case_groups:
+        c = bpy.data.collections.new(mod)
+        cols["Case"].children.link(c)
+        _case_groups[mod] = c
+    return _case_groups[mod]
+
+
+for mod, _ in CASE_MODULES:          # fixed order in the Outliner
+    case_group(mod)
+
 for o in list(scene.objects):
     if o.type != "MESH":
         continue
@@ -143,7 +179,10 @@ for o in list(scene.objects):
     o.data.materials.append(MAT[mkey])
     for c in list(o.users_collection):
         c.objects.unlink(o)
-    cols[cname].objects.link(o)
+    target = cols[cname]
+    if cname == "Case":                                  # sub-group by module so each can be hidden at once
+        target = case_group(case_module(o.name))
+    target.objects.link(o)
 
 # main scene: frame and envelopes excluded (per view layer, so the
 # "Frame + hardware" scene below can still show them)
@@ -200,7 +239,7 @@ if pump:
         location=(c_.x, lo_.y - 0.001, c_.z), rotation=(math.radians(90), 0, 0), vertices=48)
 
 # --- framing ---------------------------------------------------------------
-meshes = [o for o in cols["Case"].objects]
+meshes = list(cols["Case"].all_objects)
 pts = [o.matrix_world @ Vector(c) for o in meshes for c in o.bound_box]
 lo = Vector((min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts)))
 hi = Vector((max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts)))
