@@ -219,12 +219,16 @@ def handle_pocket():
 
 MAGNET = (10.2, 3.2)          # pocket for 10 × 3 mm N52 disc magnets (Ø, depth)
 COVER_BACK = X_F + FIN_DEPTH  # cover / fixed frame interface on the flat front
-MAG_POS = [(y, z) for y in (106.0, 266.0) for z in (45.0, 235.0, 425.0)]
+# on the solid parts of the fixed frame (outside the fan opening), on the cover's back ribs
+MAG_POS = [(70.0, 15.0), (228.0, 15.0), (70.0, 455.0), (228.0, 455.0),
+           (106.0, 160.0), (106.0, 330.0), (266.0, 160.0), (266.0, 330.0)]
+RIB_Z = (15.0, 160.0, 330.0, 455.0)   # hidden ribs at the back of the fins (160/330 straddle the print splits)
 BLIND_SKIN = 5.0              # back skin where the fins are blind
 COVER_FRAME = 4.0             # frame width at the front face
 COVER_FRAME_BACK = 6.0        # frame width at the back (subtle taper)
-FIN_T, FIN_SLOT = 5.0, 12.0   # 16 fins across the front
-FIN_INSET = 8.0               # fin fronts sit this far behind the frame face (deep lip)
+FIN_T = 3.0                   # thin blades, like the MODCASE HYPER front
+FIN_SLOT = (P.CASE_W - 8.0 - 17 * FIN_T) / 18   # 17 blades, 18 gaps filling the frame opening
+FIN_INSET = 2.0               # blade fronts sit just behind the frame face
 
 
 def front_panel():
@@ -263,13 +267,15 @@ def front_panel():
     inner += Pos(X_F - 10, 0, 0) * (Rot(Z=90) * Rot(X=90) * extrude(f_front, amount=10))
     field = fins("x", Y_L + COVER_FRAME, Y_R - COVER_FRAME, Z_BOT - 10, Z_TOP + 10, X_F - 5, X_F + FIN_DEPTH + 5,
                  slot=FIN_SLOT, pitch=FIN_SLOT + FIN_T, along="v")
-    through = field & box(X_F - 6, fan_y[0], fan_z[0], COVER_BACK + 2, fan_y[1], fan_z[1])
-    for zr in (165.0, 235.0, 305.0):                          # hidden ribs behind the fins
-        through -= box(COVER_BACK - 4, Y_L - 30, zr - 3, COVER_BACK + 3, Y_R + 30, zr + 3)
-    blind = field & (hull() - Pos(FIN_DEPTH - BLIND_SKIN, 0, 0) * hull())
-    cover -= through & inner
-    cover -= blind & inner
-    cover -= inner & box(X_F - 1, Y_L - 1, Z_BOT - 1, X_F + FIN_INSET, Y_R + 1, Z_TOP + 1)   # fins sit behind the frame face
+    # every gap is open to the back: the dark fixed frame (solid) or the dust
+    # mesh (over the fans) shows evenly behind all blades
+    slots_ = field & inner
+    for zr in RIB_Z:                                          # hidden ribs tie the blades at the back
+        slots_ -= box(COVER_BACK - 5, Y_L - 30, zr - 3, COVER_BACK + 3, Y_R + 30, zr + 3)
+    for y, z in MAG_POS:                                      # magnet pads on the ribs
+        slots_ -= box(COVER_BACK - 6, y - 7, z - 7, COVER_BACK + 3, y + 7, z + 7)
+    cover -= slots_
+    cover -= inner & box(X_F - 1, Y_L - 1, Z_BOT - 1, X_F + FIN_INSET, Y_R + 1, Z_TOP + 1)   # blades behind the frame face
     for y, z in MAG_POS:
         cover -= cyl("x", (COVER_BACK - MAGNET[1] / 2 + 0.01, y, z), MAGNET[0] / 2, MAGNET[1])
     out.update(split("front_cover", cover, ys=[140], zs=[160, 330]))

@@ -14,3 +14,6 @@ build/
 *.swp
 .idea/
 .vscode/
+
+# Reference material (third-party, large)
+ref/

@@ -63,7 +63,7 @@ MAT = {
     "light": principled("Light strip", GREEN, rough=0.3, emission=GREEN, strength=3.0),
     "acrylic": principled("Acrylic clear", (0.6, 0.7, 0.8), rough=0.0, alpha=0.04, ior=1.49),
     "tpu": principled("TPU black", (0.03, 0.03, 0.03), rough=0.9),
-    "mesh": principled("Filter mesh", (0.06, 0.06, 0.07), rough=0.8),
+    "mesh": principled("Filter mesh", (0.02, 0.02, 0.022), rough=0.8, alpha=0.55),   # fine mesh: fan glow shows through
     "alu": principled("Aluminium 2020 black", (0.05, 0.05, 0.055), metallic=1.0, rough=0.35),
     "steel": principled("Steel black", (0.03, 0.03, 0.035), metallic=0.8, rough=0.4),
     "pcb": principled("PCB", (0.02, 0.025, 0.02), rough=0.5),
@@ -100,7 +100,7 @@ def classify(name):
         return "Case", "accent"
     if n.startswith(("foot_", "psu_pad")):
         return "Case", "tpu"
-    if n.startswith("filter_mesh"):
+    if "filter_mesh" in n:
         return "Case", "mesh"
     if n.startswith(("motherboard", "io_shield")):
         return "Hardware", "pcb"
