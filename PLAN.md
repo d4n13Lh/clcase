@@ -1,0 +1,241 @@
+# Custom 3D-Printed Gaming PC Case — Plan
+
+Status: **Phase 2 complete (D-open, 2020 aluminium skeleton, PETG) → Phase 3 – toolchain & references**
+Last updated: 2026-11-25
+
+---
+
+## 1. Goal
+
+Design and print a custom case for my gaming PC. It should fit my exact hardware, cool well, hold up mechanically over years of heat and load, and look the way I want.
+
+---
+
+## 2. Research summary
+
+### 2.1 Prior art (for reference and inspiration; check each license before reusing anything)
+- **Corsair Open Frame (ATX/ITX)**: tray split into parts for beds of 206×206 mm or larger. [Printables 1273381](https://www.printables.com/model/1273381-3d-printable-open-frame-pc-case)
+- **MODCASE Evolution / Hyper**: fully printed, ITX to mATX (about 18 L), plus a compact ATX version. [Printables 680197](https://www.printables.com/model/680197-ultra-compact-pc-case-4-sizes-included-modcase-evo), [MakerWorld 1740435](https://makerworld.com/en/models/1740435-modcase-hyper-compact-atx-pc-case)
+- **FLOW**: full-size ATX, PETG-CF panels. [MakerWorld 2805299](https://makerworld.com/en/models/2805299-flow-full-size-atx-pc-case)
+- **ATX case for 180×180 mm printers**: no supports, M3 heat-set inserts (4.6 mm holes), butterfly joints. [Printables 900406](https://www.printables.com/model/900406-atx-pc-case-180-x-180-mm-print-volume)
+- **Kubic ITX**: fork-friendly, about 1.5 kg of filament. [Hackster](https://www.hackster.io/news/the-3d-printable-kubic-pc-case-takes-its-inspiration-from-next-apple-and-nintendo-eb9aace0bcfc)
+- **Melty1**: 8.1 L SFF, slight warping over the GPU hotspot reported. [builds.gg](https://builds.gg/slapkev/melty1-3d-printed-custom-8-1-l-case-29485)
+- **Magnetic-panel printed case template**. [Tom's Hardware](https://www.tomshardware.com/pc-components/pc-cases/builder-customizes-3d-printed-pc-case-with-worthwhile-upgrades-premium-3d-printing-template-with-magnetically-attached-panels-boasts-ease-of-use-customizability-and-design-flair)
+
+### 2.2 Materials
+| Material | Use for | Notes |
+|---|---|---|
+| PLA | Prototypes and fit tests only | Creeps and softens near GPU/CPU exhaust. Not for the final case |
+| PETG / PETG-CF | Most panels, brackets, accents | Common default. Easy on open printers. CF gives a matte finish that hides layer lines |
+| ASA / ABS | Load-bearing frame, motherboard tray, GPU support, anything in the exhaust path | Better heat and creep resistance. Needs an enclosed printer and ventilation |
+
+- Reported PETG softening points vary (about 70–85 °C). Air inside a closed case can exceed 60 °C.
+- **Creep under sustained load + heat** is the real risk, more than instant melting.
+
+### 2.3 Design lessons from other builders
+- Don't thread screws into bare plastic. Use **brass heat-set inserts (M3)**, captive nuts, or metal standoffs pressed into printed bosses. Leave thick walls around holes.
+- **Split large parts** to fit the bed and join them with dovetails, dowel pins, butterfly keys, or embedded nuts.
+- Printed parts **shrink and flex**, so design clearances deliberately and **print test pieces** of critical interfaces early.
+- Keep printed walls away from the GPU backplate, PSU exhaust, and radiator outlet.
+- Check **cable lengths** (PCIe riser, front-panel USB) and screw types.
+- Filament: ITX takes about 0.7–1.5 kg. ATX takes several kg.
+
+### 2.4 Standard dimensions (to verify against official specs before modelling)
+| Item | Dimension |
+|---|---|
+| ATX board | 305 × 244 mm |
+| Micro-ATX board | 244 × 244 mm |
+| Mini-ITX board | 170 × 170 mm |
+| Rear I/O cutout | 158.75 × 44.45 mm |
+| PCIe slot pitch | 20.32 mm (0.8") |
+| ATX PSU | 150 × 86 × 140 mm (length varies) |
+| SFX PSU | 125 × 63.5 × 100 mm |
+| SFX-L PSU | 125 × 63.5 × 130 mm |
+| Fan hole spacing | 120 mm fan: 105 mm · 140 mm fan: 124.5 mm |
+
+Authoritative sources to collect: ATX spec (standoff positions), SFX/SFX-L spec, PCI Express CEM spec (bracket geometry), component manufacturer drawings and STEP files.
+
+---
+
+## 3. Requirements (to be filled in during walkthrough)
+
+Current case (reference / fallback): be quiet! Silent Base 802 (large mid-tower).
+
+### 3.1 Hardware inventory
+| Component | Model | Key dimensions / notes |
+|---|---|---|
+| Motherboard | ASUS TUF Gaming X670E-Plus (AM5) | **ATX, 305 × 244 mm** → ATX standoff pattern, 7 slot positions. **Non-WiFi** variant (no antenna connectors to route). Pre-mounted I/O shield: confirmed for the WiFi variant, check that the non-WiFi board has it too |
+| CPU | AMD Ryzen 9 7900X | 170 W TDP, ~230 W PPT. Runs hot by design (boosts until 95 °C) |
+| CPU cooler | be quiet! Silent Loop 2 **360 mm** (3× Silent Wings 3 120 mm PWM) | Radiator **394 × 120 × 27 mm**, **52 mm with fans** (official). Tubes ~400 mm (pump on CPU block). Needs one ≥ ~400 mm long wall (top, front, or side) with a 3×120 fan pattern (105 mm hole spacing). Plan ~410 mm internal length on that wall |
+| GPU | ASUS TUF Gaming Radeon RX 6800 XT OC (TUF-RX6800XT-O16G-GAMING) | **320 × 140.2 × 57.8 mm** (ASUS official; retailers list 310–330 mm, so measure the real card). **2.9-slot**: plan for 3 slots plus air gap. **2× 8-pin** PCIe power on the top edge, so leave about 35–40 mm above the card for bent cables. About 300 W board power. ASUS recommends a 750 W PSU. 3 axial fans, open fin stack: heat goes into the case (and partly through the backplate cutout), so the case needs strong airflow. Weight not published (estimate ~1.5 kg, weigh it) → needs sag support |
+| PSU | be quiet! Dark Power 12 1000 W (80+ Titanium) | **ATX, 175 × 150 × 86 mm** (official). Longer than the 140 mm ATX baseline. Fully modular: leave about 30–40 mm behind it for connectors and cable bends → plan a ~215 mm deep PSU bay. 135 mm fan: needs a clear intake (bottom vent with filter, or fan-up into the case). Standard 4× 6-32 UNC ATX mounting holes on the back face. Weight ~2.3 kg (unverified): needs a solid mount, not cantilevered from printed plastic alone |
+| RAM | Corsair Vengeance DDR5 2 × 16 GB | Height doesn't matter with an AIO (~35 mm standard, ~45 mm RGB) |
+| Storage | Samsung 980 Pro (M.2 NVMe) | Mounts on the board → **no drive cages** (confirmed: no other drives) |
+| Fans | **Inventory:** 3× Silent Wings 3 120 mm on the AIO radiator (**to be replaced by 3× 120 mm RGB PWM fans** with high static pressure for radiator use, lighting plug matching the 140s) + **6× 140 mm RGB case fans** (replaced the stock Pure Wings 2; **140 × 25 mm** (same size), **4-pin**. 4-pin PWM fan connector. Fan speed and lighting both controlled via ASUS software (Armoury Crate / Aura Sync) through motherboard headers. Lighting connector type (3-pin ARGB 5 V or 4-pin RGB 12 V) not yet known: check the cable when wiring) | Placement and direction are **not fixed**: decided from scratch in D5/D6. Requirements: dedicated intake *and* exhaust paths, filtered intakes, slightly positive pressure, cool air fed directly to the GPU, hot GPU/CPU air removed without passing over the other. Not all 6 fans have to be used. Need fan headers or a hub: 9 fans + pump will likely exceed the board's fan and RGB headers → plan space for PWM/ARGB splitters or hubs (and verify the header count on the board) |
+| Other | PCIe riser cable (to buy) | Needed for vertical GPU mount. PCIe 4.0 minimum, prefer a PCIe 5.0-rated riser for future GPUs. Length depends on the layout |
+
+Upgrade headroom (decided):
+- **Design GPU envelope: 360 L × 150 H × 4 slots (~80 mm thick)**, plus ~40 mm cable clearance at the power connector edge
+- Future GPUs may use a **12V-2x6 (12VHPWR)** connector: the Dark Power 12 has none natively, so leave room for an adapter or a new cable
+- **Vertical GPU mount required** (see D3)
+- Storage: M.2 only, no 2.5"/3.5" bays
+
+### 3.2 Printer and materials
+- Printer model: **Bambu Lab X1 Carbon (X1C)**
+- Build volume: **256 × 256 × 256 mm** → anything larger must be split (ATX tray 305 × 244 mm, panels of ~450+ mm, 394 mm radiator wall). Keep parts ≤ ~250 mm for margin
+- Enclosed: **yes** (passive chamber heating, no active chamber heater) → ASA/ABS printable. PC and PA-CF possible with care
+- Hardened steel nozzle: **yes** → CF/GF-filled filaments (PETG-CF, ASA-CF, PA-CF) OK
+- Materials I can print reliably: **PLA, PETG, ASA, CF variants, TPU (flexible)**
+- Multi-material / AMS: **2× AMS** (up to 8 filaments) → multi-colour accents, translucent RGB sections, logos/inlays
+- TPU options: vibration-dampening fan gaskets, rubber feet, cable grommets, PSU pads, panel edge seals
+
+### 3.3 Use and environment
+- Left side of the case: **free space** (radiator intake possible)
+- Placement: **mostly floor, but must also look/work good on a desk** → good from all viewing angles incl. from above. Floor: bottom intake needs feet height (≥ ~25 mm) + easily removable filter (carpet/dust). **Show side: right** (window on the right panel)
+- Priorities: **temperatures > compactness > silence** (confirmed). Compact where possible, never at the cost of airflow
+- Transport: **should be portable** → integrated handle(s), frame stiff enough to lift by the handle when fully loaded (GPU, PSU, AIO = several kg). GPU and PSU locked down for transport
+- Pets / dust situation: no pets, normal dust → standard fine-mesh filters on intakes
+
+### 3.4 Aesthetic goals
+- Size target: **mid-tower is acceptable** (~40–50 L), smaller if temps allow
+- Style: **leaning cyber / cyberpunk** (not final): angular faceted surfaces, hex/grid or circuit patterns, neon accents
+- Window / visible internals: **acrylic window** (see D10)
+- Colours: **black base + one super bright accent colour** (**neon green**). Black ASA/ASA-CF or PETG-CF for the body, accent via AMS (inlays, edges, grilles, logos) or as separate accent parts. Fluorescent/neon filaments are an option (very bright, glow under UV). Check heat resistance of the accent filament if used on hot parts
+- **RGB case fans should be visible** (requirement): fan faces visible through a window, open mesh, or cut-outs. Possibly translucent filament / diffusers. Plan ARGB cabling: headers or controller
+
+---
+
+## 4. Decisions (to be made during walkthrough)
+
+| # | Decision | Options | Choice | Rationale |
+|---|---|---|---|---|
+| D1 | Form factor | ITX / mATX / ATX | **ATX** | Set by the existing ASUS TUF X670E-Plus board |
+| D2 | Layout | Classic tower / sandwich (riser) / dual-chamber / open frame / other | **Dual-chamber**: PSU, hubs, and cable slack in the rear chamber behind the motherboard tray. Main chamber: board, vertical GPU, radiator, intake fans. **Inverted ATX**: board on the left wall of the main chamber, rotated 180° (rear I/O at bottom rear, CPU low), window on the right. PC always stands to the user's right. Check: AIO tube length (~400 mm) vs. radiator position | **Constraint: right-side window** → the board's components must face right. With rear I/O kept at the back, this means an **inverted ATX layout** (board on the left wall, rotated 180°: rear I/O at bottom rear, CPU low). Alternatives: I/O facing front (rarely sensible) or GPU-only showcase on the right. Vertical GPU via riser makes the inversion easy |
+| D3 | GPU orientation | Horizontal (slot) / vertical (riser) / both supported | **Vertical only** (no horizontal slot support) | Frees the layout from the 7-slot rear bracket area. Riser cable needed. Vertical needs ≥ ~40 mm gap between GPU fans and the side panel (or a vented panel), which adds case width |
+| D4 | Frame approach | Fully printed / hybrid (2020 extrusion, rods, or sheet metal skeleton + printed panels) | **Hybrid: 2020 aluminium skeleton** (Nut 6 B-type, black) + printed panels, tray, mounts | Carries GPU/PSU/radiator loads and the handle. Printed parts are mostly unloaded, which allows PETG. Corner joints: metal connectors, optionally with printed neon green caps |
+| D5 | Cooling | Air / AIO (size) / custom loop. Airflow direction | AIO 360 (existing). **Concept D-open (decided)**: AIO 360 radiator vertical, tubes down, on the left wall of the main chamber's front-left zone, **exhaust** through the left panel, 3× RGB 120 PWM fans on the inside (visible through the window). Asymmetric front with control column | See concepts.html |
+| D6 | Fan configuration | Placement and direction of 6× 140 mm + AIO 3× 120 mm. Intake / exhaust balance | **In:** 3× 140 front (decided) + 2× 140 floor. **Out:** radiator 3× 120 (left) + 2× 140 top. ~balanced | GPU-heat baffle at GPU front end to keep flow-through air away from the radiator. Tune curves to favour front intake. Silent Wings 3 become spares | Previous case used 3 front in, 2 bottom, 1 rear out (reference only) |
+| D7 | Dust filtration | None / slide-out / magnetic | | |
+| D8 | Front I/O | Ports, power button, LED. Off-the-shelf module? | Location: **left control column** (105 mm strip in front of the rear chamber), top: power button, USB-C, USB-A, audio. Ports/module TBD | Asymmetric front: column with vertical neon green light strip; grille over the 3× 120 RGB radiator fans on the right |
+| D9 | Panel attachment | Screws / magnets / snap-fit / tool-less | | |
+| D10 | Window | None / acrylic / tempered glass | **Acrylic** | Light, cuttable to any shape (laser-cut service or DIY), not limited by bed size. 3–4 mm thick. **Clear.** Mount with standoffs / thumbscrews / magnets in printed frame. Option: edge-lit in accent colour. Scratches easily, so keep the protective film on until final assembly |
+| D11 | Cable management | PSU shroud, tie points, grommets | | |
+| D12 | Materials per part | Frame / tray / panels / accents | **PETG** for printed parts (best colour range). Black PETG or PETG-CF body, neon green (fluorescent) PETG accents, TPU for gaskets/feet | PETG is fine because the aluminium carries the loads. Rules: no PETG part carries the GPU weight (metal vertical GPU bracket bolted to the extrusion), PSU held by metal brackets, keep ≥ 10 mm gap from GPU backplate/heatsink, radiator exhaust air (~40–45 °C) through the left panel is OK for PETG |
+| D13 | Fastening standard | M3 inserts everywhere? Insert size? Screw lengths | | |
+| D14 | Part joining | Dovetail / dowel / butterfly / screws | | |
+| D15 | CAD toolchain | Fusion / Onshape / FreeCAD / CadQuery / build123d | | |
+| D16 | Feet / handle / extras | | | |
+
+---
+
+## 5. Phases
+
+### Phase 1 – Requirements
+- [x] Fill in hardware inventory (§3.1) with exact models
+- [ ] Collect dimensions / drawings / STEP models for every component
+- [x] Record printer capabilities (§3.2)
+- [x] Record use, environment, and aesthetic goals (§3.3–3.4) (open: style details)
+
+### Phase 2 – Concept
+- [x] Decide D1–D6, D12
+- [x] Sketch concepts → `concepts.html` (A: front 360 rad intake + 2×140 floor in + 2×140 top out, 455×280×480 mm ≈ 61 L · B: top rad exhaust + 3×140 front + 2×140 floor in, 455×280×500 mm ≈ 64 L). · C: A + 120 mm tray fan exhausting via rear chamber and left-panel vent (same size as A). · D: radiator **vertical, tubes down**, on the left panel at the front of a 105 mm rear chamber (intake, own exhaust via rear-chamber top). PSU behind it at the rear bottom (no overlap). 3×140 front + 2×140 floor in, 2×140 top out, 455×285×500 mm ≈ 65 L (≈ 62 L with 2 front fans). Left side of the case has free space. · D-open (variant): as D, but the tray stops at the board's front edge, so the radiator zone is part of the main chamber. Radiator as **exhaust** (pulls front-zone air, out the left panel), RGB 120s visible through the window, 5 in / rad + 2 out. CPU breathes case air with some GPU heat. **→ Decided: D-open** (best design; temps expected acceptable, verify in Phase 9)
+- [x] Pick one concept → **D-open** (455 × 285 × 500 mm, ≈ 65 L)
+
+### Phase 3 – Toolchain and references
+- [ ] Decide D15 and set up the project structure (and git)
+- [ ] Verify standard dimensions (§2.4) against official specs
+- [ ] Import or model component reference geometry
+
+### Phase 4 – Critical interfaces
+- [ ] Motherboard tray and standoff positions
+- [ ] Rear I/O cutout and PCIe bracket area (including bracket screw / retention)
+- [ ] PSU mount and power inlet
+- [ ] Fan / radiator mounting patterns
+- [ ] Front I/O module mount
+- [ ] Insert bosses and joint designs (D13, D14)
+
+### Phase 5 – Test prints
+- [ ] Heat-set insert test coupon (hole sizes, wall thickness)
+- [ ] Joint / dovetail clearance coupon
+- [ ] PCIe slot section and I/O cutout section
+- [ ] PSU mount section
+- [ ] Panel attachment (magnets / clips) test
+
+### Phase 6 – Full design
+- [ ] Complete model. Split into bed-sized parts
+- [ ] Airflow paths, filters, cable routing
+- [ ] Clearance / interference check against component models
+- [ ] Print orientation and support review for every part
+- [ ] BOM: filament estimate, inserts, screws, magnets, I/O module, fans, riser
+
+### Phase 7 – Prototype
+- [ ] PLA prototype (full or partial / scaled)
+- [ ] Assembly test with real hardware (power off)
+- [ ] Revise
+
+### Phase 8 – Final build
+- [ ] Print final parts in chosen materials (D12)
+- [ ] Install inserts and assemble
+- [ ] Build the PC into the case
+
+### Phase 9 – Validation
+- [ ] Stress test (CPU + GPU) and log component temperatures
+- [ ] Measure case surface temperature near hotspots (GPU, PSU exhaust)
+- [ ] Noise check
+- [ ] Re-inspect for creep / warping after 2–4 weeks
+- [ ] Revise parts as needed
+
+---
+
+## 6. Bill of materials (draft)
+| Item | Qty | Notes |
+|---|---|---|
+| Filament (frame) | ? kg | |
+| Filament (panels) | ? kg | |
+| M3 heat-set inserts | ? | |
+| M3 screws (various lengths) | ? | |
+| Motherboard standoffs (M3 / 6-32) | ? | |
+| PSU screws (6-32 UNC) | 4 | |
+| Magnets | ? | if magnetic panels |
+| Front-panel I/O module | 1 | |
+| Dust filter mesh | ? | |
+| 120 mm RGB PWM radiator fans | 3 | high static pressure, same lighting connector as the 140s |
+| 140 mm RGB PWM fan (same model as existing) | 1 | for the 3rd front fan |
+| PCIe riser | 1 | PCIe 4.0 min, 5.0 preferred, length TBD |
+| **Frame (if D4 = aluminium skeleton), lengths provisional until CAD** | | |
+| 2020 profile, Nut 6 B-type, black anodised, cut to length, both ends tapped M5 | ~14 pcs, ~5.5 m | 4× ~465 posts, 4× ~390 depth rails, 4× ~235 width rails, ~2 extra for tray / radiator support |
+| 3-way corner connectors 2020 (or angle brackets ~24) | 8 | for the box corners |
+| T-nuts / Hammermuttern Nut 6, M4 or M5 | ~100 | spring-loaded type can be added after assembly |
+| Button-head screws ISO 7380, black, M4/M5 × 8–12 | ~100 | |
+| Suppliers to check (CH delivery, customs) | | DE: Dold Mechatronik, Motedis, alu-verkauf.de · CH: waerchzueg.ch · buy profile + nuts + brackets from one system/shop |
+| Acrylic window panel | 1+ | laser-cut, 3–4 mm, size TBD |
+
+---
+
+## 7. Risks and mitigations
+| Risk | Mitigation |
+|---|---|
+| Heat creep / warping near GPU or PSU | ASA/ABS for hot and load-bearing parts. Keep air gaps. Direct exhaust out of the case |
+| GPU sag / heavy GPU stressing printed parts | Metal-backed slot bracket area, support brace, or vertical mount |
+| Stripped screw holes | Heat-set inserts everywhere screws are removed repeatedly |
+| Dimensional inaccuracy | Test coupons. Parametric clearances. Calibrate printer |
+| Poor airflow / high temps | Plan intake/exhaust paths early. Validate with stress tests |
+| Electrical safety (shorts, PSU) | Use proper standoffs. Mount the PSU securely. Keep all PSU internals in its own metal housing |
+| Large-part warping during printing | Split parts. Enclosure for ASA/ABS. Brims |
+| Weak joints between split parts | Test joint designs. Place splits away from high-stress areas |
+
+---
+
+## 8. Open questions / notes
+- 
+
+## 9. Sources
+- https://www.positioniseverything.net/3d-print-an-entire-pc-case/
+- https://hackaday.com/2021/06/12/3d-print-an-entire-pc-case
+- https://hackaday.com/2025/12/26/3d-printed-pc-case-focuses-on-ease-of-access
+- https://all3dp.com/2/3d-printed-pc-case-computer/
+- https://www.corsair.com/it/en/explorer/diy-builder/how-tos/3d-printable-open-frame-pc-build-everything-you-should-know/
+- https://evezone.evetech.co.za/build-lab/how-to-print-a-gpu-anti-sag-brace-for-your-graphics-card
+- https://jisaku.com/posts/3d-printing-pc-parts-material
+- https://www.tomshardware.com/features/pc-form-factor-basics
+- https://www.wikipedia.org/wiki/ATX

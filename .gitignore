@@ -1,0 +1,16 @@
+# Python / CAD tooling
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Generated print / export files (regenerate from source)
+build/
+*.3mf.bak
+*.gcode
+
+# OS / editor
+.DS_Store
+*.swp
+.idea/
+.vscode/

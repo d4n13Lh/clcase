@@ -1,0 +1,1039 @@
+<title>Case Concepts</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: one engineering sheet. Fixed decisions, shared section view, two concept side views compared, then the call. */
+:root {
+  --bg: #f2f4f1;
+  --surface: #ffffff;
+  --fg: #141815;
+  --muted: #5b645d;
+  --line: #d3d9d4;
+  --accent: #17913a;          /* neon green, darkened for light ground */
+  --accent-soft: rgba(23,145,58,.14);
+  --cool: #1d6ad0;            /* intake air */
+  --warm: #cf5016;            /* exhaust / hot air */
+  --warn: #a87800;
+  --comp: #e7ebe8;
+  --rad: #c9d0cb;
+  --glass: rgba(29,106,208,.12);
+  --display: "Chakra Petch", "Segoe UI", system-ui, sans-serif;
+  --body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0c0f0d; --surface: #141915; --fg: #e5ebe6; --muted: #8f9a92; --line: #2a322c;
+  --accent: #3cff6e; --accent-soft: rgba(60,255,110,.13); --cool: #5eaaff; --warm: #ff8a4a;
+  --warn: #ffcc4a; --comp: #1d241f; --rad: #2b342e; --glass: rgba(94,170,255,.14);
+  color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #0c0f0d; --surface: #141915; --fg: #e5ebe6; --muted: #8f9a92; --line: #2a322c;
+  --accent: #3cff6e; --accent-soft: rgba(60,255,110,.13); --cool: #5eaaff; --warm: #ff8a4a;
+  --warn: #ffcc4a; --comp: #1d241f; --rad: #2b342e; --glass: rgba(94,170,255,.14);
+  color-scheme: dark }
+
+body { background: var(--bg); color: var(--fg); font-family: var(--body); font-size: 15px; line-height: 1.55; }
+.wrap { max-width: 1120px; margin: 0 auto; padding-block: 40px 72px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; gap: 48px; }
+h1, h2, h3 { font-family: var(--display); font-weight: 600; text-wrap: balance; margin: 0; line-height: 1.15; }
+h1 { font-size: clamp(28px, 4.4vw, 42px); letter-spacing: .01em; }
+h2 { font-size: 22px; }
+h3 { font-size: 18px; }
+p { margin: 0; max-width: 68ch; }
+.eyebrow { font-family: var(--mono); font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }
+.lead { color: var(--muted); font-size: 17px; }
+header { display: grid; gap: 12px; border-bottom: 2px solid var(--fg); padding-bottom: 24px; }
+section { display: grid; gap: 18px; }
+.sec-head { display: grid; gap: 6px; }
+.sec-head p { color: var(--muted); }
+
+/* fixed decisions */
+.fixed { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); }
+.fixed div { background: var(--surface); padding: 14px 16px; display: grid; gap: 2px; min-width: 0; }
+.fixed dt { font-family: var(--mono); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.fixed dd { margin: 0; font-weight: 500; }
+dl { margin: 0; }
+
+/* figures */
+figure { margin: 0; background: var(--surface); border: 1px solid var(--line); padding: 16px; display: grid; gap: 12px; min-width: 0; }
+.fig-scroll { overflow-x: auto; }
+figure svg { display: block; width: 100%; height: auto; max-width: 100%; color: var(--fg); }
+figcaption { font-size: 13.5px; color: var(--muted); }
+.section-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+.section-grid figure svg { max-width: 420px; margin: 0 auto; }
+.notes { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.notes li { padding-left: 16px; position: relative; }
+.notes li::before { content: ""; position: absolute; left: 0; top: .7em; width: 7px; height: 2px; background: var(--accent); }
+.mono { font-family: var(--mono); font-size: .92em; font-variant-numeric: tabular-nums; }
+
+.concepts { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; }
+.concept { display: grid; gap: 14px; align-content: start; }
+.concept-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.tag { font-family: var(--mono); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; padding: 3px 8px; border: 1px solid var(--accent); color: var(--accent); }
+.tag.plain { border-color: var(--line); color: var(--muted); }
+.concept-figs { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+.pc { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.pc h4 { margin: 0 0 6px; font-family: var(--mono); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; font-weight: 500; }
+.pc .pro h4 { color: var(--accent); }
+.pc .con h4 { color: var(--warm); }
+.pc ul { margin: 0; padding-left: 18px; display: grid; gap: 6px; font-size: 14px; }
+
+/* legend */
+.legend { display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 13px; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 8px; }
+.sw { width: 22px; height: 3px; display: inline-block; }
+.sw.in { background: var(--cool); }
+.sw.out { background: var(--warm); }
+.sw.rgb { background: var(--accent); }
+.sw.warn { background: repeating-linear-gradient(90deg, var(--warn) 0 5px, transparent 5px 8px); }
+
+/* table */
+.tbl { overflow-x: auto; border: 1px solid var(--line); background: var(--surface); }
+table { border-collapse: collapse; width: 100%; min-width: 900px; font-size: 14px; }
+th, td { text-align: left; padding: 11px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+thead th { font-family: var(--mono); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); font-weight: 500; }
+tbody th { font-weight: 500; width: 22%; }
+td { font-variant-numeric: tabular-nums; }
+tr:last-child th, tr:last-child td { border-bottom: 0; }
+.win { color: var(--accent); font-weight: 600; }
+
+.call { border-left: 4px solid var(--accent); background: var(--surface); padding: 20px 22px; display: grid; gap: 12px; }
+.two { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 24px; }
+.box { background: var(--surface); border: 1px solid var(--line); padding: 18px 20px; display: grid; gap: 10px; align-content: start; }
+ol.steps { margin: 0; padding-left: 20px; display: grid; gap: 8px; }
+
+/* svg classes */
+.s-shell { fill: var(--surface); stroke: currentColor; stroke-width: 2; }
+.s-floor { stroke: currentColor; stroke-width: 1.5; }
+.s-board { fill: none; stroke: var(--muted); stroke-width: 1; stroke-dasharray: 5 4; }
+.s-comp { fill: var(--comp); stroke: currentColor; stroke-width: 1; }
+.s-gpu { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.6; }
+.s-gpu-now { fill: none; stroke: var(--accent); stroke-width: 1; stroke-dasharray: 4 3; }
+.s-fan { fill: var(--comp); stroke: currentColor; stroke-width: 1; }
+.s-rgb { fill: var(--comp); stroke: var(--accent); stroke-width: 2; }
+.s-rad { fill: var(--rad); stroke: currentColor; stroke-width: 1; }
+.s-io { fill: var(--muted); }
+.s-glass { fill: var(--glass); stroke: var(--cool); stroke-width: 1.2; }
+.s-tube { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+.s-tube-warn { fill: none; stroke: var(--warn); stroke-width: 2.4; stroke-dasharray: 6 4; stroke-linecap: round; }
+.s-in { fill: none; stroke: var(--cool); stroke-width: 2.4; }
+.s-in-soft { fill: none; stroke: var(--cool); stroke-width: 1.6; stroke-dasharray: 5 4; }
+.s-out { fill: none; stroke: var(--warm); stroke-width: 2.4; }
+.s-out-soft { fill: none; stroke: var(--warm); stroke-width: 1.6; stroke-dasharray: 5 4; }
+.s-handle { fill: none; stroke: currentColor; stroke-width: 5; stroke-linejoin: round; }
+.s-dim { stroke: var(--muted); stroke-width: 1; fill: none; }
+.s-accent { fill: var(--accent); }
+.m-in { fill: var(--cool); }
+.m-out { fill: var(--warm); }
+.m-dim { fill: var(--muted); }
+svg text { fill: currentColor; font-family: var(--mono); font-size: 11px; }
+svg text.t-muted { fill: var(--muted); }
+svg text.t-accent { fill: var(--accent); }
+svg text.t-warn { fill: var(--warn); }
+svg text.t-big { font-size: 13px; font-weight: 500; }
+
+@media (max-width: 860px) {
+  .section-grid, .concepts, .two, .concept-figs { grid-template-columns: 1fr; }
+}
+@media (max-width: 480px) {
+  .pc { grid-template-columns: 1fr; }
+  .wrap { padding-block: 28px 56px; gap: 40px; }
+}
+</style>
+
+<div class="wrap">
+
+<header>
+  <div class="eyebrow">Phase 2 · Concept</div>
+  <h1>Inverted dual-chamber ATX case</h1>
+  <p class="lead">The layout is fixed: inverted board, PSU behind the tray, vertical GPU, window on the right. The open question is where the 360&nbsp;mm radiator and the fans go. Four concepts below, drawn to scale in millimetres.</p>
+</header>
+
+<section>
+  <div class="sec-head">
+    <h2>Already decided</h2>
+  </div>
+  <dl class="fixed">
+    <div><dt>Board</dt><dd>ASUS TUF X670E-Plus, ATX, inverted (rear I/O bottom rear)</dd></div>
+    <div><dt>GPU</dt><dd>Vertical on riser only. Space for 360 × 150 mm, 4 slots</dd></div>
+    <div><dt>PSU</dt><dd>Dark Power 12 1000 W in the rear chamber, behind the tray</dd></div>
+    <div><dt>Cooler</dt><dd>Silent Loop 2 360: radiator 394 × 120, 52 mm with fans</dd></div>
+    <div><dt>Window</dt><dd>Clear acrylic, right side, facing you</dd></div>
+    <div><dt>Look</dt><dd>Black + neon green, cyber direction, RGB fans visible</dd></div>
+    <div><dt>Fans</dt><dd>6 × 140 mm RGB PWM + 3 × 120 mm on the AIO</dd></div>
+    <div><dt>Printer</dt><dd>Bambu X1C, 256 mm cube, 2 × AMS, ASA / CF / TPU</dd></div>
+  </dl>
+</section>
+
+<section>
+  <div class="sec-head">
+    <h2>Shared cross-section</h2>
+    <p>A, B and C use this width: two chambers side by side. D widens the rear chamber to 105 mm (285 total). The sections are drawn looking forward from behind the case, so the window is on the right as you see it from your chair.</p>
+  </div>
+  <div class="section-grid">
+    <figure>
+      <div class="fig-scroll">
+      <svg viewBox="0 0 470 610" role="img" aria-label="Front cross-section: a 100 mm rear chamber holds the PSU and hubs on the left; the 165 mm main chamber holds the board, pump, vertical GPU and a 40 mm air gap before the acrylic window on the right. Bottom fans blow fresh air up into that gap, where the GPU fans draw it in.">
+        <defs>
+          <marker id="x-in" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="m-in"/></marker>
+          <marker id="x-out" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="m-out"/></marker>
+          <marker id="x-dim" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="m-dim"/></marker>
+        </defs>
+        <rect class="s-shell" x="40" y="65" width="280" height="455"/>
+        <line class="s-floor" x1="40" y1="490" x2="320" y2="490"/>
+        <rect class="s-comp" x="55" y="520" width="40" height="25"/>
+        <rect class="s-comp" x="265" y="520" width="40" height="25"/>
+        <!-- left vent -->
+        <line class="s-dim" x1="44" y1="350" x2="44" y2="480" stroke-dasharray="6 5"/>
+        <!-- tray -->
+        <rect class="s-comp" x="145" y="70" width="5" height="420"/>
+        <text x="92" y="92" text-anchor="middle" class="t-muted">rear</text>
+        <text x="92" y="106" text-anchor="middle" class="t-muted">chamber</text>
+        <text x="232" y="92" text-anchor="middle" class="t-muted">main chamber</text>
+        <!-- hubs -->
+        <rect class="s-comp" x="60" y="240" width="62" height="34"/>
+        <text x="91" y="255" text-anchor="middle">fan/RGB</text>
+        <text x="91" y="268" text-anchor="middle">hubs</text>
+        <text x="91" y="310" text-anchor="middle" class="t-muted">cables</text>
+        <!-- PSU -->
+        <rect class="s-comp" x="50" y="340" width="86" height="150"/>
+        <text x="93" y="410" text-anchor="middle" class="t-big">PSU</text>
+        <text x="93" y="425" text-anchor="middle" class="t-muted">86 wide</text>
+        <line class="s-in" x1="6" y1="455" x2="46" y2="455" marker-end="url(#x-in)"/>
+        <!-- board -->
+        <rect class="s-comp" x="155" y="160" width="3" height="305"/>
+        <text x="163" y="478" class="t-muted">board</text>
+        <!-- pump -->
+        <rect class="s-comp" x="158" y="340" width="70" height="60"/>
+        <text x="193" y="374" text-anchor="middle">pump</text>
+        <!-- GPU -->
+        <rect class="s-gpu" x="193" y="155" width="80" height="150"/>
+        <text x="233" y="225" text-anchor="middle" class="t-accent t-big">GPU</text>
+        <text x="233" y="240" text-anchor="middle" class="t-accent">4-slot</text>
+        <!-- riser -->
+        <path class="s-tube" d="M158,322 C185,322 215,322 222,307" stroke-dasharray="3 3" stroke-width="2"/>
+        <text x="170" y="318" class="t-muted" font-size="10">riser</text>
+        <!-- window -->
+        <rect class="s-glass" x="313" y="70" width="6" height="420"/>
+        <!-- fans -->
+        <rect class="s-rgb" x="160" y="493" width="140" height="25"/>
+        <rect class="s-rgb" x="160" y="70" width="140" height="25"/>
+        <!-- airflow -->
+        <line class="s-in" x1="293" y1="580" x2="293" y2="522" marker-end="url(#x-in)"/>
+        <path class="s-in-soft" d="M293,486 L293,250" marker-end="url(#x-in)"/>
+        <line class="s-in" x1="304" y1="210" x2="278" y2="210" marker-end="url(#x-in)"/>
+        <path class="s-out-soft" d="M233,150 L233,100" marker-end="url(#x-out)"/>
+        <line class="s-out" x1="230" y1="64" x2="230" y2="24" marker-end="url(#x-out)"/>
+        <!-- right labels -->
+        <text x="330" y="160">acrylic</text>
+        <text x="330" y="174" class="t-muted">window</text>
+        <text x="330" y="200" class="t-muted">faces you →</text>
+        <text x="330" y="276">40 mm</text>
+        <text x="330" y="290" class="t-muted">air gap</text>
+        <text x="330" y="86">top fans</text>
+        <text x="330" y="508">bottom fans</text>
+        <text x="330" y="430" class="t-muted">PSU air:</text>
+        <text x="330" y="444" class="t-muted">in left vent,</text>
+        <text x="330" y="458" class="t-muted">out rear</text>
+        <!-- dims -->
+        <line class="s-dim" x1="40" y1="597" x2="320" y2="597" marker-start="url(#x-dim)" marker-end="url(#x-dim)"/>
+        <text x="180" y="592" text-anchor="middle" class="t-big">280</text>
+        <text x="92" y="566" text-anchor="middle" class="t-muted">100</text>
+        <text x="232" y="566" text-anchor="middle" class="t-muted">165</text>
+      </svg>
+      </div>
+      <figcaption>Section through the case, looking forward from the rear, using concept A heights. The GPU's own fans face the window and pull from the 40 mm gap that the bottom fans keep filled with fresh air.</figcaption>
+    </figure>
+    <div class="box">
+      <h3>Where the 280 mm goes</h3>
+      <ul class="notes">
+        <li><span class="mono">5 + 100</span>: left panel and rear chamber. The PSU stands on its 86 mm side with its fan facing a filtered vent in the left panel, so it never breathes case air.</li>
+        <li><span class="mono">5</span>: motherboard tray, with grommets for the 24-pin, EPS and fan cables.</li>
+        <li><span class="mono">~8 + 35</span>: standoffs, board, and the gap between board and GPU backplate. The riser folds into this gap.</li>
+        <li><span class="mono">80</span>: a future 4-slot card. Today's card is 58 mm, so it has 22 mm of extra breathing room.</li>
+        <li><span class="mono">40 + 5</span>: air gap and acrylic window with its frame.</li>
+      </ul>
+      <p class="mono" style="color:var(--muted)">Pump height (~70 mm) and the 35 mm GPU offset are estimates. Measure both before modelling.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head">
+    <h2>Four concepts and a variant</h2>
+    <p>Side views are seen through the window, front of the case on the left. The board lies on the far wall, shown dashed. C is A plus one extra exhaust path through the rear chamber. D moves the radiator into the rear chamber. D-open is D with the radiator zone opened to the main chamber.</p>
+  </div>
+  <div class="legend">
+    <span><i class="sw in"></i>fresh air in</span>
+    <span><i class="sw out"></i>hot air out</span>
+    <span><i class="sw rgb"></i>RGB case fan (140 mm)</span>
+    <span><i class="sw warn"></i>problem spot</span>
+  </div>
+  <div class="concepts">
+
+    <article class="concept">
+      <div class="concept-head"><h3>A · Front radiator</h3><span class="tag plain">compact choice</span></div>
+      <figure>
+        <div class="fig-scroll">
+        <svg viewBox="0 0 545 610" role="img" aria-label="Concept A side view: the 360 radiator stands at the front as intake, two 140 mm fans in the floor blow up to the GPU, two 140 mm fans on top exhaust. Short AIO tubes run from the low pump forward to the radiator's bottom ports.">
+          <defs>
+            <marker id="a-in" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="m-in"/></marker>
+            <marker id="a-out" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="m-out"/></marker>
+            <marker id="a-dim" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="m-dim"/></marker>
+          </defs>
+          <path class="s-handle" d="M260,65 V46 H380 V65"/>
+          <text x="320" y="40" text-anchor="middle" class="t-muted">handle</text>
+          <rect class="s-shell" x="40" y="65" width="455" height="455"/>
+          <line class="s-floor" x1="40" y1="490" x2="495" y2="490"/>
+          <rect class="s-comp" x="60" y="520" width="40" height="25"/>
+          <rect class="s-comp" x="435" y="520" width="40" height="25"/>
+          <!-- board, io, ram, pump -->
+          <rect class="s-board" x="246" y="160" width="244" height="305"/>
+          <rect class="s-io" x="486" y="305" width="8" height="160"/>
+          <text x="480" y="456" text-anchor="end" class="t-muted">rear I/O</text>
+          <rect class="s-comp" x="266" y="302" width="6" height="133"/>
+          <rect class="s-comp" x="276" y="302" width="6" height="133"/>
+          <circle class="s-comp" cx="335" cy="370" r="30"/>
+          <text x="335" y="367" text-anchor="middle">CPU</text>
+          <text x="335" y="380" text-anchor="middle">pump</text>
+          <!-- GPU -->
+          <rect class="s-gpu" x="130" y="155" width="360" height="150"/>
+          <line class="s-gpu-now" x1="170" y1="158" x2="170" y2="302"/>
+          <text x="310" y="226" text-anchor="middle" class="t-accent t-big">GPU (vertical)</text>
+          <text x="310" y="242" text-anchor="middle" class="t-accent">360 × 150 space</text>
+          <text x="176" y="296" class="t-accent" font-size="10">today 320</text>
+          <rect class="s-comp" x="330" y="117" width="90" height="36"/>
+          <text x="375" y="139" text-anchor="middle" class="t-muted">8-pin</text>
+          <!-- radiator front -->
+          <rect class="s-fan" x="60" y="96" width="25" height="120"/>
+          <rect class="s-fan" x="60" y="223" width="25" height="120"/>
+          <rect class="s-fan" x="60" y="350" width="25" height="120"/>
+          <rect class="s-rad" x="85" y="83" width="27" height="394"/>
+          <text x="98" y="78" text-anchor="middle" class="t-muted">360 rad</text>
+          <!-- tubes -->
+          <path class="s-tube" d="M308,382 C255,432 175,458 113,458"/>
+          <path class="s-tube" d="M314,392 C262,444 180,470 113,470"/>
+          <text x="210" y="476" class="t-muted">tubes ~250</text>
+          <!-- fans -->
+          <rect class="s-rgb" x="210" y="493" width="140" height="25"/>
+          <rect class="s-rgb" x="350" y="493" width="140" height="25"/>
+          <rect class="s-rgb" x="200" y="70" width="140" height="25"/>
+          <rect class="s-rgb" x="345" y="70" width="140" height="25"/>
+          <!-- front I/O -->
+          <rect class="s-accent" x="40" y="65" width="20" height="22"/>
+          <text x="46" y="58" class="t-muted">front I/O</text>
+          <!-- airflow -->
+          <line class="s-in" x1="14" y1="156" x2="56" y2="156" marker-end="url(#a-in)"/>
+          <line class="s-in" x1="14" y1="283" x2="56" y2="283" marker-end="url(#a-in)"/>
+          <line class="s-in" x1="14" y1="410" x2="56" y2="410" marker-end="url(#a-in)"/>
+          <line class="s-in" x1="280" y1="578" x2="280" y2="524" marker-end="url(#a-in)"/>
+          <line class="s-in" x1="420" y1="578" x2="420" y2="524" marker-end="url(#a-in)"/>
+          <path class="s-in-soft" d="M210,486 L210,312" marker-end="url(#a-in)"/>
+          <path class="s-out-soft" d="M455,150 L455,102" marker-end="url(#a-out)"/>
+          <path class="s-out-soft" d="M160,150 L160,102" marker-end="url(#a-out)"/>
+          <line class="s-out" x1="215" y1="64" x2="215" y2="20" marker-end="url(#a-out)"/>
+          <line class="s-out" x1="470" y1="64" x2="470" y2="20" marker-end="url(#a-out)"/>
+          <!-- dims -->
+          <line class="s-dim" x1="40" y1="597" x2="495" y2="597" marker-start="url(#a-dim)" marker-end="url(#a-dim)"/>
+          <text x="150" y="592" text-anchor="middle" class="t-big">455 deep</text>
+          <line class="s-dim" x1="522" y1="65" x2="522" y2="545" marker-start="url(#a-dim)" marker-end="url(#a-dim)"/>
+          <text x="536" y="305" text-anchor="middle" class="t-big" transform="rotate(-90 536 305)">480 high</text>
+          <text x="58" y="602" class="t-muted" font-size="10">FRONT</text>
+          <text x="495" y="612" text-anchor="end" class="t-muted" font-size="10">REAR</text>
+        </svg>
+        </div>
+        <figcaption>Radiator at the front as intake, 2 × 140 floor intake, 2 × 140 top exhaust. CPU and GPU each get their own fresh air, and their hot air leaves through the top.</figcaption>
+      </figure>
+      <div class="pc">
+        <div class="pro"><h4>For</h4><ul>
+          <li>CPU radiator gets cold outside air: best CPU temperatures.</li>
+          <li>Pump sits below the radiator top, so air collects in the radiator, not the pump. Tubes are short (~250 of 400 mm).</li>
+          <li>GPU fed directly from the floor fans. Hot air rises and leaves through the top, like a chimney.</li>
+          <li>20 mm lower than B.</li>
+        </ul></div>
+        <div class="con"><h4>Against</h4><ul>
+          <li>Uses 4 of the 6 RGB 140s. The front RGB comes from swapping the radiator fans for 3 × 120 RGB PWM fans with good static pressure.</li>
+          <li>Air warmed by the radiator (a few °C) mixes into the GPU's supply.</li>
+        </ul></div>
+      </div>
+    </article>
+
+    <article class="concept">
+      <div class="concept-head"><h3>B · Top radiator</h3><span class="tag plain">alternative</span></div>
+      <figure>
+        <div class="fig-scroll">
+        <svg viewBox="0 0 545 610" role="img" aria-label="Concept B side view: three 140 mm RGB fans at the front and two in the floor take air in, the 360 radiator at the top is the only exhaust. GPU heat rises straight into the CPU radiator, and the AIO tubes must cross behind the GPU to reach it.">
+          <defs>
+            <marker id="b-in" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="m-in"/></marker>
+            <marker id="b-out" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="m-out"/></marker>
+            <marker id="b-dim" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="m-dim"/></marker>
+          </defs>
+          <path class="s-handle" d="M240,45 V27 H380 V45"/>
+          <text x="310" y="21" text-anchor="middle" class="t-muted">handle</text>
+          <rect class="s-shell" x="40" y="45" width="455" height="475"/>
+          <line class="s-floor" x1="40" y1="490" x2="495" y2="490"/>
+          <rect class="s-comp" x="60" y="520" width="40" height="25"/>
+          <rect class="s-comp" x="435" y="520" width="40" height="25"/>
+          <!-- board, io, ram, pump -->
+          <rect class="s-board" x="246" y="160" width="244" height="305"/>
+          <rect class="s-io" x="486" y="305" width="8" height="160"/>
+          <text x="480" y="456" text-anchor="end" class="t-muted">rear I/O</text>
+          <rect class="s-comp" x="266" y="302" width="6" height="133"/>
+          <rect class="s-comp" x="276" y="302" width="6" height="133"/>
+          <circle class="s-comp" cx="335" cy="370" r="30"/>
+          <text x="335" y="367" text-anchor="middle">CPU</text>
+          <text x="335" y="380" text-anchor="middle">pump</text>
+          <!-- GPU -->
+          <rect class="s-gpu" x="130" y="155" width="360" height="150"/>
+          <line class="s-gpu-now" x1="170" y1="158" x2="170" y2="302"/>
+          <text x="290" y="226" text-anchor="middle" class="t-accent t-big">GPU (vertical)</text>
+          <text x="290" y="242" text-anchor="middle" class="t-accent">360 × 150 space</text>
+          <text x="176" y="296" class="t-accent" font-size="10">today 320</text>
+          <rect class="s-comp" x="330" y="117" width="90" height="36"/>
+          <text x="375" y="139" text-anchor="middle" class="t-muted">8-pin</text>
+          <!-- top radiator -->
+          <rect class="s-rad" x="90" y="50" width="394" height="27"/>
+          <rect class="s-fan" x="97" y="77" width="120" height="25"/>
+          <rect class="s-fan" x="227" y="77" width="120" height="25"/>
+          <rect class="s-fan" x="357" y="77" width="120" height="25"/>
+          <!-- front fans -->
+          <rect class="s-rgb" x="60" y="57" width="25" height="140"/>
+          <rect class="s-rgb" x="60" y="200" width="25" height="140"/>
+          <rect class="s-rgb" x="60" y="343" width="25" height="140"/>
+          <!-- tubes -->
+          <path class="s-tube-warn" d="M352,350 C420,310 468,230 468,104"/>
+          <path class="s-tube-warn" d="M360,362 C432,320 478,238 478,104"/>
+          <text x="410" y="330" class="t-warn">tubes cross</text>
+          <text x="410" y="344" class="t-warn">behind GPU</text>
+          <!-- fans floor -->
+          <rect class="s-rgb" x="210" y="493" width="140" height="25"/>
+          <rect class="s-rgb" x="350" y="493" width="140" height="25"/>
+          <!-- front I/O -->
+          <rect class="s-accent" x="40" y="45" width="20" height="10"/>
+          <!-- airflow -->
+          <line class="s-in" x1="14" y1="127" x2="56" y2="127" marker-end="url(#b-in)"/>
+          <line class="s-in" x1="14" y1="270" x2="56" y2="270" marker-end="url(#b-in)"/>
+          <line class="s-in" x1="14" y1="413" x2="56" y2="413" marker-end="url(#b-in)"/>
+          <line class="s-in" x1="280" y1="578" x2="280" y2="524" marker-end="url(#b-in)"/>
+          <line class="s-in" x1="420" y1="578" x2="420" y2="524" marker-end="url(#b-in)"/>
+          <path class="s-in-soft" d="M210,486 L210,312" marker-end="url(#b-in)"/>
+          <path class="s-out-soft" d="M290,152 L290,108" marker-end="url(#b-out)"/>
+          <text x="198" y="128" class="t-warn" font-size="10">GPU heat → CPU rad</text>
+          <line class="s-out" x1="120" y1="44" x2="120" y2="6" marker-end="url(#b-out)"/>
+          <line class="s-out" x1="450" y1="44" x2="450" y2="6" marker-end="url(#b-out)"/>
+          <!-- dims -->
+          <line class="s-dim" x1="40" y1="597" x2="495" y2="597" marker-start="url(#b-dim)" marker-end="url(#b-dim)"/>
+          <text x="150" y="592" text-anchor="middle" class="t-big">455 deep</text>
+          <line class="s-dim" x1="522" y1="45" x2="522" y2="545" marker-start="url(#b-dim)" marker-end="url(#b-dim)"/>
+          <text x="536" y="295" text-anchor="middle" class="t-big" transform="rotate(-90 536 295)">500 high</text>
+          <text x="58" y="602" class="t-muted" font-size="10">FRONT</text>
+          <text x="495" y="612" text-anchor="end" class="t-muted" font-size="10">REAR</text>
+        </svg>
+        </div>
+        <figcaption>3 × 140 RGB front intake, 2 × 140 floor intake, radiator on top as the only exhaust. The classic tower setup, mirrored.</figcaption>
+      </figure>
+      <div class="pc">
+        <div class="pro"><h4>For</h4><ul>
+          <li>Three RGB fans light up the front grille: the strongest show.</li>
+          <li>Uses 5 of the 6 RGB fans.</li>
+          <li>GPU gets the coldest air from front and floor.</li>
+        </ul></div>
+        <div class="con"><h4>Against</h4><ul>
+          <li>~300 W of GPU heat rises straight through the CPU radiator: noticeably worse CPU temperatures.</li>
+          <li>Pump is low and the radiator is at the top, so the tubes cross behind the GPU in a ~35 mm gap. Tight with 400 mm tubes.</li>
+          <li>No rear exhaust is possible: the rear wall holds the I/O and the GPU bracket.</li>
+          <li>3 × 140 at the front makes the case 20 mm taller.</li>
+        </ul></div>
+      </div>
+    </article>
+  </div>
+
+  <article class="concept">
+    <div class="concept-head"><h3>C · Front radiator + tray exhaust</h3><span class="tag plain">for review</span></div>
+    <p>Everything from A, plus a 120 mm fan in the motherboard tray between the radiator and the board's front edge. It pulls the GPU's flow-through heat into the rear chamber, where it leaves through a vent in the left panel.</p>
+    <div class="concept-figs">
+      <figure>
+        <div class="fig-scroll">
+        <svg viewBox="0 0 545 610" role="img" aria-label="Concept C side view: same as concept A, with a 120 mm fan in the motherboard tray behind the front end of the GPU, drawing air away from the window side into the rear chamber.">
+          <defs>
+            <marker id="c-in" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="m-in"/></marker>
+            <marker id="c-out" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="m-out"/></marker>
+            <marker id="c-dim" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="m-dim"/></marker>
+          </defs>
+          <path class="s-handle" d="M260,65 V46 H380 V65"/>
+          <rect class="s-shell" x="40" y="65" width="455" height="455"/>
+          <line class="s-floor" x1="40" y1="490" x2="495" y2="490"/>
+          <rect class="s-comp" x="60" y="520" width="40" height="25"/>
+          <rect class="s-comp" x="435" y="520" width="40" height="25"/>
+          <rect class="s-board" x="246" y="160" width="244" height="305"/>
+          <rect class="s-io" x="486" y="305" width="8" height="160"/>
+          <text x="480" y="456" text-anchor="end" class="t-muted">rear I/O</text>
+          <rect class="s-comp" x="266" y="302" width="6" height="133"/>
+          <rect class="s-comp" x="276" y="302" width="6" height="133"/>
+          <circle class="s-comp" cx="335" cy="370" r="30"/>
+          <text x="335" y="367" text-anchor="middle">CPU</text>
+          <text x="335" y="380" text-anchor="middle">pump</text>
+          <!-- tray fan behind the GPU -->
+          <rect x="123" y="170" width="120" height="120" class="s-out-soft" stroke-width="2"/>
+          <circle cx="183" cy="230" r="52" class="s-out-soft"/>
+          <!-- GPU -->
+          <rect class="s-gpu" x="130" y="155" width="360" height="150"/>
+          <text x="340" y="226" text-anchor="middle" class="t-accent t-big">GPU (vertical)</text>
+          <text x="340" y="242" text-anchor="middle" class="t-accent">360 × 150 space</text>
+          <circle cx="183" cy="230" r="9" fill="none" stroke="var(--warm)" stroke-width="2"/>
+          <path d="M177,224 L189,236 M189,224 L177,236" stroke="var(--warm)" stroke-width="2"/>
+          <text x="183" y="320" text-anchor="middle" class="t-warn" style="fill:var(--warm)">120 tray fan</text>
+          <text x="183" y="334" text-anchor="middle" class="t-muted">behind GPU, into page</text>
+          <rect class="s-comp" x="330" y="117" width="90" height="36"/>
+          <text x="375" y="139" text-anchor="middle" class="t-muted">8-pin</text>
+          <rect class="s-rgb" x="60" y="96" width="25" height="120"/>
+          <rect class="s-rgb" x="60" y="223" width="25" height="120"/>
+          <rect class="s-rgb" x="60" y="350" width="25" height="120"/>
+          <rect class="s-rad" x="85" y="83" width="27" height="394"/>
+          <text x="98" y="78" text-anchor="middle" class="t-muted">360 rad</text>
+          <path class="s-tube" d="M308,382 C255,432 175,458 113,458"/>
+          <path class="s-tube" d="M314,392 C262,444 180,470 113,470"/>
+          <rect class="s-rgb" x="210" y="493" width="140" height="25"/>
+          <rect class="s-rgb" x="350" y="493" width="140" height="25"/>
+          <rect class="s-rgb" x="200" y="70" width="140" height="25"/>
+          <rect class="s-rgb" x="345" y="70" width="140" height="25"/>
+          <rect class="s-accent" x="40" y="65" width="20" height="22"/>
+          <line class="s-in" x1="14" y1="156" x2="56" y2="156" marker-end="url(#c-in)"/>
+          <line class="s-in" x1="14" y1="283" x2="56" y2="283" marker-end="url(#c-in)"/>
+          <line class="s-in" x1="14" y1="410" x2="56" y2="410" marker-end="url(#c-in)"/>
+          <line class="s-in" x1="280" y1="578" x2="280" y2="524" marker-end="url(#c-in)"/>
+          <line class="s-in" x1="420" y1="578" x2="420" y2="524" marker-end="url(#c-in)"/>
+          <path class="s-in-soft" d="M215,486 L215,312" marker-end="url(#c-in)"/>
+          <path class="s-out-soft" d="M455,150 L455,102" marker-end="url(#c-out)"/>
+          <line class="s-out" x1="215" y1="64" x2="215" y2="20" marker-end="url(#c-out)"/>
+          <line class="s-out" x1="470" y1="64" x2="470" y2="20" marker-end="url(#c-out)"/>
+          <line class="s-dim" x1="40" y1="597" x2="495" y2="597" marker-start="url(#c-dim)" marker-end="url(#c-dim)"/>
+          <text x="150" y="592" text-anchor="middle" class="t-big">455 deep</text>
+          <line class="s-dim" x1="522" y1="65" x2="522" y2="545" marker-start="url(#c-dim)" marker-end="url(#c-dim)"/>
+          <text x="536" y="305" text-anchor="middle" class="t-big" transform="rotate(-90 536 305)">480 high</text>
+          <text x="58" y="602" class="t-muted" font-size="10">FRONT</text>
+          <text x="495" y="612" text-anchor="end" class="t-muted" font-size="10">REAR</text>
+        </svg>
+        </div>
+        <figcaption>Side view. The tray fan sits between the radiator (ends at 52 mm) and the board's front edge (186 mm), which leaves about 134 mm: a 120 fits, a 140 needs about 10 mm more depth.</figcaption>
+      </figure>
+      <figure>
+        <div class="fig-scroll">
+        <svg viewBox="0 0 470 610" role="img" aria-label="Concept C section through the tray fan, looking forward from the rear: hot air from behind the GPU passes through the 120 mm fan in the tray into the upper rear chamber and out of a vent in the left panel. A divider keeps it away from the PSU, which takes fresh air through its own low vent.">
+          <defs>
+            <marker id="cs-in" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="m-in"/></marker>
+            <marker id="cs-out" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="m-out"/></marker>
+            <marker id="cs-dim" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="m-dim"/></marker>
+          </defs>
+          <rect class="s-shell" x="40" y="65" width="280" height="455"/>
+          <line class="s-floor" x1="40" y1="490" x2="320" y2="490"/>
+          <rect class="s-comp" x="55" y="520" width="40" height="25"/>
+          <rect class="s-comp" x="265" y="520" width="40" height="25"/>
+          <text x="92" y="92" text-anchor="middle" class="t-muted">rear</text>
+          <text x="92" y="106" text-anchor="middle" class="t-muted">chamber</text>
+          <text x="232" y="92" text-anchor="middle" class="t-muted">main chamber</text>
+          <!-- left panel vents -->
+          <line class="s-dim" x1="44" y1="165" x2="44" y2="295" stroke-dasharray="6 5"/>
+          <line class="s-dim" x1="44" y1="350" x2="44" y2="480" stroke-dasharray="6 5"/>
+          <!-- tray with opening -->
+          <rect class="s-comp" x="145" y="70" width="5" height="100"/>
+          <rect class="s-comp" x="145" y="290" width="5" height="200"/>
+          <rect class="s-fan" x="120" y="170" width="25" height="120"/>
+          <text x="132" y="160" text-anchor="middle" font-size="10">120</text>
+          <!-- divider -->
+          <line x1="44" y1="325" x2="145" y2="325" stroke="currentColor" stroke-width="3"/>
+          <text x="92" y="318" text-anchor="middle" class="t-muted" font-size="10">divider</text>
+          <!-- PSU behind plane -->
+          <rect class="s-board" x="50" y="340" width="86" height="150"/>
+          <text x="93" y="410" text-anchor="middle" class="t-muted">PSU</text>
+          <text x="93" y="424" text-anchor="middle" class="t-muted" font-size="10">further back</text>
+          <!-- GPU front end -->
+          <rect class="s-gpu" x="193" y="155" width="80" height="150"/>
+          <text x="233" y="200" text-anchor="middle" class="t-accent t-big">GPU</text>
+          <text x="233" y="215" text-anchor="middle" class="t-accent" font-size="10">front end</text>
+          <!-- window -->
+          <rect class="s-glass" x="313" y="70" width="6" height="420"/>
+          <!-- airflow -->
+          <line class="s-in" x1="306" y1="262" x2="278" y2="262" marker-end="url(#cs-in)"/>
+          <path class="s-out-soft" d="M190,262 L156,262" marker-end="url(#cs-out)"/>
+          <path class="s-out" d="M116,230 L50,230" marker-end="url(#cs-out)"/>
+          <line class="s-out" x1="40" y1="230" x2="6" y2="230" marker-end="url(#cs-out)"/>
+          <line class="s-in" x1="6" y1="455" x2="46" y2="455" marker-end="url(#cs-in)"/>
+          <text x="10" y="216" class="t-muted" font-size="10">out</text>
+          <text x="10" y="444" class="t-muted" font-size="10">in</text>
+          <!-- labels -->
+          <text x="330" y="160">acrylic</text>
+          <text x="330" y="174" class="t-muted">window</text>
+          <text x="330" y="256" class="t-muted">fresh air</text>
+          <text x="330" y="270" class="t-muted">from floor fans</text>
+          <text x="330" y="430" class="t-muted">PSU keeps its</text>
+          <text x="330" y="444" class="t-muted">own low vent</text>
+          <line class="s-dim" x1="40" y1="597" x2="320" y2="597" marker-start="url(#cs-dim)" marker-end="url(#cs-dim)"/>
+          <text x="180" y="592" text-anchor="middle" class="t-big">280</text>
+        </svg>
+        </div>
+        <figcaption>Section through the tray fan, looking forward from the rear. The hot stream crosses the upper rear chamber and leaves through the left panel, which faces away from you. A divider keeps it away from the PSU intake.</figcaption>
+      </figure>
+    </div>
+    <div class="pc">
+      <div class="pro"><h4>For</h4><ul>
+        <li>Pulls the GPU's flow-through heat out where it is otherwise trapped between GPU and tray.</li>
+        <li>Ventilates the hubs and cables in the rear chamber.</li>
+        <li>Reuses one of the three Silent Wings 3 freed by the radiator swap.</li>
+        <li>A lit fan behind the GPU, visible through the window (if an RGB 120 is used).</li>
+        <li>Same outer size as A.</li>
+      </ul></div>
+      <div class="con"><h4>Against</h4><ul>
+        <li>Expected gain is modest, mainly for the GPU. The top fans still do most of the work.</li>
+        <li>Cables in the rear chamber must keep the upper front area clear.</li>
+        <li>Needs a vent in the left panel and a divider.</li>
+        <li>More exhaust pushes toward negative pressure: fan curves need balancing to keep dust out.</li>
+        <li>The Silent Wings 3 is plain black, so it shows behind the GPU without RGB.</li>
+      </ul></div>
+    </div>
+  </article>
+
+  <article class="concept">
+    <div class="concept-head"><h3>D · Side radiator in the rear chamber</h3><span class="tag plain">thermal best</span></div>
+    <p>The radiator stands vertically against the left panel at the front of the rear chamber, tubes at the bottom, with the PSU behind it at the rear. It takes outside air in through the left panel. That air crosses the rear chamber and leaves at its top, so it never reaches the main chamber. The front is free for 3 × 140 RGB intake fans aimed at the GPU and board.</p>
+    <div class="concept-figs">
+      <figure>
+        <div class="fig-scroll">
+        <svg viewBox="0 0 545 610" role="img" aria-label="Concept D side view through the window: three 140 mm RGB fans at the front and two in the floor take air in, two 140 mm fans on top exhaust. The radiator stands vertically behind the motherboard tray at the front of the rear chamber, tubes at the bottom passing through the tray to the pump; the PSU sits behind the tray at the rear.">
+          <defs>
+            <marker id="d-in" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="m-in"/></marker>
+            <marker id="d-out" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="m-out"/></marker>
+            <marker id="d-dim" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="m-dim"/></marker>
+          </defs>
+          <path class="s-handle" d="M260,45 V27 H380 V45"/>
+          <rect class="s-shell" x="40" y="45" width="455" height="475"/>
+          <line class="s-floor" x1="40" y1="490" x2="495" y2="490"/>
+          <rect class="s-comp" x="60" y="520" width="40" height="25"/>
+          <rect class="s-comp" x="435" y="520" width="40" height="25"/>
+          <!-- radiator behind the tray -->
+          <rect class="s-board" x="110" y="71" width="120" height="394" style="stroke:var(--muted);stroke-dasharray:2 4"/>
+          <text x="170" y="100" text-anchor="middle" class="t-muted" font-size="10">360 rad, vertical,</text>
+          <text x="170" y="113" text-anchor="middle" class="t-muted" font-size="10">behind the tray</text>
+          <rect class="s-board" x="315" y="340" width="175" height="150" style="stroke:var(--muted);stroke-dasharray:2 4"/>
+          <text x="402" y="482" text-anchor="middle" class="t-muted" font-size="10">PSU behind the tray</text>
+          <rect class="s-board" x="246" y="160" width="244" height="305"/>
+          <rect class="s-io" x="486" y="305" width="8" height="160"/>
+          <text x="480" y="456" text-anchor="end" class="t-muted">rear I/O</text>
+          <rect class="s-comp" x="266" y="352" width="6" height="83"/>
+          <rect class="s-comp" x="276" y="352" width="6" height="83"/>
+          <circle class="s-comp" cx="335" cy="370" r="30"/>
+          <text x="335" y="367" text-anchor="middle">CPU</text>
+          <text x="335" y="380" text-anchor="middle">pump</text>
+          <!-- tubes into tray -->
+          <path class="s-tube" d="M170,465 C190,468 215,458 240,446" stroke-dasharray="5 4"/>
+          <path class="s-tube" d="M240,446 C268,432 292,408 307,388"/>
+          <circle cx="240" cy="446" r="9" fill="none" stroke="currentColor" stroke-width="2"/>
+          <path d="M234,440 L246,452 M246,440 L234,452" stroke="currentColor" stroke-width="2"/>
+          <text x="196" y="482" text-anchor="middle" class="t-muted" font-size="10">tubes down, through tray</text>
+          <!-- GPU -->
+          <rect class="s-gpu" x="130" y="155" width="360" height="150"/>
+          <line class="s-gpu-now" x1="170" y1="158" x2="170" y2="302"/>
+          <text x="310" y="226" text-anchor="middle" class="t-accent t-big">GPU (vertical)</text>
+          <text x="310" y="242" text-anchor="middle" class="t-accent">360 × 150 space</text>
+          <text x="176" y="296" class="t-accent" font-size="10">today 320</text>
+          <rect class="s-comp" x="330" y="117" width="90" height="36"/>
+          <text x="375" y="139" text-anchor="middle" class="t-muted">8-pin</text>
+          <!-- front fans -->
+          <rect class="s-rgb" x="60" y="57" width="25" height="140"/>
+          <rect class="s-rgb" x="60" y="200" width="25" height="140"/>
+          <rect class="s-rgb" x="60" y="343" width="25" height="140"/>
+          <!-- floor + top fans -->
+          <rect class="s-rgb" x="210" y="493" width="140" height="25"/>
+          <rect class="s-rgb" x="350" y="493" width="140" height="25"/>
+          <rect class="s-rgb" x="200" y="50" width="140" height="25"/>
+          <rect class="s-rgb" x="345" y="50" width="140" height="25"/>
+          <rect class="s-accent" x="40" y="45" width="20" height="10"/>
+          <!-- airflow -->
+          <line class="s-in" x1="14" y1="127" x2="56" y2="127" marker-end="url(#d-in)"/>
+          <line class="s-in" x1="14" y1="270" x2="56" y2="270" marker-end="url(#d-in)"/>
+          <line class="s-in" x1="14" y1="413" x2="56" y2="413" marker-end="url(#d-in)"/>
+          <path class="s-in-soft" d="M90,230 L126,230" marker-end="url(#d-in)"/>
+          <line class="s-in" x1="280" y1="578" x2="280" y2="524" marker-end="url(#d-in)"/>
+          <line class="s-in" x1="420" y1="578" x2="420" y2="524" marker-end="url(#d-in)"/>
+          <path class="s-in-soft" d="M215,486 L215,440" marker-end="url(#d-in)"/>
+          <path class="s-out-soft" d="M455,150 L455,82" marker-end="url(#d-out)"/>
+          <line class="s-out" x1="215" y1="44" x2="215" y2="8" marker-end="url(#d-out)"/>
+          <line class="s-out" x1="470" y1="44" x2="470" y2="8" marker-end="url(#d-out)"/>
+          <line class="s-dim" x1="40" y1="597" x2="495" y2="597" marker-start="url(#d-dim)" marker-end="url(#d-dim)"/>
+          <text x="150" y="592" text-anchor="middle" class="t-big">455 deep</text>
+          <line class="s-dim" x1="522" y1="45" x2="522" y2="545" marker-start="url(#d-dim)" marker-end="url(#d-dim)"/>
+          <text x="536" y="295" text-anchor="middle" class="t-big" transform="rotate(-90 536 295)">500 high</text>
+          <text x="58" y="602" class="t-muted" font-size="10">FRONT</text>
+          <text x="495" y="612" text-anchor="end" class="t-muted" font-size="10">REAR</text>
+        </svg>
+        </div>
+        <figcaption>Side view through the window. Radiator and PSU are out of sight behind the tray and no longer overlap. The main chamber only handles the GPU: front and floor in, top out.</figcaption>
+      </figure>
+      <figure>
+        <div class="fig-scroll">
+        <svg viewBox="0 0 480 610" role="img" aria-label="Concept D section through the radiator, looking forward from the rear: the radiator stands vertically against the left panel at the front of a 105 mm rear chamber, with its tubes leaving at the bottom and passing through the tray to the pump. Outside air enters through the left panel and leaves through the top of the rear chamber. The main chamber is fed by floor fans and exhausts through the top.">
+          <defs>
+            <marker id="ds-in" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="m-in"/></marker>
+            <marker id="ds-out" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="m-out"/></marker>
+            <marker id="ds-dim" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="m-dim"/></marker>
+          </defs>
+          <rect class="s-shell" x="40" y="45" width="285" height="475"/>
+          <line class="s-floor" x1="40" y1="490" x2="325" y2="490"/>
+          <rect class="s-comp" x="55" y="520" width="40" height="25"/>
+          <rect class="s-comp" x="270" y="520" width="40" height="25"/>
+          <!-- vents -->
+          <line class="s-dim" x1="44" y1="75" x2="44" y2="462" stroke-dasharray="6 5"/>
+          <line class="s-dim" x1="60" y1="49" x2="140" y2="49" stroke-dasharray="6 5"/>
+          <!-- tray -->
+          <rect class="s-comp" x="150" y="50" width="5" height="440"/>
+          <text x="124" y="100" text-anchor="middle" class="t-muted" font-size="10">rear</text>
+          <text x="124" y="112" text-anchor="middle" class="t-muted" font-size="10">chamber</text>
+          <text x="237" y="98" text-anchor="middle" class="t-muted">main chamber</text>
+          <!-- vertical radiator -->
+          <rect class="s-fan" x="45" y="71" width="25" height="394"/>
+          <rect class="s-rad" x="70" y="71" width="27" height="394"/>
+          <text x="71" y="66" text-anchor="middle" font-size="10">rad + fans 52</text>
+          <text x="84" y="270" text-anchor="middle" font-size="10" transform="rotate(-90 84 270)">360 rad, vertical</text>
+          <!-- tubes at the bottom -->
+          <rect class="s-comp" x="74" y="458" width="20" height="9"/>
+          <path class="s-tube" d="M86,467 C110,476 138,466 152,452 C172,434 188,420 196,402"/>
+          <text x="118" y="484" class="t-muted" font-size="10">tubes down</text>
+          <!-- board and pump further back -->
+          <rect class="s-board" x="161" y="160" width="2" height="305"/>
+          <rect class="s-board" x="163" y="340" width="70" height="60"/>
+          <text x="198" y="374" text-anchor="middle" class="t-muted">pump</text>
+          <!-- GPU -->
+          <rect class="s-gpu" x="198" y="155" width="80" height="150"/>
+          <text x="238" y="225" text-anchor="middle" class="t-accent t-big">GPU</text>
+          <rect class="s-glass" x="319" y="50" width="6" height="440"/>
+          <rect class="s-rgb" x="167" y="493" width="140" height="25"/>
+          <rect class="s-rgb" x="167" y="50" width="140" height="25"/>
+          <!-- airflow -->
+          <line class="s-in" x1="6" y1="200" x2="43" y2="200" marker-end="url(#ds-in)"/>
+          <line class="s-in" x1="6" y1="340" x2="43" y2="340" marker-end="url(#ds-in)"/>
+          <path class="s-out-soft" d="M100,270 L124,270 L124,130" marker-end="url(#ds-out)"/>
+          <line class="s-out" x1="110" y1="44" x2="110" y2="8" marker-end="url(#ds-out)"/>
+          <line class="s-in" x1="300" y1="580" x2="300" y2="522" marker-end="url(#ds-in)"/>
+          <path class="s-in-soft" d="M300,486 L300,250" marker-end="url(#ds-in)"/>
+          <line class="s-in" x1="312" y1="210" x2="283" y2="210" marker-end="url(#ds-in)"/>
+          <line class="s-out" x1="237" y1="44" x2="237" y2="8" marker-end="url(#ds-out)"/>
+          <text x="118" y="22" text-anchor="end" class="t-muted" font-size="10">CPU heat out</text>
+          <text x="245" y="22" class="t-muted" font-size="10">GPU heat out</text>
+          <!-- labels -->
+          <text x="335" y="160">acrylic</text>
+          <text x="335" y="174" class="t-muted">window</text>
+          <text x="335" y="276">40 mm</text>
+          <text x="335" y="290" class="t-muted">air gap</text>
+          <text x="335" y="380" class="t-muted">board, pump:</text>
+          <text x="335" y="394" class="t-muted">further back</text>
+          <line class="s-dim" x1="40" y1="597" x2="325" y2="597" marker-start="url(#ds-dim)" marker-end="url(#ds-dim)"/>
+          <text x="182" y="592" text-anchor="middle" class="t-big">285</text>
+          <text x="97" y="566" text-anchor="middle" class="t-muted">105</text>
+          <text x="237" y="566" text-anchor="middle" class="t-muted">165</text>
+        </svg>
+        </div>
+        <figcaption>Section through the radiator, looking forward from the rear. The PSU sits further back at the bottom with its own low vent. Two independent air paths: CPU air goes left panel → radiator → rear chamber top. GPU air goes front and floor → main chamber top.</figcaption>
+      </figure>
+    </div>
+    <div class="pc">
+      <div class="pro"><h4>For</h4><ul>
+        <li>CPU and GPU never share air: the best temperatures of all four.</li>
+        <li>GPU gets the coldest air, from the front and the floor.</li>
+        <li>Radiator stands vertically with tubes at the bottom: the recommended AIO orientation, with its top far above the pump.</li>
+        <li>Front shows 3 × 140 RGB behind the grille. The radiator keeps its Silent Wings 3, so no new 120s to buy.</li>
+        <li>The left side has free space, so the radiator always gets fresh air.</li>
+      </ul></div>
+      <div class="con"><h4>Against</h4><ul>
+        <li>Largest case: about 455 × 285 × 500 mm, ≈ 65 L.</li>
+        <li>Rear chamber is busy: radiator at the front, PSU at the rear, hubs and cables between. The two don't overlap, so the chamber only grows 5 mm.</li>
+        <li>Needs seven 140s (3 front, 2 floor, 2 top). Buy one more, or use 2 front fans and save 20 mm height (≈ 62 L).</li>
+        <li>No room for C's tray fan.</li>
+        <li>The left panel needs a large vent over the radiator.</li>
+      </ul></div>
+    </div>
+  </article>
+
+  <article class="concept">
+    <div class="concept-head"><h3>D-open · Side radiator in the main chamber</h3><span class="tag">chosen</span></div>
+    <p>Same box and fans as D, but the tray stops at the board's front edge. The front-left zone joins the main chamber, so the vertical radiator on the left panel is visible through the window. It works as an exhaust: its fans on the inside pull air from the front zone, mostly fresh air from the front fans, and push it out through the left panel.</p>
+    <div class="concept-figs">
+      <figure>
+        <div class="fig-scroll">
+        <svg viewBox="0 0 545 610" role="img" aria-label="Concept D-open side view through the window: three 120 mm RGB radiator fans are visible on the far left wall behind the GPU's front end. The radiator pulls air from the front zone and blows it out through the left panel. Front and floor fans take air in; the radiator and two top fans exhaust. The tray and rear chamber only exist behind the board.">
+          <defs>
+            <marker id="o-in" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="m-in"/></marker>
+            <marker id="o-out" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="m-out"/></marker>
+            <marker id="o-dim" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="m-dim"/></marker>
+          </defs>
+          <path class="s-handle" d="M260,45 V27 H380 V45"/>
+          <rect class="s-shell" x="40" y="45" width="455" height="475"/>
+          <line class="s-floor" x1="40" y1="490" x2="495" y2="490"/>
+          <rect class="s-comp" x="60" y="520" width="40" height="25"/>
+          <rect class="s-comp" x="435" y="520" width="40" height="25"/>
+          <!-- radiator fans, face-on on the far wall -->
+          <rect class="s-rgb" x="110" y="76" width="120" height="120"/>
+          <circle cx="170" cy="136" r="52" fill="none" stroke="var(--accent)" stroke-width="1.2"/>
+          <rect class="s-rgb" x="110" y="208" width="120" height="120"/>
+          <circle cx="170" cy="268" r="52" fill="none" stroke="var(--accent)" stroke-width="1.2"/>
+          <rect class="s-rgb" x="110" y="340" width="120" height="120"/>
+          <circle cx="170" cy="400" r="52" fill="none" stroke="var(--accent)" stroke-width="1.2"/>
+          <!-- tray edge -->
+          <line x1="240" y1="50" x2="240" y2="490" class="s-dim" stroke-dasharray="2 4"/>
+          <text x="244" y="148" class="t-muted" font-size="10">tray starts here</text>
+          <rect class="s-board" x="246" y="160" width="244" height="305"/>
+          <rect class="s-io" x="486" y="305" width="8" height="160"/>
+          <text x="480" y="456" text-anchor="end" class="t-muted">rear I/O</text>
+          <rect class="s-board" x="315" y="340" width="175" height="150" style="stroke:var(--muted);stroke-dasharray:2 4"/>
+          <text x="402" y="482" text-anchor="middle" class="t-muted" font-size="10">PSU behind the tray</text>
+          <rect class="s-comp" x="266" y="352" width="6" height="83"/>
+          <rect class="s-comp" x="276" y="352" width="6" height="83"/>
+          <circle class="s-comp" cx="335" cy="370" r="30"/>
+          <text x="335" y="367" text-anchor="middle">CPU</text>
+          <text x="335" y="380" text-anchor="middle">pump</text>
+          <!-- tubes in the open -->
+          <path class="s-tube" d="M180,462 C230,470 282,432 307,390"/>
+          <path class="s-tube" d="M196,462 C240,476 292,440 314,396"/>
+          <!-- GPU -->
+          <rect class="s-gpu" x="130" y="155" width="360" height="150"/>
+          <text x="340" y="226" text-anchor="middle" class="t-accent t-big">GPU (vertical)</text>
+          <text x="340" y="242" text-anchor="middle" class="t-accent">360 × 150 space</text>
+          <rect class="s-comp" x="330" y="117" width="90" height="36"/>
+          <text x="375" y="139" text-anchor="middle" class="t-muted">8-pin</text>
+          <!-- front, floor, top fans -->
+          <rect class="s-rgb" x="60" y="57" width="25" height="140"/>
+          <rect class="s-rgb" x="60" y="200" width="25" height="140"/>
+          <rect class="s-rgb" x="60" y="343" width="25" height="140"/>
+          <rect class="s-rgb" x="210" y="493" width="140" height="25"/>
+          <rect class="s-rgb" x="350" y="493" width="140" height="25"/>
+          <rect class="s-rgb" x="200" y="50" width="140" height="25"/>
+          <rect class="s-rgb" x="345" y="50" width="140" height="25"/>
+          <rect class="s-accent" x="40" y="45" width="20" height="10"/>
+          <!-- airflow: radiator intake comes toward the viewer -->
+          <circle cx="170" cy="136" r="8" fill="none" stroke="var(--warm)" stroke-width="2"/>
+          <path d="M164,130 L176,142 M176,130 L164,142" stroke="var(--warm)" stroke-width="2"/>
+          <circle cx="170" cy="400" r="8" fill="none" stroke="var(--warm)" stroke-width="2"/>
+          <path d="M164,394 L176,406 M176,394 L164,406" stroke="var(--warm)" stroke-width="2"/>
+          <path class="s-in-soft" d="M88,120 L108,120" marker-end="url(#o-in)"/>
+          <path class="s-in-soft" d="M88,420 L108,420" marker-end="url(#o-in)"/>
+          <path class="s-out-soft" d="M150,308 L162,336" marker-end="url(#o-out)"/>
+          <text x="112" y="350" font-size="10" style="fill:var(--warm)">some GPU heat</text>
+          <text x="170" y="474" text-anchor="middle" class="t-muted" font-size="10">out through left panel</text>
+          <line class="s-in" x1="14" y1="127" x2="56" y2="127" marker-end="url(#o-in)"/>
+          <line class="s-in" x1="14" y1="270" x2="56" y2="270" marker-end="url(#o-in)"/>
+          <line class="s-in" x1="14" y1="413" x2="56" y2="413" marker-end="url(#o-in)"/>
+          <line class="s-in" x1="280" y1="578" x2="280" y2="524" marker-end="url(#o-in)"/>
+          <line class="s-in" x1="420" y1="578" x2="420" y2="524" marker-end="url(#o-in)"/>
+          <path class="s-out-soft" d="M455,150 L455,82" marker-end="url(#o-out)"/>
+          <line class="s-out" x1="215" y1="44" x2="215" y2="8" marker-end="url(#o-out)"/>
+          <line class="s-out" x1="470" y1="44" x2="470" y2="8" marker-end="url(#o-out)"/>
+          <line class="s-dim" x1="40" y1="597" x2="495" y2="597" marker-start="url(#o-dim)" marker-end="url(#o-dim)"/>
+          <text x="150" y="592" text-anchor="middle" class="t-big">455 deep</text>
+          <line class="s-dim" x1="522" y1="45" x2="522" y2="545" marker-start="url(#o-dim)" marker-end="url(#o-dim)"/>
+          <text x="536" y="295" text-anchor="middle" class="t-big" transform="rotate(-90 536 295)">500 high</text>
+          <text x="58" y="602" class="t-muted" font-size="10">FRONT</text>
+          <text x="495" y="612" text-anchor="end" class="t-muted" font-size="10">REAR</text>
+        </svg>
+        </div>
+        <figcaption>Side view through the window. The three radiator fans face you from the far wall; the GPU covers their middle band.</figcaption>
+      </figure>
+      <figure>
+        <div class="fig-scroll">
+        <svg viewBox="0 0 480 610" role="img" aria-label="Concept D-open section through the radiator, looking forward from the rear: no tray at this depth, so the radiator on the left panel pulls air from the main chamber and blows it out through the left panel. Floor fans feed the window gap, and the GPU heat mostly leaves through the top fans.">
+          <defs>
+            <marker id="os-in" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="m-in"/></marker>
+            <marker id="os-out" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="m-out"/></marker>
+            <marker id="os-dim" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="m-dim"/></marker>
+          </defs>
+          <rect class="s-shell" x="40" y="45" width="285" height="475"/>
+          <line class="s-floor" x1="40" y1="490" x2="325" y2="490"/>
+          <rect class="s-comp" x="55" y="520" width="40" height="25"/>
+          <rect class="s-comp" x="270" y="520" width="40" height="25"/>
+          <line class="s-dim" x1="44" y1="75" x2="44" y2="462" stroke-dasharray="6 5"/>
+          <!-- tray further back -->
+          <rect class="s-board" x="150" y="50" width="5" height="440"/>
+          <text x="152" y="40" text-anchor="middle" class="t-muted" font-size="10">tray (further back)</text>
+          <text x="210" y="98" text-anchor="middle" class="t-muted">open main chamber</text>
+          <!-- radiator: core on the panel, fans inside -->
+          <rect class="s-rad" x="45" y="71" width="27" height="394"/>
+          <rect class="s-rgb" x="72" y="71" width="25" height="394"/>
+          <text x="58" y="270" text-anchor="middle" font-size="10" transform="rotate(-90 58 270)">360 rad</text>
+          <text x="85" y="270" text-anchor="middle" font-size="10" class="t-accent" transform="rotate(-90 85 270)">3 × 120 RGB</text>
+          <rect class="s-comp" x="49" y="458" width="20" height="9"/>
+          <!-- board, pump further back -->
+          <rect class="s-board" x="161" y="160" width="2" height="305"/>
+          <rect class="s-board" x="163" y="340" width="70" height="60"/>
+          <text x="198" y="374" text-anchor="middle" class="t-muted">pump</text>
+          <!-- GPU -->
+          <rect class="s-gpu" x="198" y="155" width="80" height="150"/>
+          <text x="238" y="225" text-anchor="middle" class="t-accent t-big">GPU</text>
+          <rect class="s-glass" x="319" y="50" width="6" height="440"/>
+          <rect class="s-rgb" x="167" y="493" width="140" height="25"/>
+          <rect class="s-rgb" x="167" y="50" width="140" height="25"/>
+          <!-- airflow -->
+          <line class="s-out" x1="42" y1="200" x2="6" y2="200" marker-end="url(#os-out)"/>
+          <line class="s-out" x1="42" y1="340" x2="6" y2="340" marker-end="url(#os-out)"/>
+          <path class="s-in-soft" d="M190,130 L102,130" marker-end="url(#os-in)"/>
+          <text x="106" y="122" font-size="10" style="fill:var(--cool)">front-fan air</text>
+          <path class="s-out-soft" d="M194,300 L150,330 L102,340" marker-end="url(#os-out)"/>
+          <text x="106" y="356" font-size="10" style="fill:var(--warm)">some GPU heat</text>
+          <line class="s-in" x1="300" y1="580" x2="300" y2="522" marker-end="url(#os-in)"/>
+          <path class="s-in-soft" d="M300,486 L300,250" marker-end="url(#os-in)"/>
+          <line class="s-in" x1="312" y1="210" x2="283" y2="210" marker-end="url(#os-in)"/>
+          <path class="s-out-soft" d="M238,150 L238,82" marker-end="url(#os-out)"/>
+          <line class="s-out" x1="237" y1="44" x2="237" y2="8" marker-end="url(#os-out)"/>
+          <text x="245" y="22" class="t-muted" font-size="10">GPU heat out</text>
+          <text x="2" y="190" class="t-muted" font-size="10">CPU heat</text>
+          <text x="335" y="160">acrylic</text>
+          <text x="335" y="174" class="t-muted">window</text>
+          <text x="335" y="276">40 mm</text>
+          <text x="335" y="290" class="t-muted">air gap</text>
+          <line class="s-dim" x1="40" y1="597" x2="325" y2="597" marker-start="url(#os-dim)" marker-end="url(#os-dim)"/>
+          <text x="182" y="592" text-anchor="middle" class="t-big">285</text>
+        </svg>
+        </div>
+        <figcaption>Section through the radiator, looking forward from the rear. With no tray at this depth, the radiator draws air straight from the main chamber, mostly front-fan air, and blows the CPU heat out through the left panel.</figcaption>
+      </figure>
+    </div>
+    <div class="pc">
+      <div class="pro"><h4>For</h4><ul>
+        <li>The radiator becomes part of the show: 3 RGB fans on the far wall, visible above and below the GPU.</li>
+        <li>CPU heat leaves the case directly through the left panel and never passes the GPU.</li>
+        <li>Balanced airflow: 5 in, radiator + 2 top out. Extra exhaust for the whole case.</li>
+        <li>Tubes run in the open, no grommet. Shorter, simpler tray.</li>
+        <li>Up to 10 lit fans visible: radiator, front, top, floor.</li>
+      </ul></div>
+      <div class="con"><h4>Against</h4><ul>
+        <li>The radiator breathes case air: mostly fresh front-fan air, but the GPU's front end sits right beside it, so some GPU heat reaches the CPU radiator. CPU temps between A and B.</li>
+        <li>The radiator takes part of the front fans' air that would otherwise go to the GPU. The floor fans have to carry the GPU.</li>
+        <li>Needs 3 RGB 120s for the radiator again, plus one more 140.</li>
+        <li>Shorter tray adds less stiffness, so the frame has to carry more.</li>
+        <li>Front I/O module at the front left needs a cover, since it is now inside the main chamber.</li>
+      </ul></div>
+    </div>
+  </article>
+</section>
+
+<section>
+  <div class="sec-head">
+    <h2>Front face: asymmetric</h2>
+    <p>Chosen for all concepts. The strip in front of the rear chamber becomes a control column. In A and C the grille covers the radiator, 52 mm right of centre. In D it covers 3 × 140 intake fans and grows about 20 mm taller.</p>
+  </div>
+  <div class="section-grid">
+    <figure>
+      <div class="fig-scroll">
+      <svg viewBox="0 0 400 580" role="img" aria-label="Front elevation as seen standing in front of the case: a 105 mm control column on the right with power button, USB ports and a vertical neon green light strip; to the left, on the window side, a grille over three 120 mm RGB radiator fans stacked vertically, centred on the main chamber.">
+        <defs>
+          <marker id="f-dim" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="m-dim"/></marker>
+        </defs>
+        <rect class="s-shell" x="40" y="45" width="280" height="455"/>
+        <rect class="s-comp" x="55" y="500" width="40" height="25"/>
+        <rect class="s-comp" x="265" y="500" width="40" height="25"/>
+        <line x1="215" y1="45" x2="215" y2="500" stroke="currentColor" stroke-width="1.5"/>
+        <!-- control column (in front of the rear chamber, on the case's left = viewer's right) -->
+        <circle cx="290" cy="85" r="14" fill="none" stroke="var(--accent)" stroke-width="3"/>
+        <line x1="290" y1="74" x2="290" y2="85" stroke="var(--accent)" stroke-width="3"/>
+        <rect class="s-comp" x="282" y="115" width="16" height="7" rx="3"/>
+        <text x="274" y="122" text-anchor="end" class="t-muted" font-size="10">USB-C</text>
+        <rect class="s-comp" x="280" y="134" width="20" height="9"/>
+        <rect class="s-comp" x="280" y="150" width="20" height="9"/>
+        <text x="274" y="149" text-anchor="end" class="t-muted" font-size="10">USB-A</text>
+        <circle class="s-comp" cx="290" cy="176" r="5"/>
+        <text x="274" y="180" text-anchor="end" class="t-muted" font-size="10">audio</text>
+        <rect x="286" y="205" width="8" height="270" class="s-accent" opacity=".9"/>
+        <text x="266" y="345" text-anchor="middle" class="t-accent" font-size="10" transform="rotate(-90 266 345)">neon light strip</text>
+        <!-- grille + fans -->
+        <rect x="48" y="80" width="160" height="410" fill="none" stroke="var(--accent)" stroke-width="1.2" stroke-dasharray="2 4"/>
+        <rect class="s-rgb" x="68" y="96" width="120" height="120"/>
+        <circle cx="128" cy="156" r="54" fill="none" stroke="var(--accent)" stroke-width="1.2"/>
+        <rect class="s-rgb" x="68" y="223" width="120" height="120"/>
+        <circle cx="128" cy="283" r="54" fill="none" stroke="var(--accent)" stroke-width="1.2"/>
+        <rect class="s-rgb" x="68" y="350" width="120" height="120"/>
+        <circle cx="128" cy="410" r="54" fill="none" stroke="var(--accent)" stroke-width="1.2"/>
+        <text x="128" y="70" text-anchor="middle" class="t-muted">grille over 3 × 120 RGB</text>
+        <!-- centre lines -->
+        <line x1="180" y1="30" x2="180" y2="545" class="s-dim" stroke-dasharray="2 4"/>
+        <text x="180" y="24" text-anchor="middle" class="t-muted" font-size="10">case centre</text>
+        <line x1="128" y1="500" x2="128" y2="545" class="s-dim" stroke-dasharray="2 4"/>
+        <text x="128" y="558" text-anchor="middle" class="t-muted" font-size="10">rad centre</text>
+        <line class="s-dim" x1="128" y1="540" x2="180" y2="540" marker-start="url(#f-dim)" marker-end="url(#f-dim)"/>
+        <text x="154" y="535" text-anchor="middle" font-size="10">52</text>
+        <!-- dims -->
+        <line class="s-dim" x1="40" y1="572" x2="215" y2="572" marker-start="url(#f-dim)" marker-end="url(#f-dim)"/>
+        <text x="80" y="568" text-anchor="middle" font-size="10">175</text>
+        <line class="s-dim" x1="215" y1="572" x2="320" y2="572" marker-start="url(#f-dim)" marker-end="url(#f-dim)"/>
+        <text x="268" y="568" text-anchor="middle" font-size="10">105</text>
+        <text x="42" y="38" class="t-muted" font-size="10">← window side</text>
+      </svg>
+      </div>
+      <figcaption>Front elevation, concept A/C, as seen standing in front of the case. The column sits on the case's left side (your right when facing it). The light strip and button can use the neon green accent filament or a diffused LED strip. Port selection is a placeholder until D8.</figcaption>
+    </figure>
+    <div class="box">
+      <h3>What the column holds</h3>
+      <ul class="notes">
+        <li>Power button, USB-C, USB-A and audio, all at the top where the inverted board's front-panel headers are close.</li>
+        <li>A vertical neon green strip running down the column: printed translucent accent with an LED strip behind it, or solid fluorescent filament.</li>
+        <li>Behind it: the front of the rear chamber, so cables from the front I/O drop straight into the cable space.</li>
+        <li>The grille on the right covers only the radiator fans. Its pattern (hex, slots, circuit traces) is open for the style pass.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head"><h2>Side by side</h2></div>
+  <div class="tbl">
+    <table>
+      <thead><tr><th>&nbsp;</th><th>A · Front radiator</th><th>B · Top radiator</th><th>C · A + tray exhaust</th><th>D · Side radiator</th><th>D-open · exhaust</th></tr></thead>
+      <tbody>
+        <tr><th>Outer size (D × W × H)</th><td class="mono">455 × 280 × 480 mm</td><td class="mono">455 × 280 × 500 mm</td><td class="mono">455 × 280 × 480 mm (465 deep for a 140)</td><td class="mono">455 × 285 × 500 mm</td><td class="mono">455 × 285 × 500 mm</td></tr>
+        <tr><th>Volume incl. feet</th><td class="mono win">≈ 61 L</td><td class="mono">≈ 64 L</td><td class="mono win">≈ 61 L</td><td class="mono">≈ 65 L (≈ 62 L with 2 front fans)</td><td class="mono">≈ 65 L</td></tr>
+        <tr><th>CPU air</th><td class="win">Outside air</td><td>GPU-heated case air</td><td class="win">Outside air</td><td class="win">Outside air via left panel, own path</td><td>Case air: mostly front-fan air, some GPU heat</td></tr>
+        <tr><th>GPU air</th><td>Floor fans + some radiator-warmed air</td><td class="win">Front + floor, coldest</td><td>As A, plus its flow-through heat pulled out behind it</td><td class="win">Front + floor, coldest</td><td>Front + floor, minus what the radiator pulls away</td></tr>
+        <tr><th>AIO tubes</th><td class="win">Short, pump below radiator top</td><td>Long route behind the GPU</td><td class="win">As A</td><td class="win">Vertical radiator, tubes down through a tray grommet</td><td class="win">Vertical radiator, tubes down, in the open</td></tr>
+        <tr><th>Airflow balance</th><td>Rad + 2 in, 2 out: about neutral, tune with fan curves</td><td>5 in, rad out: strongly positive</td><td>Rad + 2 in, 3 out: slightly negative unless tuned</td><td>Main: 5 in, 2 out, positive. Rear chamber: radiator in, passive out</td><td class="win">5 in, radiator + 2 out: balanced</td></tr>
+        <tr><th>RGB fans visible</th><td class="win">7: 3 × 120 RGB on the radiator behind the front grille, top, floor</td><td>5: front grille, floor</td><td class="win">7, or 8 with an RGB tray fan</td><td class="win">7: front grille, top, floor (one more 140 to buy)</td><td class="win">10: radiator, front, top, floor (3 RGB 120s + one 140 to buy)</td></tr>
+        <tr><th>Printed area to split</th><td>Front panel holds a 394 mm radiator</td><td>Top panel holds a 394 mm radiator</td><td>As A, plus tray cut-out, divider, left-panel vent</td><td>Left panel holds the radiator, rear chamber 5 mm wider</td><td>Left panel holds the radiator, short tray</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p style="color:var(--muted)">The GPU space drives the depth. Designing for today's 320 mm card instead of 360 mm would save about 40 mm and 5 L, but rules out most high-end cards later.</p>
+</section>
+
+<section>
+  <div class="call">
+    <div class="eyebrow">Decision</div>
+    <h2>D-open, radiator as exhaust</h2>
+    <p>Chosen for the design: vertical radiator on the left wall of the main chamber, tubes down, three RGB 120s on the inside pulling front-zone air out through the left panel. Front and floor fans blow in, two top fans and the radiator blow out. The radiator is part of the view through the window.</p>
+    <p>To keep GPU heat away from the radiator: a small printed baffle at the GPU's front end can guide its flow-through air up toward the top fans, and fan curves can favour the front intake. Both get checked in the validation phase.</p>
+  </div>
+</section>
+
+<section>
+  <div class="two">
+    <div class="box">
+      <h3>To measure before modelling</h3>
+      <ul class="notes">
+        <li>Real GPU length and thickness (listed 320 × 140 × 58 mm) and its weight.</li>
+        <li>CPU socket position on the board. The drawings use a typical ATX position.</li>
+        <li>AIO pump height above the board and actual tube length.</li>
+        <li>Clearance needed behind the GPU for the riser bend.</li>
+        <li>Which lighting plug the RGB fans use (3-pin or 4-pin). Pick the new 120s to match.</li>
+      </ul>
+    </div>
+    <div class="box">
+      <h3>Decisions after the concept</h3>
+      <ol class="steps">
+        <li><b>D5 / D6</b>: confirm radiator position and fan directions.</li>
+        <li><b>D4</b>: frame. Fully printed or an aluminium extrusion skeleton. The handle and ~8 kg of hardware lean towards the skeleton.</li>
+        <li><b>D9</b>: how panels attach (magnets, thumbscrews).</li>
+        <li><b>D8</b>: front I/O module and buttons.</li>
+        <li><b>D15</b>: CAD tool.</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+</div>
