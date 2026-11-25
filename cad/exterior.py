@@ -37,10 +37,11 @@ FRONT_IN = P.FRONT_FAN_X0                   # inner face of the front panel
 
 # front I/O on the top, just behind the facet (clear of the front fans and the
 # top fans; the module drops into the hollow top cover)
-IO_X = (24.0, 100.0)                        # as far forward as the front-top rail / fan post allow
+IO_X = (-3.0, 19.0)                         # slim port module above the front-top rail
 IO_Y = (95.0, 235.0)
-IO_XC = 62.0
-POWER_X = 8.0                               # power button right behind the front cover (short-body Ø16 switch, ≤ 20 mm deep: the top rail is below)
+IO_XC = 8.0                                 # ports and power button in one row right behind the front cover
+POWER_X = IO_XC                             # parts here sit above the front-top rail: ≤ 16 mm deep (short Ø16 switch,
+                                            # low-profile right-angle USB/audio panel connectors, cables run back in the top)
 PORTS_Y = {"power": 215.0, "usb_c": 180.0, "usb_a1": 156.0, "usb_a2": 134.0, "audio": 112.0}
 
 # handle pocket: above the rear chamber, centred front-to-back
@@ -211,6 +212,7 @@ def top_cover():
     skin = 4.0
     p = clip(box(X_F - 1, Y_L - 1, Z_PLATE, X_R + 1, Y_R + 1, Z_TOP + 1))
     p -= box(X_F + 40, Y_L + 30, Z_PLATE - 1, X_R - 35, Y_R - 28, Z_TOP - skin)
+    p -= box(IO_X[0] - 1, IO_Y[0] - 2, Z_PLATE - 1, IO_X[1] + 1, IO_Y[1] + 2, Z_TOP - skin)   # pocket for the port row
     # fins over the top fans, running front to back
     p -= slant_vents([(xc - 64, FAN_YC - 64, xc + 64, FAN_YC + 64) for xc in FLOOR_TOP_FAN_XC],
                      Z_PLATE - 1, Z_TOP + 1, axis="z", h=36.0, pitch_v=43.0)
