@@ -50,12 +50,13 @@ def principled(name, color, metallic=0.0, rough=0.5, emission=None, strength=0.0
     return m
 
 
-GREEN = (0.18, 1.0, 0.22)
+GREEN = (0.02, 1.0, 0.08)            # same saturated neon as the style mockup
 MAT = {
-    "body": principled("PETG-CF black", (0.018, 0.018, 0.02), rough=0.62),
-    "accent": principled("PETG neon green", GREEN, rough=0.4, emission=GREEN, strength=0.4),
-    "light": principled("Light strip", GREEN, rough=0.3, emission=GREEN, strength=6.0, alpha=0.9),
-    "acrylic": principled("Acrylic clear", (0.95, 0.97, 1.0), rough=0.02, transmission=1.0, alpha=0.12, ior=1.49),
+    "body": principled("PETG-CF black", (0.012, 0.012, 0.014), rough=0.55),
+    "body2": principled("PETG-CF black (front plate)", (0.03, 0.03, 0.033), rough=0.45),
+    "accent": principled("PETG neon green", GREEN, rough=0.35, emission=GREEN, strength=1.5),
+    "light": principled("Light strip", GREEN, rough=0.3, emission=GREEN, strength=3.0),
+    "acrylic": principled("Acrylic clear", (0.6, 0.7, 0.8), rough=0.0, alpha=0.04, ior=1.49),
     "tpu": principled("TPU black", (0.03, 0.03, 0.03), rough=0.9),
     "mesh": principled("Filter mesh", (0.06, 0.06, 0.07), rough=0.8),
     "alu": principled("Aluminium 2020 black", (0.05, 0.05, 0.055), metallic=1.0, rough=0.35),
@@ -64,7 +65,8 @@ MAT = {
     "gpu": principled("GPU shroud", (0.12, 0.12, 0.13), metallic=0.6, rough=0.35),
     "rad": principled("Radiator", (0.04, 0.04, 0.045), metallic=0.7, rough=0.5),
     "dark": principled("Hardware dark", (0.03, 0.03, 0.035), rough=0.5),
-    "rgb": principled("RGB fan", (0.05, 0.3, 0.06), rough=0.4, emission=GREEN, strength=3.0),
+    "rgb": principled("RGB fan ring", GREEN, rough=0.4, emission=GREEN, strength=3.0),
+    "fan": principled("Fan frame", (0.015, 0.015, 0.018), rough=0.6),
     "zone": principled("Keep-out zone", (1.0, 0.55, 0.1), alpha=0.15),
     "space": principled("GPU 360 space", (0.3, 0.6, 1.0), alpha=0.1),
     "riser": principled("Riser cable", (0.25, 0.2, 0.05), rough=0.6),
@@ -82,11 +84,13 @@ def classify(name):
     if "cable_zone" in n:
         return "Envelopes", "zone"
     if n.startswith(("front_fan_", "floor_fan_", "top_fan_", "rad_fan_")) and "tile" not in n:
-        return "Hardware", "rgb"
+        return "Hardware", "rgb" if "_ring" in n else "fan"
     if n.startswith("acrylic"):
         return "Case", "acrylic"
     if n.startswith(("front_light_strip", "light_")):
         return "Case", "light"
+    if n.startswith("front_grille"):
+        return "Case", "body2"
     if n.startswith(ACCENT_NAMES):
         return "Case", "accent"
     if n.startswith(("foot_", "psu_pad")):
@@ -172,19 +176,20 @@ def area_light(name, direction, energy, sz):
     ld.size = sz
     lo_ = bpy.data.objects.new(name, ld)
     d = Vector(direction).normalized()
-    lo_.location = centre + d * size * 1.8
+    lo_.location = centre + d * 1.5
     lo_.rotation_euler = (centre - lo_.location).to_track_quat("-Z", "Y").to_euler()
     scene.collection.objects.link(lo_)
 
 
-k = (size / 0.8) ** 2            # scene is in metres; tuned for a ~0.8 m diagonal
-area_light("Key", (-0.6, 1.0, 1.0), 45 * k, size)
-area_light("Fill", (-1.0, -0.6, 0.4), 12 * k, size)
-area_light("Rim", (1.0, 0.3, 0.9), 30 * k, size * 0.6)
+# same rig as the style mockups (scene in metres)
+area_light("Key", (-0.6, 1.0, 1.0), 60, 0.8)
+area_light("Fill", (-1.0, -0.5, 0.4), 15, 0.8)
+area_light("Rim", (1.0, 0.4, 0.9), 45, 0.5)
+area_light("Inner fill", (-0.2, 1.0, 0.1), 20, 0.6)
 
 world = bpy.data.worlds.new("World")
 world.use_nodes = True
-world.node_tree.nodes["Background"].inputs["Color"].default_value = (0.02, 0.02, 0.025, 1)
+world.node_tree.nodes["Background"].inputs["Color"].default_value = (0.01, 0.01, 0.012, 1)
 scene.world = world
 
 for eng in ("BLENDER_EEVEE_NEXT", "BLENDER_EEVEE"):
@@ -204,6 +209,15 @@ try:
     scene.view_settings.look = "AgX - Punchy"
 except TypeError:
     pass
+
+# open the file looking through the camera in rendered shading
+for scr in bpy.data.screens:
+    for area in scr.areas:
+        if area.type == "VIEW_3D":
+            for sp in area.spaces:
+                if sp.type == "VIEW_3D":
+                    sp.shading.type = "RENDERED"
+                    sp.region_3d.view_perspective = "CAMERA"
 
 bpy.ops.wm.save_as_mainfile(filepath=str(BLEND))
 print(f"Saved {BLEND}")

@@ -15,7 +15,7 @@ from build123d import Compound, Rot, export_gltf, export_step, export_stl
 from . import params as P
 from . import exterior, shell
 from .frame import build_frame
-from .parts import block, fan, place_min
+from .parts import block, fan, fan_ring, place_min
 from .printed import coupon_inserts, coupon_sleeves, motherboard_tray
 
 OUT = Path(__file__).resolve().parent.parent / "build"
@@ -55,27 +55,30 @@ def components():
     c["radiator"] = block("radiator", (P.RAD_W, P.RAD_T, P.RAD_L), (P.RAD_X0, ry, P.RAD_Z0), GREY)
     pitch = (P.RAD_L - 3 * 120) / 2 + 120
     for i in range(3):
-        c[f"rad_fan_{i+1}"] = fan(f"rad_fan_{i+1}", 120, P.FAN120_T, "y",
-                                  (P.RAD_X0, ry + P.RAD_T, P.RAD_Z0 + i * pitch))
+        _fan(c, f"rad_fan_{i+1}", 120, P.FAN120_T, "y", (P.RAD_X0, ry + P.RAD_T, P.RAD_Z0 + i * pitch))
 
     c["psu"] = block("psu", (P.PSU_L, P.PSU_H, P.PSU_W), (P.PSU_REAR_X - P.PSU_L, P.PROFILE, P.PROFILE), DARK)
     c["psu_cable_zone"] = block("psu_cable_zone", (P.PSU_CABLE_CLEAR, P.PSU_H - 20, P.PSU_W),
                                 (P.PSU_REAR_X - P.PSU_L - P.PSU_CABLE_CLEAR, P.PROFILE, P.PROFILE), ZONE + (0.25,))
 
     for i in range(3):
-        c[f"front_fan_{i+1}"] = fan(f"front_fan_{i+1}", P.FAN140, P.FAN140_T, "x",
-                                    (P.FRONT_FAN_X0, P.FAN_Y0, P.PROFILE + 5 + i * P.FAN140))
+        _fan(c, f"front_fan_{i+1}", P.FAN140, P.FAN140_T, "x",
+             (P.FRONT_FAN_X0, P.FAN_Y0, P.PROFILE + 5 + i * P.FAN140))
     for i, x in enumerate((130.0, 270.0)):
-        c[f"floor_fan_{i+1}"] = fan(f"floor_fan_{i+1}", P.FAN140, P.FAN140_T, "z", (x, P.FAN_Y0, 0))
-        c[f"top_fan_{i+1}"] = fan(f"top_fan_{i+1}", P.FAN140, P.FAN140_T, "z",
-                                  (x, P.FAN_Y0, P.FRAME_H - P.FAN140_T))
+        _fan(c, f"floor_fan_{i+1}", P.FAN140, P.FAN140_T, "z", (x, P.FAN_Y0, 0))
+        _fan(c, f"top_fan_{i+1}", P.FAN140, P.FAN140_T, "z", (x, P.FAN_Y0, P.FRAME_H - P.FAN140_T))
     return c
+
+
+def _fan(c, name, size, thick, normal, at):
+    c[name] = fan(name, size, thick, normal, at)
+    c[f"{name}_ring"] = fan_ring(name, size, thick, normal, at)
 
 
 def printed_parts(frame):
     parts = {}
     parts.update(motherboard_tray())
-    for builder in (exterior.floor_plate, shell.floor_covers, exterior.base_skirt, shell.filter_drawer,
+    for builder in (exterior.floor_plate, exterior.floor_covers, exterior.base_skirt, shell.filter_drawer,
                     exterior.top_fan_plate, exterior.top_cover, exterior.handle_pocket, shell.front_fan_tiles,
                     exterior.front_panel, exterior.left_panel, exterior.window, exterior.rear_panel,
                     shell.radiator_frame, shell.psu_supports, shell.gpu_support):

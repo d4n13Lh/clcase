@@ -49,9 +49,31 @@ def profile_2020(name: str, length: float, axis: str, at) -> Part:
 
 
 def fan(name: str, size: float, thick: float, normal: str, at, rgb=True) -> Part:
-    """Fan as a frame block with a hub; `normal` is the airflow axis."""
+    """Fan as a square frame with a round bore and a hub; `normal` is the airflow axis."""
     dims = {"x": (thick, size, size), "y": (size, thick, size), "z": (size, size, thick)}[normal]
     f = Pos(*at) * Box(*dims, align=MIN3)
+    c = [a + d / 2 for a, d in zip(at, dims)]
+    f -= _axial(normal, c, size / 2 - 3, thick + 2)
+    f += _axial(normal, c, size * 0.19, thick)
     f.label = name
-    f.color = Color(0.25, 1.0, 0.45) if rgb else Color(0.3, 0.3, 0.3)
+    f.color = Color(0.1, 0.1, 0.11)
     return f
+
+
+def fan_ring(name: str, size: float, thick: float, normal: str, at) -> Part:
+    """Glowing RGB ring inside the fan bore (rendered emissive)."""
+    dims = {"x": (thick, size, size), "y": (size, thick, size), "z": (size, size, thick)}[normal]
+    c = [a + d / 2 for a, d in zip(at, dims)]
+    r = _axial(normal, c, size / 2 - 3.5, 3) - _axial(normal, c, size / 2 - 7, 4)
+    r.label = f"{name}_ring"
+    r.color = Color(0.1, 1.0, 0.2)
+    return r
+
+
+def _axial(normal, c, r, length):
+    cy = Cylinder(r, length)
+    if normal == "x":
+        cy = Rot(Y=90) * cy
+    elif normal == "y":
+        cy = Rot(X=90) * cy
+    return Pos(*c) * cy

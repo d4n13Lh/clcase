@@ -168,13 +168,36 @@ def front_panel():
     out.update(split("light_column", box(X_F, COL_Y1 - 7, 30, X_F + 6, COL_Y1 - 3, 440), zs=[235], color=ACCENT_TRANS))
     out.update(one("power_button", cyl("x", (X_F + 3, yc, 430), 7.5, 6), ACCENT))
 
-    # grille: facet angled toward the window, hex mesh
-    wedge_depth = 9.0
-    wedge = extrude(make_face(Polyline((X_F - 2, COL_Y1), (X_F - 2, Y_R + 2), (X_F + wedge_depth, Y_R + 2), close=True)),
-                    amount=Z_TOP + 20)
-    grille -= Pos(0, 0, -10) * wedge
-    grille -= hex_cut(COL_Y1 + 10, Y_R - 10, 12, Z_PLATE - 24, X_F - 2, FRONT_IN + 2)
-    out.update(split("front_grille", grille, zs=[235]))
+    # grille: a separate, layered plate in front of a recessed frame. Its face
+    # is angled toward the window (5 mm back at the column, flush at the
+    # window edge) and it floats with a reveal to the column.
+    gap, x_back = 3.0, X_F + 10.0
+    pz0, pz1 = 10.0, Z_TOP - FACET - 6
+    frame = grille & box(x_back, COL_Y1, -10, FRONT_IN + 1, Y_R + 1, Z_TOP)
+    frame -= box(x_back - 1, COL_Y1 + gap + 4, pz0 + 6, FRONT_IN + 2, Y_R - 8, pz1 - 6)    # opening over the fans
+    frame -= box(x_back - 1, COL_Y1 + 12, 2, x_back + 3, Y_R - 14, 6)                    # light channel under the plate
+    out.update(split("front_frame", frame, zs=[235]))
+    out.update(light("light_front_bottom", box(x_back, COL_Y1 + 12, 2, x_back + 3, Y_R - 14, 6)))
+
+    y0, y1 = COL_Y1 + gap, Y_R - 0.5
+    face = Polyline((X_F + 5, y0), (X_F + 0.5, y1), (x_back, y1), (x_back, y0), close=True)
+    plate = Pos(0, 0, pz0) * extrude(make_face(face), amount=pz1 - pz0)
+    plate = chamfer([e for e in plate.edges() if e.center().X < x_back - 0.5
+                     and (abs(e.center().Z - pz0) < 0.01 or abs(e.center().Z - pz1) < 0.01
+                          or abs(e.center().Y - y0) < 0.01 or abs(e.center().Y - y1) < 0.01)], length=2.5)
+    plate -= hex_cut(y0 + 9, y1 - 9, pz0 + 10, pz1 - 10, X_F - 2, x_back + 2)
+    out.update(split("front_grille", plate, zs=[235]))
+    return out
+
+
+def floor_covers():
+    """Visible inner floor; hex vents over the floor fans so their rings show."""
+    z0, z1 = P.MAIN_FLOOR_Z - 5, P.MAIN_FLOOR_Z - 2
+    main = box(45, P.FAN_Y0, z0, D - S, W - S, z1)
+    for xc in FLOOR_TOP_FAN_XC:
+        main -= _hex_z(xc - 66, xc + 66, FAN_YC - 66, FAN_YC + 66, z0 - 1, z1 + 1) & cyl("z", (xc, FAN_YC, (z0 + z1) / 2), 64, 10)
+    out = split("floor_cover", main, xs=[228])
+    out.update(one("floor_cover_left", box(47, S, z0, 140, P.FAN_Y0 - S - 3, z1)))
     return out
 
 
