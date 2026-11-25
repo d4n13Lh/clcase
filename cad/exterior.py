@@ -37,9 +37,10 @@ FRONT_IN = P.FRONT_FAN_X0                   # inner face of the front panel
 
 # front I/O on the top, just behind the facet (clear of the front fans and the
 # top fans; the module drops into the hollow top cover)
-IO_X = (45.0, 125.0)
+IO_X = (24.0, 100.0)                        # as far forward as the front-top rail / fan post allow
 IO_Y = (95.0, 235.0)
-IO_XC = 85.0
+IO_XC = 62.0
+POWER_X = 8.0                               # power button right behind the front cover (short-body Ø16 switch, ≤ 20 mm deep: the top rail is below)
 PORTS_Y = {"power": 215.0, "usb_c": 180.0, "usb_a1": 156.0, "usb_a2": 134.0, "audio": 112.0}
 
 # handle pocket: above the rear chamber, centred front-to-back
@@ -215,7 +216,7 @@ def top_cover():
                      Z_PLATE - 1, Z_TOP + 1, axis="z", h=36.0, pitch_v=43.0)
     p -= _pocket_cut(Z_PLATE - 1, Z_TOP + 1)
     # front I/O, facing up: power, USB-C, 2 × USB-A, audio
-    p -= cyl("z", (IO_XC, PORTS_Y["power"], Z_TOP), 8.5, 20)
+    p -= cyl("z", (POWER_X, PORTS_Y["power"], Z_TOP), 8.5, 20)
     p -= box(IO_XC - 4.5, PORTS_Y["usb_c"] - 5.5, Z_TOP - 10, IO_XC + 4.5, PORTS_Y["usb_c"] + 5.5, Z_TOP + 1)
     for k in ("usb_a1", "usb_a2"):
         p -= box(IO_XC - 3.5, PORTS_Y[k] - 7.5, Z_TOP - 10, IO_XC + 3.5, PORTS_Y[k] + 7.5, Z_TOP + 1)
@@ -227,7 +228,7 @@ def top_cover():
     out = split("top_cover", p, xs=[210], ys=[90])
     out.update(split("light_top", clip(lines[0]), xs=[215], color=ACCENT_TRANS))
     out.update(light("light_io", clip(lines[1])))
-    out.update(one("power_button", cyl("z", (IO_XC, PORTS_Y["power"], Z_TOP - 3), 8.0, 5.5), ACCENT))
+    out.update(one("power_button", cyl("z", (POWER_X, PORTS_Y["power"], Z_TOP - 3), 8.0, 5.5), ACCENT))
     return out
 
 
@@ -322,11 +323,12 @@ def filter_drawer():
 
 
 def floor_covers():
-    """Visible inner floor; fins over the floor fans so their rings show."""
+    """Visible inner floor: open over the floor fans (fully exposed); the
+    remaining strips keep the bottom rails hidden."""
     z0, z1 = P.MAIN_FLOOR_Z - 5, P.MAIN_FLOOR_Z - 2
     main = box(P.FRONT_FAN_POST_X, P.FAN_Y0, z0, D - S, W - S, z1)                   # covers the front bottom rail too
     for xc in FLOOR_TOP_FAN_XC:
-        main -= fins("z", xc - 66, xc + 66, FAN_YC - 66, FAN_YC + 66, z0 - 1, z1 + 1, along="u") & cyl("z", (xc, FAN_YC, (z0 + z1) / 2), 64, 10)
+        main -= cyl("z", (xc, FAN_YC, (z0 + z1) / 2), 68, 10)          # fans fully exposed
     out = split("floor_cover", main, xs=[228])
     out.update(one("floor_cover_left", box(47, S, z0, 140, P.FAN_Y0 - S - 3, z1)))
     return out

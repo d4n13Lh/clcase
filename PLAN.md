@@ -271,9 +271,9 @@ Still open, in priority order:
 ## Design v3 – 2026-11-25
 
 - Front: exchangeable **fin cover** = a **fully flat** 25 mm slab over the whole front (no front facet or front chamfers) in the style of the MODCASE HYPER: **tapered frame** (4 mm at the face, 6 mm at the back) and **17 thin vertical blades** (3 mm thick, ~13 mm gaps, 25 mm deep, 2 mm behind the frame face). Every gap is open to the back: dust mesh over the fans (fan glow shows through), dark solid frame elsewhere. 8 magnets sit on pads on hidden back ribs, held by 6 magnets on a fixed **front frame** that carries a **fine dust mesh** over the fans. Cover tiles are bonded into one piece.
-- Front I/O moved to the top (D8). Control column removed.
+- Front I/O moved to the top (D8), as far forward as the frame allows; power button 42 mm behind the front face (needs a short-body Ø16 switch, ≤ 20 mm deep, the front-top rail is below it). Control column removed.
 - Hull = side ∩ front ∩ plan profiles with per-edge chamfers: front-top facet 36, other side-profile corners 30, top edges 24–26, bottom 23–25, front verticals 20–25, rear verticals 18–20 mm.
 - Front and rear are **fully flat** (no chamfers on their edges); the chamfers run along the top, bottom and side edges.
 - To make room: left panel 10 mm, rear panel 5 mm (flat), top cover 18 mm (all hollow with rims), feet 35 mm (15 mm open intake gap under a skirt that follows the bottom facets). Front panel 34 mm for the deep fins. Case now **469 × 298 × 526 mm ≈ 73.5 L** (was 455 × 293 × 506). The floor filter drawer now sits behind the cover (take the cover off to pull it).
-- Vents: slanted parallelogram slots (MODCASE-style cutouts) on the top (over the fans), left side (radiator exhaust, PSU intake) and rear, only whole slots placed in the free areas clear of openings, bracket pockets and frame members.
+- Vents: slanted parallelogram slots (MODCASE-style cutouts) on the top (over the fans), left side (radiator exhaust, PSU intake) and rear. Inner floor is open over the two floor fans (fans fully exposed); narrow strips keep the bottom rails hidden, only whole slots placed in the free areas clear of openings, bracket pockets and frame members.
 - Build checks: collisions, parts outside the hull, bed fit.
