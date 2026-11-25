@@ -79,7 +79,7 @@ def printed_parts(frame):
     parts = {}
     parts.update(motherboard_tray())
     for builder in (exterior.floor_plate, exterior.floor_covers, exterior.base_skirt, exterior.filter_drawer,
-                    exterior.top_fan_plate, exterior.top_cover, exterior.handle_pocket, shell.front_fan_tiles,
+                    exterior.top_fan_plate, exterior.top_cover, shell.front_fan_tiles,
                     exterior.front_panel, exterior.left_panel, exterior.window, exterior.rear_panel,
                     shell.radiator_frame, shell.psu_supports, shell.gpu_support):
         parts.update(builder())
@@ -172,7 +172,7 @@ def main():
     comps, printed, hw = ({k: to_world(v) for k, v in d.items()} for d in (comps, printed, hw))
 
     lines = ["# Assembly report (concept D-open)", "",
-             f"Case outer: {P.CASE_D:.0f} × {P.CASE_W:.0f} × {P.CASE_H:.0f} mm (D × W × H, recessed handle), "
+             f"Case outer: {P.CASE_D:.0f} × {P.CASE_W:.0f} × {P.CASE_H:.0f} mm (D × W × H), "
              f"≈ {P.CASE_D * P.CASE_W * P.CASE_H / 1e6:.1f} L", "",
              "## 2020 cut list", "", "| Length (mm) | Qty |", "|---|---|"]
     total = 0.0

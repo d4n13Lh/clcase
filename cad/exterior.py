@@ -44,9 +44,6 @@ BUTTON_YZ = (60.0, 440.0)
 BUTTON_R = 8.1                              # Ø16 momentary switch, mounting hole
 ISLAND_R = 16.0
 
-# handle pocket: above the rear chamber, centred front-to-back
-POCKET = (175.0, 24.0, 305.0, 86.0)         # x0, y0, x1, y1 (tub stays clear of the tray post at y 90)
-POCKET_Z0 = H - 20.0                        # ≈ 41 mm deep grip from the top surface
 
 
 def _chamfered(u0, v0, u1, v1, c00, c10, c11, c01):
@@ -247,17 +244,11 @@ def base_skirt():
 
 # --- Top -----------------------------------------------------------------
 
-def _pocket_cut(z0, z1):
-    x0, y0, x1, y1 = POCKET
-    return box(x0, y0, z0, x1, y1, z1)
-
-
 def top_fan_plate():
     t = P.TOP_PLATE_T
     p = box(0, 0, H, D, W, H + t)
     for xc in FLOOR_TOP_FAN_XC:
         p -= cyl("z", (xc, FAN_YC, H + t / 2), 66, t + 2)
-    p -= box(POCKET[0] - 3, 0, H - 1, POCKET[2] + 3, POCKET[3] + 3, H + t + 1)   # pocket tub + flange
     return split("top_fan_plate", clip(p), xs=[D / 2], ys=[110])
 
 
@@ -268,24 +259,18 @@ def top_cover():
     p -= box(X_F + 40, Y_L + 30, Z_PLATE - 1, X_R - 35, Y_R - 28, Z_TOP - skin)
     # fins over the top fans, running front to back
     # slanted slots across the whole flat top (like the bottom plate), clear of
-    # the handle pocket, the light line and the print seams; where no fan is
+    # the light line and the print seams; where no fan is
     # below, the dark top fan plate shows through
     edge = 6.0
     yl, yr = Y_L + CH_TL + edge, Y_R - CH_TR - edge          # flat top between the top chamfers
     xf, xr = 3.0, X_R - edge                                 # x 3: in front of that is the front cover / fan gap
-    px0, py0, px1, py1 = POCKET
-    pk = 3.0 + edge                                          # tub wall + margin
-    free = [(xf, yl, px0 - pk, yr),                          # front of the handle pocket
-            (px1 + pk, yl, xr, yr),                          # behind it
-            (px0 - pk, py1 + pk, px1 + pk, yr)]              # beside it
+    free = [(xf, yl, xr, yr)]
     p -= slant_vents(free, Z_PLATE - 1, Z_TOP + 1, axis="z", h=36.0, pitch_v=43.0,
                      seams_u=[TOP_SEAM[0]], seams_v=[TOP_SEAM[1]])
     # fine dust mesh under all top slots: one sheet on the top fan plate, in a
-    # 0.6 mm rebate in the cover's underside, cut around the handle pocket
+    # 0.6 mm rebate in the cover's underside
     mesh = box(1, yl - 4, Z_PLATE, D - 1, yr + 4, Z_PLATE + 0.6)
-    mesh -= box(px0 - 4, Y_L - 5, Z_PLATE - 1, px1 + 4, py1 + 4, Z_PLATE + 2)
     p -= mesh
-    p -= _pocket_cut(Z_PLATE - 1, Z_TOP + 1)
     # light line along the window-side top edge
     lines = [box(40, W - 14, Z_TOP - 3, 400, W - 10, Z_TOP + 1)]
     for ln in lines:
@@ -293,19 +278,6 @@ def top_cover():
     out = split("top_cover", p, xs=[TOP_SEAM[0]], ys=[TOP_SEAM[1]])
     out.update(one("top_filter_mesh", mesh, MESH))
     out.update(split("light_top", clip(lines[0]), xs=[215], color=ACCENT_TRANS))
-    return out
-
-
-def handle_pocket():
-    """Recessed grip above the rear chamber. The tub bolts to the top-left rail;
-    an aluminium flat bar inside the inner lip carries the load."""
-    x0, y0, x1, y1 = POCKET
-    t = 3.0
-    tub = box(x0 - t, y0 - t, POCKET_Z0 - t, x1 + t, y1 + t, Z_PLATE) - box(x0, y0, POCKET_Z0, x1, y1, Z_PLATE + 1)
-    flange = box(x0 - t, 0, H, x1 + t, y0 - t, H + P.TOP_PLATE_T)
-    tub += flange
-    out = one("handle_pocket", tub)
-    out.update(light("light_pocket", box(x0 + 5, y0 + 5, POCKET_Z0, x1 - 5, y1 - 5, POCKET_Z0 + 1.5)))
     return out
 
 

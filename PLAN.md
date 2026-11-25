@@ -106,7 +106,7 @@ Upgrade headroom (decided):
   - Outer skins cover all 12 frame edges. Printed corner caps cover the corner connectors.
   - Window bezel: the acrylic opening is inset so posts and rails stay behind the printed bezel.
   - Profiles visible through the window (tray post, GPU-mount post, left rails across the open front-left zone): printed clip-on sleeves/covers (COVER_T = 2 mm) in body colour.
-  - Handle: metal core bolted to the top rails, wrapped in a printed grip shell.
+  - Handle: **removed (v3.1)**. Carry the case by the frame / with both hands from below.
   - Frame width +5 mm (FRAME_W 280, case ≈ 455 × 290 × 500 mm, ≈ 66 L) so the fan rows clear the post covers. The model supersedes the concept page's numbers.
 - **RGB case fans should be visible** (requirement): fan faces visible through a window, open mesh, or cut-outs. Possibly translucent filament / diffusers. Plan ARGB cabling: headers or controller
 
@@ -131,7 +131,7 @@ Upgrade headroom (decided):
 | D13 | Fastening standard | M3 inserts everywhere? Insert size? Screw lengths | **Decided:** M5 + slot-6 T-nuts for anything on the frame; M3 brass heat-set inserts for print-to-print; **printed standoffs** (6.35 mm bosses with M3 inserts) on a printed tray, board screws straight in (aluminium tray plate as upgrade) | PSU on metal brackets → frame earthed |
 | D14 | Part joining | Dovetail / dowel / butterfly / screws | **Decided:** tiles ≤ 250 mm each screwed to the frame; seams on frame members or under neon green trim strips; tongue-and-groove + M3 insert where unsupported | |
 | D15 | CAD toolchain | Fusion / Onshape / FreeCAD / CadQuery / build123d | **build123d (Python), written by Claude** in `cad/`. Exports STEP (inspect/tweak in Fusion), GLB (view/render in Blender, Blender MCP) | All dimensions in `cad/params.py`. `uv run python -m cad.assembly` builds, checks collisions/clearances, writes `build/`. `blender -b --python tools/render_preview.py` renders previews |
-| D16 | Feet / handle / extras | | | |
+| D16 | Feet / handle / extras | | **No handle** (removed in v3.1); TPU feet on the flat bottom | Lift with both hands under the bottom edges |
 
 ---
 
@@ -275,6 +275,7 @@ Still open, in priority order:
 - Hull = side ∩ front ∩ plan profiles with per-edge chamfers: front-top facet 36, other side-profile corners 30, top edges 24–26, bottom 23–25, front verticals 20–25, rear verticals 18–20 mm.
 - Front and rear are **fully flat** (no chamfers on their edges); the chamfers run along the top, bottom and side edges.
 - To make room: left panel 10 mm, rear panel 5 mm (flat), top cover 18 mm (all hollow with rims), feet 35 mm (15 mm open intake gap under a skirt that follows the bottom facets). Front panel 34 mm for the deep fins. Case now **469 × 298 × 526 mm ≈ 73.5 L** (was 455 × 293 × 506). The floor filter drawer now sits behind the cover (take the cover off to pull it).
-- Vents: slanted parallelogram slots (MODCASE-style cutouts) across the whole flat top (clear of the handle pocket and light line; a fine dust mesh sheet lies under all top slots, in a 0.6 mm rebate on the top fan plate), the full bottom plate (solid pads under the feet; feet sit fully on the flat bottom, inside the chamfers), left side (radiator exhaust, PSU intake) and rear. Inner floor is open over the two floor fans (fans fully exposed); narrow strips keep the bottom rails hidden, only whole slots placed in the free areas clear of openings, bracket pockets and frame members.
+- Vents: slanted parallelogram slots (MODCASE-style cutouts) across the whole flat top (clear of the light line; a fine dust mesh sheet lies under all top slots, in a 0.6 mm rebate on the top fan plate), the full bottom plate (solid pads under the feet; feet sit fully on the flat bottom, inside the chamfers), left side (radiator exhaust, PSU intake) and rear. Inner floor is open over the two floor fans (fans fully exposed); narrow strips keep the bottom rails hidden, only whole slots placed in the free areas clear of openings, bracket pockets and frame members.
 - Build checks: collisions, parts outside the hull, bed fit.
 - Vent fields stop at every print seam: a 16 mm solid band (8 mm each side) gives a clean glue face (bottom plate, top cover, left panel, rear panel). Skirt side inlets use small slanted slots.
+- **Handle removed** (grip recess, light line and the cut-outs in the top cover, top fan plate and mesh); slots now run across the full top.
