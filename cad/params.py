@@ -39,9 +39,14 @@ BOARD_T = 1.6
 STANDOFF = 6.35
 BOARD_REAR_X = 428.0    # rear edge of the board
 BOARD_Z0 = MAIN_FLOOR_Z + 25.0   # bottom edge of the board (the I/O edge, inverted)
-# Socket centre measured from the I/O edge and from the rear edge  (ESTIMATE)
-SOCKET_FROM_IO_EDGE = 95.0
-SOCKET_FROM_REAR = 155.0
+# Positions measured from the ASUS product render (top-down, 2400 px, scaled to
+# 305 x 244 mm = 6.84 px/mm), accuracy about +/- 2 mm. "Top edge" = the edge with
+# the EPS connectors, which is the BOTTOM edge in the inverted layout.
+SOCKET_FROM_IO_EDGE = 90.0     # socket centre from the top (EPS/I-O) edge
+SOCKET_FROM_REAR = 130.0       # socket centre from the rear (I/O) edge
+PCIE1_FROM_TOP = 184.0         # x16 slot (PCIEX16_1) centre line from the top edge
+EPS_FROM_REAR = (41.0, 73.0)   # 2x 8-pin EPS along the top edge
+ATX24_FROM_TOP = (57.0, 124.0) # 24-pin along the front edge
 # I/O shield opening
 IO_L = 158.75           # along Z
 IO_H = 44.45            # along Y (away from the board)
