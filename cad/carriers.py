@@ -7,7 +7,7 @@ the case with one or two thumbscrews and can slide along its rail.
 
   top (2)     left top rail (tongue in the inner-face slot) <-> right top rail
               (thumbscrew), carrier top flush with the rail tops, fan hangs below
-  floor (2)   printed slide track in the floor plate (captive square nut) <->
+  floor (2)   tongue slides into a printed groove track on the floor plate <->
               right bottom rail (thumbscrew), fan stands on the carrier
   front (3)   front fan post <-> right front post (thumbscrews), see shell
   radiator    two PETG-CF carriers in the left panel's hollow, bolted to the
@@ -16,7 +16,7 @@ the case with one or two thumbscrews and can slide along its rail.
 """
 
 from . import params as P
-from .shell import ACCENT, BODY, FAN_YC, FLOOR_TOP_FAN_XC, H, S, W, box, cyl, one
+from .shell import FAN_YC, FLOOR_TOP_FAN_XC, H, S, W, box, cyl, one
 
 FAN = P.FAN140
 T = 3.0                      # carrier plate thickness
@@ -32,11 +32,12 @@ TOP_FAN_Z0 = TOP_Z0 - P.FAN140_T
 FLOOR_Z0 = 0.0
 FLOOR_Z1 = FLOOR_Z0 + T
 FLOOR_FAN_Z0 = FLOOR_Z1
-# slide track in the floor plate (left anchor of the floor carriers)
+# groove track on the floor plate (left anchor of the floor carriers)
 TRACK_Y = (101.0, 113.0)     # between the PSU cradle (y <= 100) and the floor fans (y >= 115)
 TRACK_Z1 = 10.0              # track top
-NUT_W, NUT_H = 8.4, 4.4      # M5 square nut channel
-SLOT_W = 5.6
+GROOVE_Z = (4.0, 7.0)        # groove opening toward the fans
+GROOVE_D = 6.0               # groove depth into the track
+TONGUE_T = 2.4               # carrier tongue thickness (0.3 clearance each side)
 
 
 def _fan_plate(x0, y0, y1, z0, z1):
@@ -68,14 +69,14 @@ def top_carrier(name, x0):
 
 
 def floor_carrier(name, x0):
-    """From the floor-plate slide track (left) to the right bottom rail."""
+    """From the floor-plate groove track (tongue, no screw) to the right bottom rail."""
     y1 = W - S
-    p = _fan_plate(x0, TRACK_Y[1], y1, FLOOR_Z0, FLOOR_Z1)
-    # left: step up onto the slide track, M5 thumbscrew down into a captive square nut
-    p += box(x0 + 20, TRACK_Y[1], FLOOR_Z0, x0 + FAN - 20, TRACK_Y[1] + 1.9, TRACK_Z1 + T)
-    p += box(x0 + 20, TRACK_Y[0], TRACK_Z1, x0 + FAN - 20, TRACK_Y[1], TRACK_Z1 + T)
-    for x in (x0 + 40, x0 + FAN - 40):
-        p -= cyl("z", (x, sum(TRACK_Y) / 2, TRACK_Z1 + T / 2), M5 / 2, T + 2)
+    yt = TRACK_Y[1]
+    p = _fan_plate(x0, yt, y1, FLOOR_Z0, FLOOR_Z1)
+    # left: web up to a tongue that slides into the groove
+    zt = sum(GROOVE_Z) / 2
+    p += box(x0 + 20, yt + 0.3, FLOOR_Z0, x0 + FAN - 20, yt + 1.9, zt + TONGUE_T / 2 + 2)
+    p += box(x0 + 20, yt - GROOVE_D + 0.5, zt - TONGUE_T / 2, x0 + FAN - 20, yt + 0.3, zt + TONGUE_T / 2)
     # right: upturned tab, M5 thumbscrew into the right rail's inner-face slot
     p += box(x0 + 20, y1 - 3, FLOOR_Z0, x0 + FAN - 20, y1, S - 2)
     for x in (x0 + 40, x0 + FAN - 40):
@@ -84,12 +85,10 @@ def floor_carrier(name, x0):
 
 
 def floor_track(x0, x1):
-    """Slide track moulded onto the floor plate: rib with a T-slot for
-    captive M5 square nuts (load: one fan per carrier)."""
-    yc = sum(TRACK_Y) / 2
+    """Groove track moulded onto the floor plate: the floor carriers' tongues
+    slide into it (no loose parts)."""
     rib = box(x0, TRACK_Y[0], 0, x1, TRACK_Y[1], TRACK_Z1)
-    rib -= box(x0 - 1, yc - NUT_W / 2, 2.0, x1 + 1, yc + NUT_W / 2, 2.0 + NUT_H)      # nut channel
-    rib -= box(x0 - 1, yc - SLOT_W / 2, 2.0 + NUT_H - 0.1, x1 + 1, yc + SLOT_W / 2, TRACK_Z1 + 1)  # slot
+    rib -= box(x0 - 1, TRACK_Y[1] - GROOVE_D, GROOVE_Z[0], x1 + 1, TRACK_Y[1] + 1, GROOVE_Z[1])
     return rib
 
 
