@@ -126,6 +126,26 @@ def fins(axis, u0, u1, v0, v1, w0, w1, slot=6.0, pitch=8.5, along="u"):
     return tool
 
 
+def slant_vents(free, x0, x1, w=7.0, h=34.0, slant=12.0, pitch_y=14.0, pitch_z=42.0):
+    """Parallelogram slots leaning toward +y; keep only whole slots inside
+    one of the free (y0, z0, y1, z1) rectangles. Rows are centred per area."""
+    tool = None
+    for y0, z0, y1, z1 in free:
+        ny = int((y1 - y0 - w - slant) // pitch_y) + 1
+        nz = int((z1 - z0 - h) // pitch_z) + 1
+        if ny < 1 or nz < 1:
+            continue
+        oy = y0 + (y1 - y0 - (w + slant) - (ny - 1) * pitch_y) / 2
+        oz = z0 + (z1 - z0 - h - (nz - 1) * pitch_z) / 2
+        for j in range(nz):
+            for i in range(ny):
+                u, v = oy + i * pitch_y, oz + j * pitch_z
+                face = make_face(Polyline((u, v), (u + w, v), (u + w + slant, v + h), (u + slant, v + h), close=True))
+                cell = Pos(x0, 0, 0) * (Rot(Z=90) * Rot(X=90) * extrude(face, amount=x1 - x0))
+                tool = cell if tool is None else tool + cell
+    return tool
+
+
 def light(name, part):
     return one(name, part, ACCENT_TRANS)
 
@@ -360,7 +380,14 @@ def rear_panel():
     p -= box(D - 1, S + 3, S + 3, X_R + 1, S + P.PSU_H - 3, S + P.PSU_W - 3)
     p -= box(D - 1, S - 6, S - 6, D + 2, S + P.PSU_H + 6, S + P.PSU_W + 6)
     p -= box(D - 1, gpu_y0 - 5, P.GPU_Z0 - 10, D + 2, W - S + 3, P.GPU_Z0 + P.GPU_MAX_H + 10)
-    p -= fins("x", 30, 85, 200, 440, D - 1, X_R + 2, along="u")                      # clear of post_tray_rear (y 90)
-    gpu_post_y = gpu_y0 + P.GPU_MAX_T + 4                                   # post_gpu_mount starts here
-    p -= fins("x", gpu_y0 + 2, gpu_post_y - 3, 30, P.GPU_Z0 - 15, D - 1, X_R + 2, along="u")
+    # slanted slot vents (MODCASE-style cutouts), only whole slots that fit in
+    # the free areas: clear of the openings, bracket pockets and the frame
+    # members right behind the panel
+    gpu_post_y = gpu_y0 + P.GPU_MAX_T + 4                                   # post_gpu_mount
+    free = [
+        (S + 3, P.PSU_RAIL_Z + S + 6, P.TRAY_Y - S - 3, H - S - 3),          # above the PSU, left of the tray post
+        (board_y + P.IO_H + 4, S + 3, gpu_post_y - 3, P.GPU_Z0 - 13),       # beside the I/O, below the GPU
+        (P.TRAY_Y + 3, P.GPU_Z0 + P.GPU_MAX_H + 13, gpu_post_y - 3, H - S - 3),  # above the GPU
+    ]
+    p -= slant_vents(free, D - 1, X_R + 1)
     return split("rear_panel", p, ys=[140], zs=[235])
