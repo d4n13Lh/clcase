@@ -132,8 +132,8 @@ def fins(axis, u0, u1, v0, v1, w0, w1, slot=6.0, pitch=8.5, along="u"):
 SEAM_BAND = 8.0       # solid plastic each side of a print seam (glue face)
 # print seams of the vented panels (design coordinates)
 BOTTOM_SEAM_X = 210.0
-TOP_SEAM = (210.0, 90.0)          # x, y
-LEFT_SEAM = (D / 2, 235.0)        # x, z
+TOP_SEAM_X = (X_F + FIN_DEPTH + X_R) / 2   # top cover (behind the fin cover): one seam in the middle, 2 equal pieces
+LEFT_SEAM = (D / 2, 245.0)        # x, z
 REAR_SEAM = (140.0, 235.0)        # y, z
 
 
@@ -257,32 +257,37 @@ def top_fan_plate():
 
 
 def top_cover():
-    """Hollow top: a 4 mm skin with deep rims that carry the corner chamfers."""
+    """Hollow top: only the flat area between the top chamfers (the chamfer
+    strips belong to the side panels), so it prints in 2 pieces. 4 mm skin
+    with slots, rims at the edges."""
     skin = 4.0
-    p = clip(box(X_F - 1, Y_L - 1, Z_PLATE, X_R + 1, Y_R + 1, Z_TOP + 1))
-    p -= box(X_F + 40, Y_L + 30, Z_PLATE - 1, X_R - 35, Y_R - 28, Z_TOP - skin)
-    # fins over the top fans, running front to back
+    fy0, fy1 = Y_L + CH_TL, Y_R - CH_TR                      # flat top between the top chamfers
+    p = clip(box(X_F - 1, fy0, Z_PLATE, X_R + 1, fy1, Z_TOP + 1))
+    p -= box(X_F + 40, fy0 + 5, Z_PLATE - 1, X_R - 35, fy1 - 5, Z_TOP - skin)
     # slanted slots across the whole flat top (like the bottom plate), clear of
-    # the light line and the print seams; where no fan is
-    # below, the dark top fan plate shows through
+    # the light line and the print seam; where no fan is below, the dark top
+    # fan plate shows through
     edge = 6.0
-    yl, yr = Y_L + CH_TL + edge, Y_R - CH_TR - edge          # flat top between the top chamfers
+    yl, yr = fy0 + edge, fy1 - 12.0                          # window side: room for the light line
     xf, xr = 3.0, X_R - edge                                 # x 3: in front of that is the front cover / fan gap
-    free = [(xf, yl, xr, yr)]
-    p -= slant_vents(free, Z_PLATE - 1, Z_TOP + 1, axis="z", h=36.0, pitch_v=43.0,
-                     seams_u=[TOP_SEAM[0]], seams_v=[TOP_SEAM[1]])
+    p -= slant_vents([(xf, yl, xr, yr)], Z_PLATE - 1, Z_TOP + 1, axis="z", h=36.0, pitch_v=43.0,
+                     seams_u=[TOP_SEAM_X])
     # fine dust mesh under all top slots: one sheet on the top fan plate, in a
     # 0.6 mm rebate in the cover's underside
     mesh = box(1, yl - 4, Z_PLATE, D - 1, yr + 4, Z_PLATE + 0.6)
     p -= mesh
-    # light line along the window-side top edge
-    lines = [box(40, W - 14, Z_TOP - 3, 400, W - 10, Z_TOP + 1)]
-    for ln in lines:
-        p -= ln
-    out = split("top_cover", p, xs=[TOP_SEAM[0]], ys=[TOP_SEAM[1]])
+    # light line along the window-side edge of the flat top
+    line = box(40, fy1 - 9, Z_TOP - 3, 400, fy1 - 5, Z_TOP + 1)
+    p -= line
+    out = split("top_cover", p, xs=[TOP_SEAM_X])
     out.update(one("top_filter_mesh", mesh, MESH))
-    out.update(split("light_top", clip(lines[0]), xs=[215], color=ACCENT_TRANS))
+    out.update(split("light_top", clip(line), xs=[TOP_SEAM_X], color=ACCENT_TRANS))
     return out
+
+
+def _top_strip(y0, y1):
+    """Top chamfer strip (above the top fan plate), joined to a side panel."""
+    return clip(box(X_F - 1, y0, Z_PLATE, X_R + 1, y1, Z_TOP + 1))
 
 
 # --- Front -----------------------------------------------------------------
@@ -409,6 +414,7 @@ def floor_covers():
 
 def left_panel():
     p = clip(box(FRONT_IN, Y_L - 1, -P.FLOOR_PLATE_T, D, 0, Z_PLATE))      # from the front panel: no corner gap
+    p += _top_strip(Y_L - 1, Y_L + CH_TL)                                    # carries the top-left chamfer
     p -= box(FRONT_IN + 30, Y_L + 3, 30, D - 30, 1, H - 30)                 # hollow: 3 mm skin, rims carry the chamfers
     p -= slant_vents([(P.RAD_X0 + 6, P.RAD_Z0 + 8, P.RAD_X0 + P.RAD_W - 6, P.RAD_Z0 + P.RAD_L - 8),   # radiator exhaust
                       (D - P.PSU_L + 8, S + 6, D - S - 5, S + P.PSU_W - 6)],                         # PSU intake
@@ -430,6 +436,7 @@ def window():
     t_acr = P.ACRYLIC_T
     yb = Y_R - t_acr                                   # bezel / acrylic interface
     bez = clip(box(FRONT_IN, W, -P.FLOOR_PLATE_T, D, Y_R + 1, Z_PLATE))   # from the front panel: no corner gap
+    bez += _top_strip(Y_R - CH_TR, Y_R + 1)                                  # carries the top window-side chamfer
     bez -= box(ACR_X[0], yb, ACR_Z[0], ACR_X[1], Y_R + 2, ACR_Z[1])
     bez -= box(25, W - 1, 25, D - 25, Y_R + 2, H - 25)
     lines = [box(412, yb - 2, 40, 416, yb, 440), box(30, yb - 2, 12, 400, yb, 16)]
@@ -437,7 +444,7 @@ def window():
         bez -= ln
     for x, z in STANDOFFS:
         bez -= cyl("y", (x, W + 3, z), 2.75, 12)
-    out = split("window_bezel", bez, xs=[D / 2], zs=[235])
+    out = split("window_bezel", bez, xs=[D / 2], zs=[LEFT_SEAM[1]])
     out.update(split("light_window_rear", lines[0], zs=[240], color=ACCENT_TRANS))
     out.update(split("light_window_bottom", lines[1], xs=[215], color=ACCENT_TRANS))
     acr = box(ACR_X[0] + 0.3, yb, ACR_Z[0] + 0.3, ACR_X[1] - 0.3, Y_R, ACR_Z[1] - 0.3)

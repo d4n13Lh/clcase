@@ -279,3 +279,4 @@ Still open, in priority order:
 - Build checks: collisions, parts outside the hull, bed fit.
 - Vent fields stop at every print seam: a 16 mm solid band (8 mm each side) gives a clean glue face (bottom plate, top cover, left panel, rear panel). Skirt side inlets use small slanted slots.
 - **Handle removed** (grip recess, light line and the cut-outs in the top cover, top fan plate and mesh); slots now run across the full top.
+- **Top cover in 2 pieces** (222 × 248 mm each): it is only the flat top; the top-edge chamfer strips belong to the left panel and the window bezel, so those seams sit on the chamfer edges.
