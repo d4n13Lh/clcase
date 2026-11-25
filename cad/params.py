@@ -11,10 +11,16 @@ Values marked ESTIMATE are not measured yet; see PLAN.md "To measure".
 
 # --- Outer shell -----------------------------------------------------------
 FEET_H = 25.0           # feet below the frame
-PANEL_SIDE = 5.0        # left panel / window assembly thickness outside the frame
+PANEL_SIDE = 5.0        # left panel thickness outside the frame
+PANEL_WINDOW = 8.0      # window side: printed bezel with a rebate for 4 mm acrylic
+ACRYLIC_T = 4.0
 PANEL_FRONT = 20.0      # front panel + grille depth in front of the frame
 PANEL_REAR = 5.0        # rear panel behind the frame
-PANEL_TOP = 5.0         # top panel above the frame
+TOP_PLATE_T = 3.0       # top fan plate, sits on the top rails
+TOP_COVER_T = 8.0       # magnetic top cover with vents and handle
+PANEL_TOP = TOP_PLATE_T + TOP_COVER_T
+FLOOR_PLATE_T = 3.0     # floor fan plate, under the bottom rails
+HANDLE_H = 38.0
 
 # --- Aluminium frame (2020, slot 6 B-type) ---------------------------------
 PROFILE = 20.0
@@ -24,8 +30,8 @@ FRAME_W = 280.0         # Y (+5 so the fan rows clear the post covers)
 FRAME_H = 470.0         # Z
 
 CASE_D = PANEL_FRONT + FRAME_D + PANEL_REAR      # 455
-CASE_W = 2 * PANEL_SIDE + FRAME_W                # 285
-CASE_H = FEET_H + FRAME_H + PANEL_TOP            # 500
+CASE_W = PANEL_SIDE + FRAME_W + PANEL_WINDOW     # 293
+CASE_H = FEET_H + FRAME_H + PANEL_TOP            # 506 (+ handle)
 
 # --- Chambers (Y) -----------------------------------------------------------
 TRAY_Y = 110.0          # left face of the motherboard tray
@@ -33,7 +39,7 @@ TRAY_T = 5.0
 TRAY_X0 = 178.0         # D-open: main tray tiles start here; front-left zone is open main chamber
 TRAY_STRIP_X0 = 145.0   # cable/grommet strip in front of the tray tiles
 TRAY_POST_FRONT_X = 190.0   # front tray post (x .. x+20), behind the board
-TRAY_POST_REAR_X = 408.2    # rear tray post, centred behind the rear board-hole column
+TRAY_POST_REAR_X = 408.2    # rear tray post, centred behind the rear board-hole column (above the PSU)
 TRAY_SPLIT_Z = 240.0    # tray tiles split horizontally here (both halves screw to both posts)
 INSERT_M3_D = 4.0       # heat-set insert hole (Ruthex M3, verify with coupon)
 INSERT_M3_L = 5.7
@@ -73,6 +79,7 @@ RAD_W = 120.0
 RAD_T = 27.0
 FAN120_T = 25.0
 RAD_X0 = 50.0           # front edge of radiator
+RAD_FRAME_T = 3.0       # printed radiator frame between left panel and radiator core
 RAD_Z0 = MAIN_FLOOR_Z   # bottom (tube end) of radiator
 
 # --- GPU envelope (vertical, riser) ----------------------------------------
@@ -91,12 +98,16 @@ PSU_L = 175.0           # along X
 PSU_W = 150.0           # along Z (standing on its side)
 PSU_H = 86.0            # along Y, fan faces the left panel
 PSU_CABLE_CLEAR = 35.0  # modular connectors in front of the PSU
-PSU_REAR_X = 408.0      # PSU rear face, just in front of the rear tray post
+PSU_REAR_X = 430.0      # PSU rear face flush with the frame rear; rear tray post starts above it
+PSU_RAIL_Z = 172.0      # short 2020 member above the PSU (y 20..110): PSU top stop + tray post base
 
 # --- Fans -------------------------------------------------------------------
 FAN140 = 140.0
 FAN140_T = 25.0
-FAN_Y0 = 115.0          # main-chamber fan rows: exactly fill the 140 mm between tray (115) and right posts (255)
+FAN_Y0 = 115.0          # main-chamber fan rows between tray (115) and right posts (260)
+FRONT_FAN_X0 = -5.0     # front fans sit in front of the fan tiles (x 20..23), 5 mm into the front panel zone
+FRONT_FAN_POST_X = 23.0 # extra 2020 post (x 23..43, y 95..115) that carries the front fan tiles
+FAN_TILE_T = 3.0
 
 # --- Clearances -------------------------------------------------------------
 WINDOW_GAP_MIN = 40.0   # GPU fans to window

@@ -1,36 +1,41 @@
-"""Concept D-open assembly: frame + component envelopes, checks and exports.
+"""Concept D-open: full case assembly, checks and exports.
 
 Run:  uv run python -m cad.assembly
-Writes build/case_assembly.step (Fusion), build/case_assembly.glb (Blender)
-and build/report.md (cut list, clearances, collisions).
+Writes to build/:
+  case_assembly.step   open in Fusion
+  case_assembly.glb    open in Blender (or run tools/blender_scene.py)
+  report.md            cut list, clearances, collisions, print sizes
+  stl/                 every printed part in a flat print orientation
 """
 
 from pathlib import Path
 
-from build123d import Compound, export_gltf, export_step, export_stl
+from build123d import Compound, Rot, export_gltf, export_step, export_stl
 
 from . import params as P
+from . import shell
 from .frame import build_frame
-from .parts import block, fan
-from .printed import coupon_inserts, coupon_sleeves, lay_flat, motherboard_tray
+from .parts import block, fan, place_min
+from .printed import coupon_inserts, coupon_sleeves, motherboard_tray
 
 OUT = Path(__file__).resolve().parent.parent / "build"
+BED = 256.0
 
 GREY = (0.55, 0.57, 0.6)
 DARK = (0.2, 0.2, 0.22)
-GPU_C = (0.1, 0.75, 0.3)
+GPU_C = (0.75, 0.75, 0.78)
+ZONE = (0.9, 0.6, 0.2)
 
 
 def components():
+    """Bought hardware as envelopes."""
     c = {}
     board_y = P.TRAY_Y + P.TRAY_T + P.STANDOFF
     board_x0 = P.BOARD_REAR_X - P.BOARD_W
-
     c["motherboard"] = block("motherboard", (P.BOARD_W, P.BOARD_T, P.BOARD_L),
-                             (board_x0, board_y, P.BOARD_Z0), (0.15, 0.3, 0.2))
+                             (board_x0, board_y, P.BOARD_Z0), (0.1, 0.1, 0.1))
     c["io_shield"] = block("io_shield", (8, P.IO_H, P.IO_L),
                            (P.BOARD_REAR_X - 8, board_y + P.BOARD_T, P.BOARD_Z0), GREY)
-
     sx = P.BOARD_REAR_X - P.SOCKET_FROM_REAR
     sz = P.BOARD_Z0 + P.SOCKET_FROM_IO_EDGE
     c["pump"] = block("pump", (P.PUMP_SIZE, P.PUMP_H, P.PUMP_SIZE),
@@ -38,64 +43,95 @@ def components():
 
     gpu_y0 = board_y + P.BOARD_T + P.GPU_GAP_TO_BOARD
     gpu_x0 = P.FRAME_D - P.GPU_MAX_L
-    c["gpu_envelope"] = block("gpu_envelope", (P.GPU_MAX_L, P.GPU_MAX_T, P.GPU_MAX_H),
-                              (gpu_x0, gpu_y0, P.GPU_Z0), GPU_C)
+    now_l, now_h, now_t = P.GPU_NOW
+    c["gpu_now"] = block("gpu_now", (now_l, now_t, now_h),
+                         (P.FRAME_D - now_l, gpu_y0 + P.GPU_MAX_T - now_t, P.GPU_Z0), GPU_C)
+    c["gpu_space_360"] = block("gpu_space_360", (P.GPU_MAX_L, P.GPU_MAX_T, P.GPU_MAX_H),
+                               (gpu_x0, gpu_y0, P.GPU_Z0), (0.3, 0.6, 1.0, 0.12))
     c["gpu_cable_zone"] = block("gpu_cable_zone", (P.GPU_MAX_L - 40, P.GPU_MAX_T, P.GPU_CABLE_CLEAR),
-                                (gpu_x0 + 20, gpu_y0, P.GPU_Z0 + P.GPU_MAX_H), (0.9, 0.6, 0.2))
+                                (gpu_x0 + 20, gpu_y0, P.GPU_Z0 + P.GPU_MAX_H), ZONE + (0.25,))
 
-    # radiator: vertical on the left wall, core outside, fans inside (pull, exhaust left)
-    c["radiator"] = block("radiator", (P.RAD_W, P.RAD_T, P.RAD_L),
-                          (P.RAD_X0, 0, P.RAD_Z0), GREY)
+    ry = P.RAD_FRAME_T
+    c["radiator"] = block("radiator", (P.RAD_W, P.RAD_T, P.RAD_L), (P.RAD_X0, ry, P.RAD_Z0), GREY)
     pitch = (P.RAD_L - 3 * 120) / 2 + 120
     for i in range(3):
         c[f"rad_fan_{i+1}"] = fan(f"rad_fan_{i+1}", 120, P.FAN120_T, "y",
-                                  (P.RAD_X0, P.RAD_T, P.RAD_Z0 + i * pitch))
+                                  (P.RAD_X0, ry + P.RAD_T, P.RAD_Z0 + i * pitch))
 
-    # PSU: rear chamber, rear bottom, fan to the left panel
-    c["psu"] = block("psu", (P.PSU_L, P.PSU_H, P.PSU_W),
-                     (P.PSU_REAR_X - P.PSU_L, P.PROFILE, P.PROFILE), DARK)
+    c["psu"] = block("psu", (P.PSU_L, P.PSU_H, P.PSU_W), (P.PSU_REAR_X - P.PSU_L, P.PROFILE, P.PROFILE), DARK)
     c["psu_cable_zone"] = block("psu_cable_zone", (P.PSU_CABLE_CLEAR, P.PSU_H - 20, P.PSU_W),
-                                (P.PSU_REAR_X - P.PSU_L - P.PSU_CABLE_CLEAR, P.PROFILE, P.PROFILE), (0.9, 0.6, 0.2))
+                                (P.PSU_REAR_X - P.PSU_L - P.PSU_CABLE_CLEAR, P.PROFILE, P.PROFILE), ZONE + (0.25,))
 
-    # front intake: 3 x 140 stacked
     for i in range(3):
         c[f"front_fan_{i+1}"] = fan(f"front_fan_{i+1}", P.FAN140, P.FAN140_T, "x",
-                                    (0, P.FAN_Y0, P.PROFILE + 5 + i * P.FAN140))
-    # floor intake and top exhaust: 2 x 140 each
+                                    (P.FRONT_FAN_X0, P.FAN_Y0, P.PROFILE + 5 + i * P.FAN140))
     for i, x in enumerate((130.0, 270.0)):
-        c[f"floor_fan_{i+1}"] = fan(f"floor_fan_{i+1}", P.FAN140, P.FAN140_T, "z", (x, P.FAN_Y0, 2))
+        c[f"floor_fan_{i+1}"] = fan(f"floor_fan_{i+1}", P.FAN140, P.FAN140_T, "z", (x, P.FAN_Y0, 0))
         c[f"top_fan_{i+1}"] = fan(f"top_fan_{i+1}", P.FAN140, P.FAN140_T, "z",
-                                  (x, P.FAN_Y0, P.FRAME_H - P.PROFILE - P.FAN140_T))
+                                  (x, P.FAN_Y0, P.FRAME_H - P.FAN140_T))
     return c
 
 
-def overlap(a, b):
+def printed_parts(frame):
+    parts = {}
+    parts.update(motherboard_tray())
+    for builder in (shell.floor_plate, shell.floor_covers, shell.base_skirt, shell.filter_drawer,
+                    shell.top_fan_plate, shell.top_cover, shell.handle, shell.front_fan_tiles,
+                    shell.front_panel, shell.left_panel, shell.window, shell.rear_panel,
+                    shell.radiator_frame, shell.psu_supports, shell.gpu_support):
+        parts.update(builder())
+    parts.update(shell.sleeves(frame))
+    return parts
+
+
+def bbox_overlap(a, b):
     ba, bb = a.bounding_box(), b.bounding_box()
-    if (ba.max.X <= bb.min.X or bb.max.X <= ba.min.X or ba.max.Y <= bb.min.Y
-            or bb.max.Y <= ba.min.Y or ba.max.Z <= bb.min.Z or bb.max.Z <= ba.min.Z):
+    return not (ba.max.X <= bb.min.X + 0.01 or bb.max.X <= ba.min.X + 0.01
+                or ba.max.Y <= bb.min.Y + 0.01 or bb.max.Y <= ba.min.Y + 0.01
+                or ba.max.Z <= bb.min.Z + 0.01 or bb.max.Z <= ba.min.Z + 0.01)
+
+
+def overlap(a, b):
+    if not bbox_overlap(a, b):
         return 0.0
     r = a & b
     return r.volume if r is not None else 0.0
 
 
-# pairs that touch by design
+# envelopes and keep-out zones: only checked against real parts
+SOFT = {"gpu_space_360", "gpu_cable_zone", "psu_cable_zone"}
 EXPECTED = {
     frozenset(("motherboard", "io_shield")), frozenset(("motherboard", "pump")),
-    frozenset(("gpu_envelope", "gpu_cable_zone")), frozenset(("psu", "psu_cable_zone")),
-    frozenset(("io_shield", "pump")),
+    frozenset(("io_shield", "pump")), frozenset(("gpu_now", "gpu_space_360")),
+    frozenset(("gpu_now", "gpu_cable_zone")), frozenset(("gpu_space_360", "gpu_cable_zone")),
+    frozenset(("psu", "psu_cable_zone")),
 }
+
+NOT_PRINTED = ("acrylic_window", "filter_mesh")
+
+
+def print_orientation(part):
+    """Lay the thinnest dimension on Z."""
+    s = part.bounding_box().size
+    dims = {"x": s.X, "y": s.Y, "z": s.Z}
+    thin = min(dims, key=dims.get)
+    if thin == "x":
+        part = Rot(Y=90) * part
+    elif thin == "y":
+        part = Rot(X=90) * part
+    return place_min(part, 0, 0, 0)
 
 
 def main():
     OUT.mkdir(exist_ok=True)
     frame, cut = build_frame()
     comps = components()
-    tray = motherboard_tray()
-    comps.update(tray)
+    printed = printed_parts(frame)
+    hw = shell.hardware()
 
     lines = ["# Assembly report (concept D-open)", "",
-             f"Case outer: {P.CASE_D:.0f} × {P.CASE_W:.0f} × {P.CASE_H:.0f} mm (D × W × H), "
-             f"≈ {P.CASE_D * P.CASE_W * P.CASE_H / 1e6:.1f} L", "",
+             f"Case outer: {P.CASE_D:.0f} × {P.CASE_W:.0f} × {P.CASE_H:.0f} mm (D × W × H, "
+             f"+{P.HANDLE_H:.0f} handle), ≈ {P.CASE_D * P.CASE_W * P.CASE_H / 1e6:.1f} L", "",
              "## 2020 cut list", "", "| Length (mm) | Qty |", "|---|---|"]
     total = 0.0
     for length, qty in sorted(cut.items(), reverse=True):
@@ -103,53 +139,59 @@ def main():
         total += length * qty
     lines += ["", f"Total: {total / 1000:.2f} m", ""]
 
-    # clearances
-    gpu = comps["gpu_envelope"].bounding_box()
-    window_gap = P.FRAME_W - gpu.max.Y
-    top_fan_z = P.FRAME_H - P.PROFILE - P.FAN140_T
-    cable_top = gpu.max.Z + P.GPU_CABLE_CLEAR
+    gpu = comps["gpu_space_360"].bounding_box()
     lines += ["## Clearances", "",
-              f"- GPU fans to window (frame edge): {window_gap:.1f} mm (min {P.WINDOW_GAP_MIN:.0f})"
-              + ("" if window_gap >= P.WINDOW_GAP_MIN else "  **TOO SMALL**"),
-              f"- GPU cable zone top to top fans: {top_fan_z - cable_top:.1f} mm",
-              f"- Radiator top to top rail: {P.FRAME_H - P.PROFILE - (P.RAD_Z0 + P.RAD_L):.1f} mm",
-              f"- Main-chamber fan rows: {P.FRAME_W - P.PROFILE - P.COVER_T - (P.TRAY_Y + P.TRAY_T):.1f} mm wide for 140 mm fans (after post covers)", ""]
+              f"- GPU (360 mm space) fans to window frame face: {P.FRAME_W - gpu.max.Y:.1f} mm (min {P.WINDOW_GAP_MIN:.0f})",
+              f"- GPU cable zone top to top fans: {P.FRAME_H - P.FAN140_T - (gpu.max.Z + P.GPU_CABLE_CLEAR):.1f} mm",
+              f"- Radiator top to top rail: {P.FRAME_H - P.PROFILE - (P.RAD_Z0 + P.RAD_L):.1f} mm", ""]
 
-    # collisions
-    lines += ["## Collisions", ""]
-    names = list(comps)
+    # collisions: everything against everything except frame-frame
+    allp = {**comps, **printed, **hw}
+    names = list(allp)
     hits = []
     for i, a in enumerate(names):
         for b in names[i + 1:]:
             if frozenset((a, b)) in EXPECTED:
                 continue
-            v = overlap(comps[a], comps[b])
+            v = overlap(allp[a], allp[b])
             if v > 1.0:
                 hits.append(f"- {a} × {b}: {v:.0f} mm³")
+        if a in SOFT:
+            continue
         for f in frame:
-            v = overlap(comps[a], f)
+            v = overlap(allp[a], f)
             if v > 1.0:
                 hits.append(f"- {a} × {f.label}: {v:.0f} mm³")
-    lines += hits or ["None."]
+    lines += ["## Collisions", ""] + (hits or ["None."]) + [""]
+
+    # print files
+    stl = OUT / "stl"
+    stl.mkdir(exist_ok=True)
+    for old in stl.glob("*.stl"):
+        old.unlink()
+    rows, too_big = [], []
+    for name, part in sorted(printed.items()):
+        if name in NOT_PRINTED:
+            continue
+        flat = print_orientation(part)
+        s = flat.bounding_box().size
+        rows.append(f"| {name} | {s.X:.0f} × {s.Y:.0f} × {s.Z:.0f} |")
+        if max(s.X, s.Y) > BED:
+            too_big.append(name)
+        export_stl(flat, str(stl / f"{name}.stl"))
+    for name, part in {**coupon_inserts(), **coupon_sleeves()}.items():
+        export_stl(place_min(part, 0, 0, 0), str(stl / f"{name}.stl"))
+    lines += [f"## Printed parts ({len(rows)})", "", "| Part | Print size (mm) |", "|---|---|"] + rows
+    lines += ["", "Too big for the bed: " + (", ".join(too_big) if too_big else "none"), ""]
 
     report = "\n".join(lines) + "\n"
     (OUT / "report.md").write_text(report)
     print(report)
 
-    # print files: printed parts laid flat, plus test coupons
-    stl = OUT / "stl"
-    stl.mkdir(exist_ok=True)
-    for name, part in tray.items():
-        # tiles: standoffs up; strips: lap flange up
-        export_stl(lay_flat(part, "-y" if "strip" in name else "y"), str(stl / f"{name}.stl"))
-    for name, part in {**coupon_inserts(), **coupon_sleeves()}.items():
-        export_stl(lay_flat(part, "z"), str(stl / f"{name}.stl"))
-    print(f"STL files in {stl}")
-
-    asm = Compound(children=frame + list(comps.values()), label="pc_case_D_open")
+    asm = Compound(children=frame + list(allp.values()), label="pc_case_D_open")
     export_step(asm, str(OUT / "case_assembly.step"))
     export_gltf(asm, str(OUT / "case_assembly.glb"), binary=True)
-    print(f"Exported {OUT / 'case_assembly.step'} and .glb")
+    print(f"Exported {OUT / 'case_assembly.step'} and .glb, STLs in {stl}")
 
 
 if __name__ == "__main__":

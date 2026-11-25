@@ -1,6 +1,6 @@
 # Custom 3D-Printed Gaming PC Case — Plan
 
-Status: **Phase 4 – critical interfaces in progress** (tray v1 done, test coupons ready to print)
+Status: **Phase 6 – full design v1 modelled, awaiting review in Blender** (functional geometry, no styling pass yet)
 Last updated: 2026-11-25
 
 ---
@@ -170,7 +170,8 @@ Upgrade headroom (decided):
 - [ ] Panel attachment (magnets / clips) test
 
 ### Phase 6 – Full design
-- [ ] Complete model. Split into bed-sized parts
+- [x] Complete model v1 (`cad/shell.py`, `cad/printed.py`): 62 printed parts, all ≤ 256 mm, no collisions. Base (floor plate, skirt with side inlets, TPU feet, slide-out filter drawer), top (fan plate on the rails, magnetic cover with vents, neon green handle), front (3 fan tiles on an extra 2020 post, control column with ports + light strip, slotted grille), left panel (radiator + PSU vents), window (4-piece bezel, 400 × 440 × 4 mm acrylic), rear panel (I/O, GPU, PSU openings, vents, bracket pockets), radiator frame, PSU cradle + TPU pads, GPU support pillar, sleeves on visible posts. Metal placeholders: PSU rear bracket, vertical GPU bracket, riser, front I/O module
+- [ ] Styling pass (cyber facets, chamfers, grille pattern) after review
 - [ ] Airflow paths, filters, cable routing
 - [ ] Clearance / interference check against component models
 - [ ] Print orientation and support review for every part

@@ -1,0 +1,209 @@
+"""Build a review scene from build/case_assembly.glb and save build/case.blend.
+
+Run:  blender -b --python tools/blender_scene.py
+Then open build/case.blend (or run this script from Blender / Blender MCP).
+
+Collections:
+  Case        printed parts (black PETG, neon green accents, acrylic window)
+  Hardware    board, GPU, PSU, radiator, fans (RGB fans glow green)
+  Frame       2020 aluminium skeleton (hidden behind the panels)
+  Envelopes   GPU 360 mm space and cable keep-out zones (hidden by default)
+"""
+import math
+from pathlib import Path
+
+import bpy
+from mathutils import Vector
+
+ROOT = Path(__file__).resolve().parent.parent
+GLB = ROOT / "build" / "case_assembly.glb"
+BLEND = ROOT / "build" / "case.blend"
+
+bpy.ops.wm.read_factory_settings(use_empty=True)
+bpy.ops.import_scene.gltf(filepath=str(GLB))
+scene = bpy.context.scene
+
+
+# --- materials ---------------------------------------------------------------
+def principled(name, color, metallic=0.0, rough=0.5, emission=None, strength=0.0,
+               transmission=0.0, alpha=1.0, ior=1.45):
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    b = m.node_tree.nodes["Principled BSDF"]
+    b.inputs["Base Color"].default_value = (*color, 1.0)
+    b.inputs["Metallic"].default_value = metallic
+    b.inputs["Roughness"].default_value = rough
+    b.inputs["IOR"].default_value = ior
+    if transmission:
+        b.inputs["Transmission Weight"].default_value = transmission
+    if alpha < 1.0:
+        b.inputs["Alpha"].default_value = alpha
+    if emission:
+        b.inputs["Emission Color"].default_value = (*emission, 1.0)
+        b.inputs["Emission Strength"].default_value = strength
+    for attr, val in (("surface_render_method", "BLENDED"), ("use_screen_refraction", True)):
+        if alpha < 1.0 or transmission:
+            try:
+                setattr(m, attr, val)
+            except (AttributeError, TypeError):
+                pass
+    return m
+
+
+GREEN = (0.18, 1.0, 0.22)
+MAT = {
+    "body": principled("PETG-CF black", (0.018, 0.018, 0.02), rough=0.62),
+    "accent": principled("PETG neon green", GREEN, rough=0.4, emission=GREEN, strength=0.4),
+    "light": principled("Light strip", GREEN, rough=0.3, emission=GREEN, strength=6.0, alpha=0.9),
+    "acrylic": principled("Acrylic clear", (0.95, 0.97, 1.0), rough=0.02, transmission=1.0, alpha=0.12, ior=1.49),
+    "tpu": principled("TPU black", (0.03, 0.03, 0.03), rough=0.9),
+    "mesh": principled("Filter mesh", (0.06, 0.06, 0.07), rough=0.8),
+    "alu": principled("Aluminium 2020 black", (0.05, 0.05, 0.055), metallic=1.0, rough=0.35),
+    "steel": principled("Steel black", (0.03, 0.03, 0.035), metallic=0.8, rough=0.4),
+    "pcb": principled("PCB", (0.02, 0.025, 0.02), rough=0.5),
+    "gpu": principled("GPU shroud", (0.12, 0.12, 0.13), metallic=0.6, rough=0.35),
+    "rad": principled("Radiator", (0.04, 0.04, 0.045), metallic=0.7, rough=0.5),
+    "dark": principled("Hardware dark", (0.03, 0.03, 0.035), rough=0.5),
+    "rgb": principled("RGB fan", (0.05, 0.3, 0.06), rough=0.4, emission=GREEN, strength=3.0),
+    "zone": principled("Keep-out zone", (1.0, 0.55, 0.1), alpha=0.15),
+    "space": principled("GPU 360 space", (0.3, 0.6, 1.0), alpha=0.1),
+    "riser": principled("Riser cable", (0.25, 0.2, 0.05), rough=0.6),
+}
+
+ACCENT_NAMES = ("handle", "tray_strip", "filter_drawer", "gpu_support_pillar", "power_button")
+
+
+def classify(name):
+    n = name.lower()
+    if n.startswith(("post_", "rail_")):
+        return "Frame", "alu"
+    if n.startswith(("gpu_space",)):
+        return "Envelopes", "space"
+    if "cable_zone" in n:
+        return "Envelopes", "zone"
+    if n.startswith(("front_fan_", "floor_fan_", "top_fan_", "rad_fan_")) and "tile" not in n:
+        return "Hardware", "rgb"
+    if n.startswith("acrylic"):
+        return "Case", "acrylic"
+    if n.startswith("front_light_strip"):
+        return "Case", "light"
+    if n.startswith(ACCENT_NAMES):
+        return "Case", "accent"
+    if n.startswith(("foot_", "psu_pad")):
+        return "Case", "tpu"
+    if n.startswith("filter_mesh"):
+        return "Case", "mesh"
+    if n.startswith(("motherboard", "io_shield")):
+        return "Hardware", "pcb"
+    if n.startswith("gpu_now"):
+        return "Hardware", "gpu"
+    if n.startswith("radiator") and "frame" not in n:
+        return "Hardware", "rad"
+    if n.startswith(("pump", "psu")) and not n.startswith("psu_cradle"):
+        return "Hardware", "dark"
+    if n.endswith("_steel") or n.startswith("front_io_module"):
+        return "Hardware", "steel"
+    if n.startswith("pcie_riser"):
+        return "Hardware", "riser"
+    return "Case", "body"
+
+
+cols = {}
+for cname in ("Case", "Hardware", "Frame", "Envelopes"):
+    c = bpy.data.collections.new(cname)
+    scene.collection.children.link(c)
+    cols[cname] = c
+
+for o in list(scene.objects):
+    if o.type != "MESH":
+        continue
+    cname, mkey = classify(o.name)
+    o.data.materials.clear()
+    o.data.materials.append(MAT[mkey])
+    for c in list(o.users_collection):
+        c.objects.unlink(o)
+    cols[cname].objects.link(o)
+
+for cname in ("Frame", "Envelopes"):
+    lc = bpy.context.view_layer.layer_collection.children[cname]
+    lc.hide_viewport = True
+    cols[cname].hide_render = True
+
+# --- framing ---------------------------------------------------------------
+meshes = [o for o in cols["Case"].objects]
+pts = [o.matrix_world @ Vector(c) for o in meshes for c in o.bound_box]
+lo = Vector((min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts)))
+hi = Vector((max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts)))
+centre = (lo + hi) / 2
+size = (hi - lo).length
+
+floor = bpy.data.meshes.new("floor")
+floor.from_pydata([(-1, -1, 0), (1, -1, 0), (1, 1, 0), (-1, 1, 0)], [], [(0, 1, 2, 3)])
+fo = bpy.data.objects.new("Floor", floor)
+fo.scale = (size * 4, size * 4, 1)
+fo.location = (centre.x, centre.y, lo.z)
+fo.data.materials.append(principled("Floor", (0.08, 0.08, 0.09), rough=0.7))
+scene.collection.objects.link(fo)
+
+
+def camera(name, direction, lens=50):
+    cd = bpy.data.cameras.new(name)
+    cd.lens = lens
+    cam = bpy.data.objects.new(name, cd)
+    d = Vector(direction).normalized()
+    cam.location = centre + d * size * 2.1
+    cam.rotation_euler = (centre - cam.location).to_track_quat("-Z", "Y").to_euler()
+    scene.collection.objects.link(cam)
+    return cam
+
+
+# frame coordinates: +x rear, +y window side, +z up. You stand at the window
+# side with the front on your right.
+cam_main = camera("Cam window 3/4", (-0.75, 1.0, 0.55))
+camera("Cam front", (-1.0, 0.15, 0.25))
+camera("Cam rear", (1.0, -0.4, 0.35))
+camera("Cam top (desk)", (-0.3, 0.6, 1.4))
+scene.camera = cam_main
+
+
+def area_light(name, direction, energy, sz):
+    ld = bpy.data.lights.new(name, "AREA")
+    ld.energy = energy
+    ld.size = sz
+    lo_ = bpy.data.objects.new(name, ld)
+    d = Vector(direction).normalized()
+    lo_.location = centre + d * size * 1.8
+    lo_.rotation_euler = (centre - lo_.location).to_track_quat("-Z", "Y").to_euler()
+    scene.collection.objects.link(lo_)
+
+
+k = (size / 0.8) ** 2            # scene is in metres; tuned for a ~0.8 m diagonal
+area_light("Key", (-0.6, 1.0, 1.0), 45 * k, size)
+area_light("Fill", (-1.0, -0.6, 0.4), 12 * k, size)
+area_light("Rim", (1.0, 0.3, 0.9), 30 * k, size * 0.6)
+
+world = bpy.data.worlds.new("World")
+world.use_nodes = True
+world.node_tree.nodes["Background"].inputs["Color"].default_value = (0.02, 0.02, 0.025, 1)
+scene.world = world
+
+for eng in ("BLENDER_EEVEE_NEXT", "BLENDER_EEVEE"):
+    try:
+        scene.render.engine = eng
+        break
+    except TypeError:
+        continue
+scene.render.resolution_x = 1600
+scene.render.resolution_y = 1200
+try:
+    scene.eevee.use_raytracing = True
+except AttributeError:
+    pass
+scene.view_settings.view_transform = "AgX"
+
+bpy.ops.wm.save_as_mainfile(filepath=str(BLEND))
+print(f"Saved {BLEND}")
+
+if "--render" in __import__("sys").argv:
+    scene.render.filepath = str(ROOT / "build" / "render_window.png")
+    bpy.ops.render.render(write_still=True)

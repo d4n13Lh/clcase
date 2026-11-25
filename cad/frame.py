@@ -38,13 +38,20 @@ def build_frame():
     # tray supports: two vertical members behind the tray (D-open: tray only behind the board)
     parts.append(profile_2020("post_tray_front", H - 2 * S, "z",
                               (P.TRAY_POST_FRONT_X, P.TRAY_Y - S, S)))
-    parts.append(profile_2020("post_tray_rear", H - 2 * S, "z",
-                              (P.TRAY_POST_REAR_X, P.TRAY_Y - S, S)))
+    # rear tray post stands on a short member above the PSU, so the PSU can sit flush at the rear
+    parts.append(profile_2020("rail_psu_top", P.TRAY_Y - S, "y",
+                              (P.TRAY_POST_REAR_X, S, P.PSU_RAIL_Z)))
+    parts.append(profile_2020("post_tray_rear", H - S - (P.PSU_RAIL_Z + S), "z",
+                              (P.TRAY_POST_REAR_X, P.TRAY_Y - S, P.PSU_RAIL_Z + S)))
+
+    # front fan post: carries the three front fan tiles on the left (tray) side
+    parts.append(profile_2020("post_front_fan", H - 2 * S, "z",
+                              (P.FRONT_FAN_POST_X, P.FAN_Y0 - S, S)))
 
     # GPU mount: vertical member at the rear, beside the GPU on the window side,
     # for a metal vertical-GPU bracket
     gpu_y1 = P.TRAY_Y + P.TRAY_T + P.STANDOFF + P.BOARD_T + P.GPU_GAP_TO_BOARD + P.GPU_MAX_T
-    parts.append(profile_2020("post_gpu_mount", H - 2 * S, "z", (D - S, gpu_y1 + 2, S)))
+    parts.append(profile_2020("post_gpu_mount", H - 2 * S, "z", (D - S, gpu_y1 + 4, S)))
 
     cut = {}
     for p in parts:
