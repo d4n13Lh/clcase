@@ -222,7 +222,7 @@ COVER_BACK = X_F + FIN_DEPTH  # cover / fixed frame interface on the flat front
 MAG_POS = [(y, z) for y in (106.0, 266.0) for z in (45.0, 235.0, 425.0)]
 BLIND_SKIN = 5.0              # back skin where the fins are blind
 COVER_FRAME = 4.0             # frame width at the front face
-COVER_FRAME_BACK = 10.0       # frame width at the back (tapered inside edge)
+COVER_FRAME_BACK = 6.0        # frame width at the back (subtle taper)
 FIN_T, FIN_SLOT = 5.0, 12.0   # 16 fins across the front
 FIN_INSET = 8.0               # fin fronts sit this far behind the frame face (deep lip)
 
