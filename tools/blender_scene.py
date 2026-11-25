@@ -133,6 +133,55 @@ for cname in ("Frame", "Envelopes"):
     lc.hide_viewport = True
     cols[cname].hide_render = True
 
+
+# --- hardware dressing (render only, not part of the CAD) ---------------------
+# The CAD hardware are plain envelopes; add the visible details of the real
+# parts so the render reads like the finished build.
+def world_bbox(o):
+    pts = [o.matrix_world @ Vector(c) for c in o.bound_box]
+    return (Vector((min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts))),
+            Vector((max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts))))
+
+
+def add(obj_fn, mat, col="Hardware", **kw):
+    obj_fn(**kw)
+    o = bpy.context.active_object
+    o.data.materials.append(mat)
+    for c in list(o.users_collection):
+        c.objects.unlink(o)
+    cols[col].objects.link(o)
+    return o
+
+
+MAT["gpu_fan"] = principled("GPU fan", (0.01, 0.01, 0.012), rough=0.45)
+MAT["hub"] = principled("GPU fan hub", (0.35, 0.36, 0.38), metallic=1.0, rough=0.3)
+gpu = bpy.data.objects.get("gpu_now")
+if gpu:
+    lo_, hi_ = world_bbox(gpu)
+    fy, zc, L = hi_.y, (lo_.z + hi_.z) / 2, hi_.x - lo_.x
+    r = min(0.047, (hi_.z - lo_.z) / 2 - 0.01)
+    for i in range(3):
+        xc = lo_.x + L * (i + 0.5) / 3
+        add(bpy.ops.mesh.primitive_cylinder_add, MAT["gpu_fan"], radius=r, depth=0.003,
+            location=(xc, fy + 0.0015, zc), rotation=(math.radians(90), 0, 0), vertices=48)
+        add(bpy.ops.mesh.primitive_cylinder_add, MAT["hub"], radius=r * 0.3, depth=0.002,
+            location=(xc, fy + 0.0035, zc), rotation=(math.radians(90), 0, 0), vertices=32)
+        add(bpy.ops.mesh.primitive_torus_add, MAT["hub"], major_radius=r, minor_radius=0.002,
+            location=(xc, fy + 0.002, zc), rotation=(math.radians(90), 0, 0))
+    # RGB light bar along the top edge of the shroud (like the TUF card)
+    add(bpy.ops.mesh.primitive_cube_add, MAT["light"], size=1, location=((lo_.x + hi_.x) / 2, fy + 0.0005, hi_.z - 0.006),
+        scale=(L - 0.04, 0.002, 0.004))
+
+pump = bpy.data.objects.get("pump")
+if pump:
+    lo_, hi_ = world_bbox(pump)
+    c_ = (lo_ + hi_) / 2
+    rr = (hi_.x - lo_.x) * 0.38
+    add(bpy.ops.mesh.primitive_torus_add, MAT["rgb"], major_radius=rr, minor_radius=0.0025,
+        location=(c_.x, hi_.y + 0.002, c_.z), rotation=(math.radians(90), 0, 0))
+    add(bpy.ops.mesh.primitive_cylinder_add, MAT["hub"], radius=rr * 0.75, depth=0.002,
+        location=(c_.x, hi_.y + 0.001, c_.z), rotation=(math.radians(90), 0, 0), vertices=48)
+
 # --- framing ---------------------------------------------------------------
 meshes = [o for o in cols["Case"].objects]
 pts = [o.matrix_world @ Vector(c) for o in meshes for c in o.bound_box]
@@ -204,11 +253,27 @@ try:
     scene.eevee.use_raytracing = True
 except AttributeError:
     pass
-scene.view_settings.view_transform = "AgX"
+# Standard keeps the neon green saturated (AgX bleaches bright emission to mint)
+scene.view_settings.view_transform = "Standard"
+scene.view_settings.look = "None"
+scene.view_settings.exposure = -1.3
+
+# bloom so light lines and fan rings glow like real LEDs
 try:
-    scene.view_settings.look = "AgX - Punchy"
-except TypeError:
-    pass
+    tree = bpy.data.node_groups.new("Compositor", "CompositorNodeTree")
+    rl = tree.nodes.new("CompositorNodeRLayers")
+    gl = tree.nodes.new("CompositorNodeGlare")
+    gl.inputs["Type"].default_value = "Bloom"
+    gl.inputs["Threshold"].default_value = 0.9
+    gl.inputs["Strength"].default_value = 0.4
+    gl.inputs["Size"].default_value = 0.6
+    out = tree.nodes.new("NodeGroupOutput")
+    tree.interface.new_socket("Image", in_out="OUTPUT", socket_type="NodeSocketColor")
+    tree.links.new(rl.outputs["Image"], gl.inputs["Image"])
+    tree.links.new(gl.outputs["Image"], out.inputs[0])
+    scene.compositing_node_group = tree
+except Exception as e:  # older Blender: skip bloom
+    print("bloom skipped:", e)
 
 # open the file looking through the camera in rendered shading
 for scr in bpy.data.screens:
