@@ -221,6 +221,8 @@ MAGNET = (10.2, 3.2)          # pocket for 10 × 3 mm N52 disc magnets (Ø, dept
 COVER_BACK = X_F + FIN_DEPTH  # cover / fixed frame interface on the flat front
 MAG_POS = [(y, z) for y in (106.0, 266.0) for z in (45.0, 235.0, 425.0)]
 BLIND_SKIN = 5.0              # back skin where the fins are blind
+COVER_FRAME = 15.0            # solid frame around the fin field
+FIN_INSET = 3.0               # fin fronts sit this far behind the frame face
 
 
 def front_panel():
@@ -245,16 +247,20 @@ def front_panel():
     out.update(split("front_frame", frame, ys=[140], zs=[235]))
     out.update(one("front_filter_mesh", box(COVER_BACK + 1, fan_y[0] - 4, fan_z[0] - 4, COVER_BACK + 1.6, fan_y[1] + 4, fan_z[1] + 4), MESH))
 
-    # exchangeable fin cover
+    # exchangeable fin cover: solid frame around the edge, fins inset inside it
     cover = cover_zone()
+    inner_face = offset(make_face(Polyline(*_chamfered(Y_L, Z_BOT, Y_R, Z_TOP, CH_BL, CH_BR, CH_TR, CH_TL), close=True)),
+                        amount=-COVER_FRAME)
+    inner = Pos(X_F - 10, 0, 0) * (Rot(Z=90) * Rot(X=90) * extrude(inner_face, amount=FIN_DEPTH + 20))
     field = fins("x", Y_L - 20, Y_R + 20, Z_BOT - 10, Z_TOP + 10, X_F - 5, X_F + FIN_DEPTH + FACET + 5,
                  slot=6.0, pitch=9.0, along="v")
     through = field & box(X_F - 6, fan_y[0], fan_z[0], COVER_BACK + 2, fan_y[1], fan_z[1])
     for zr in (165.0, 235.0, 305.0):                          # hidden ribs behind the fins
         through -= box(COVER_BACK - 4, Y_L - 30, zr - 3, COVER_BACK + 3, Y_R + 30, zr + 3)
     blind = field & (hull() - Pos(FIN_DEPTH - BLIND_SKIN, 0, 0) * hull())
-    cover -= through
-    cover -= blind
+    cover -= through & inner
+    cover -= blind & inner
+    cover -= inner & box(X_F - 1, Y_L - 1, Z_BOT - 1, X_F + FIN_INSET, Y_R + 1, Z_TOP + 1)   # fins sit behind the frame face
     for y, z in MAG_POS:
         cover -= cyl("x", (COVER_BACK - MAGNET[1] / 2 + 0.01, y, z), MAGNET[0] / 2, MAGNET[1])
     out.update(split("front_cover", cover, ys=[140], zs=[160, 330]))
