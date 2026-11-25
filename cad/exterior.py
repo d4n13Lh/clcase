@@ -172,8 +172,9 @@ def floor_plate():
 
 
 def base_skirt():
-    """Thin wall following the hull's bottom facets, open underneath: the
-    floor fans breathe through the 15 mm gap between the feet."""
+    """Thin wall following the hull's bottom facets, closed underneath by a
+    slotted bottom plate; the floor fans breathe through its slots and the
+    15 mm gap between the feet."""
     z1, t = -P.FLOOR_PLATE_T, 3.0
     slab = clip(box(X_F - 1, Y_L - 1, Z_BOT, X_R + 1, Y_R + 1, z1))
     faces = slab.faces()
@@ -183,7 +184,25 @@ def base_skirt():
     for a, b in ((60, 190), (260, 400)):                                # side inlets
         ring = slots(ring, "y", a, b, Z_BOT + 4, z1 - 3, Y_L - 5, Y_R + 5, 6, 10, along="v")
     parts = split("base_skirt", ring, xs=[210], ys=[140])
-    for i, (x, y) in enumerate(((X_F + 30, Y_L + 22), (X_F + 30, Y_R - 62), (X_R - 80, Y_L + 22), (X_R - 80, Y_R - 62))):
+
+    # bottom plate across the whole underside, same slanted slots as the top;
+    # solid pads under the feet
+    feet = [(X_F + 30, Y_L + 22), (X_F + 30, Y_R - 62), (X_R - 80, Y_L + 22), (X_R - 80, Y_R - 62)]
+    bt = 3.0
+    plate = clip(box(X_F - 1, Y_L - 1, Z_BOT, X_R + 1, Y_R + 1, Z_BOT + bt)) - ring
+    fx0, fx1 = X_F + 30, X_R - 30                    # feet span in x
+    fy0, fy1 = Y_L + 22, Y_R - 22                    # feet span in y
+    xa, xb = fx0 + 50 + 6, X_R - 80 - 6              # between the front and rear feet
+    ya, yb = fy0 + 40 + 6, fy1 - 40 - 6              # between the left and right feet
+    edge = 6.0
+    yl, yr = Y_L + CH_BL + edge, Y_R - CH_BR - edge   # flat bottom face between the bottom chamfers
+    free = [(xa, yl, xb, yr),                                    # middle, full width
+            (COVER_BACK + edge, ya, xa - 4, yb),                 # front, between the feet
+            (xb + 4, ya, X_R - edge, yb)]                        # rear, between the feet
+    plate -= slant_vents(free, Z_BOT - 1, Z_BOT + bt + 1, axis="z", h=36.0, pitch_v=43.0)
+    parts.update(split("bottom_plate", plate, xs=[210]))
+
+    for i, (x, y) in enumerate(feet):
         foot = box(x, y, -P.FEET_H, x + 50, y + 40, Z_BOT)
         foot = chamfer([e for e in foot.edges() if abs(e.center().Z + P.FEET_H) < 0.01], length=5)
         parts.update(one(f"foot_{i+1}", foot, TPU))
