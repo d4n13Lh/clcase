@@ -37,12 +37,12 @@ FRONT_IN = P.FRONT_FAN_X0                   # inner face of the front panel
 
 # front I/O on the top, just behind the facet (clear of the front fans and the
 # top fans; the module drops into the hollow top cover)
-IO_X = (-3.0, 19.0)                         # slim port module above the front-top rail
-IO_Y = (95.0, 235.0)
-IO_XC = 8.0                                 # ports and power button in one row right behind the front cover
-POWER_X = IO_XC                             # parts here sit above the front-top rail: ≤ 16 mm deep (short Ø16 switch,
-                                            # low-profile right-angle USB/audio panel connectors, cables run back in the top)
-PORTS_Y = {"power": 215.0, "usb_c": 180.0, "usb_a1": 156.0, "usb_a2": 134.0, "audio": 112.0}
+# power button in the front: switch on the fixed front frame, its button
+# reaches through a solid round island in the fin cover (top left, nothing
+# behind it there). No front ports for now.
+BUTTON_YZ = (60.0, 440.0)
+BUTTON_R = 8.1                              # Ø16 momentary switch, mounting hole
+ISLAND_R = 16.0
 
 # handle pocket: above the rear chamber, centred front-to-back
 POCKET = (175.0, 24.0, 305.0, 86.0)         # x0, y0, x1, y1 (tub stays clear of the tray post at y 90)
@@ -258,7 +258,6 @@ def top_fan_plate():
     for xc in FLOOR_TOP_FAN_XC:
         p -= cyl("z", (xc, FAN_YC, H + t / 2), 66, t + 2)
     p -= box(POCKET[0] - 3, 0, H - 1, POCKET[2] + 3, POCKET[3] + 3, H + t + 1)   # pocket tub + flange
-    p -= box(IO_X[0] - 2, IO_Y[0] - 2, H - 1, IO_X[1] + 2, IO_Y[1] + 2, H + t + 1)  # front I/O module
     return split("top_fan_plate", clip(p), xs=[D / 2], ys=[110])
 
 
@@ -267,25 +266,16 @@ def top_cover():
     skin = 4.0
     p = clip(box(X_F - 1, Y_L - 1, Z_PLATE, X_R + 1, Y_R + 1, Z_TOP + 1))
     p -= box(X_F + 40, Y_L + 30, Z_PLATE - 1, X_R - 35, Y_R - 28, Z_TOP - skin)
-    p -= box(IO_X[0] - 1, IO_Y[0] - 2, Z_PLATE - 1, IO_X[1] + 1, IO_Y[1] + 2, Z_TOP - skin)   # pocket for the port row
     # fins over the top fans, running front to back
     p -= slant_vents([(xc - 64, FAN_YC - 64, xc + 64, FAN_YC + 64) for xc in FLOOR_TOP_FAN_XC],
                      Z_PLATE - 1, Z_TOP + 1, axis="z", h=36.0, pitch_v=43.0, seams_u=[TOP_SEAM[0]], seams_v=[TOP_SEAM[1]])
     p -= _pocket_cut(Z_PLATE - 1, Z_TOP + 1)
-    # front I/O, facing up: power, USB-C, 2 × USB-A, audio
-    p -= cyl("z", (POWER_X, PORTS_Y["power"], Z_TOP), 8.5, 20)
-    p -= box(IO_XC - 4.5, PORTS_Y["usb_c"] - 5.5, Z_TOP - 10, IO_XC + 4.5, PORTS_Y["usb_c"] + 5.5, Z_TOP + 1)
-    for k in ("usb_a1", "usb_a2"):
-        p -= box(IO_XC - 3.5, PORTS_Y[k] - 7.5, Z_TOP - 10, IO_XC + 3.5, PORTS_Y[k] + 7.5, Z_TOP + 1)
-    p -= cyl("z", (IO_XC, PORTS_Y["audio"], Z_TOP), 3.3, 20)
-    # light lines: window-side top edge, and one beside the I/O row
-    lines = [box(40, W - 14, Z_TOP - 3, 400, W - 10, Z_TOP + 1), box(IO_XC + 14, IO_Y[0], Z_TOP - 3, IO_XC + 18, IO_Y[1], Z_TOP + 1)]
+    # light line along the window-side top edge
+    lines = [box(40, W - 14, Z_TOP - 3, 400, W - 10, Z_TOP + 1)]
     for ln in lines:
         p -= ln
     out = split("top_cover", p, xs=[TOP_SEAM[0]], ys=[TOP_SEAM[1]])
     out.update(split("light_top", clip(lines[0]), xs=[215], color=ACCENT_TRANS))
-    out.update(light("light_io", clip(lines[1])))
-    out.update(one("power_button", cyl("z", (POWER_X, PORTS_Y["power"], Z_TOP - 3), 8.0, 5.5), ACCENT))
     return out
 
 
@@ -337,6 +327,7 @@ def front_panel():
     frame -= box(COVER_BACK + 1, fan_y[0] - 4, fan_z[0] - 4, COVER_BACK + 2, fan_y[1] + 4, fan_z[1] + 4)  # mesh rebate
     for y, z in MAG_POS:
         frame -= cyl("x", (COVER_BACK + MAGNET[1] / 2 - 0.01, y, z), MAGNET[0] / 2, MAGNET[1])
+    frame -= cyl("x", (COVER_BACK + 2, *BUTTON_YZ), BUTTON_R, 10)            # power switch
     out.update(split("front_frame", frame, ys=[140], zs=[235]))
     out.update(one("front_filter_mesh", box(COVER_BACK + 1, fan_y[0] - 4, fan_z[0] - 4, COVER_BACK + 1.6, fan_y[1] + 4, fan_z[1] + 4), MESH))
 
@@ -365,7 +356,17 @@ def front_panel():
     cover -= inner & box(X_F - 1, Y_L - 1, Z_BOT - 1, X_F + FIN_INSET, Y_R + 1, Z_TOP + 1)   # blades behind the frame face
     for y, z in MAG_POS:
         cover -= cyl("x", (COVER_BACK - MAGNET[1] / 2 + 0.01, y, z), MAGNET[0] / 2, MAGNET[1])
+    yb, zb = BUTTON_YZ
+    xm = (X_F + COVER_BACK) / 2
+    cover += cyl("x", (xm, yb, zb), ISLAND_R, FIN_DEPTH) & hull()             # solid island in the fins
+    cover -= cyl("x", (xm, yb, zb), BUTTON_R + 1.5, FIN_DEPTH + 2)            # button passes through
+    ring = cyl("x", (X_F + 1.7, yb, zb), ISLAND_R - 2.5, 3.2) - cyl("x", (X_F + 1.7, yb, zb), ISLAND_R - 5, 4)
+    cover -= ring                                                             # light ring channel
     out.update(split("front_cover", cover, ys=[140], zs=[160, 330]))
+    out.update(light("light_power", ring))
+    # printed plunger (green) glued on the switch actuator: runs through the island to the front face;
+    # the cover lifts off over it
+    out.update(one("power_button", cyl("x", (xm, yb, zb), BUTTON_R - 0.6, FIN_DEPTH - 0.4), ACCENT))
     return out
 
 

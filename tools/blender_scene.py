@@ -110,7 +110,7 @@ def classify(name):
         return "Hardware", "rad"
     if n.startswith(("pump", "psu")) and not n.startswith("psu_cradle"):
         return "Hardware", "dark"
-    if n.endswith("_steel") or n.startswith("front_io_module"):
+    if n.endswith("_steel") or n.startswith(("front_io_module", "power_switch")):
         return "Hardware", "steel"
     if n.startswith("pcie_riser"):
         return "Hardware", "riser"
