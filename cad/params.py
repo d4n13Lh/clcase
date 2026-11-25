@@ -17,7 +17,7 @@ PANEL_SIDE = 10.0       # left panel outside the frame (room for 25 mm corner ch
 PANEL_WINDOW = 8.0      # window side: printed bezel with a rebate for 4 mm acrylic
 ACRYLIC_T = 4.0
 PANEL_FRONT = 34.0      # 25 mm deep fin cover + 4 mm mesh frame + 5 mm to the fans
-PANEL_REAR = 15.0       # rear panel behind the frame (hollow; room for 30 mm chamfers)
+PANEL_REAR = 5.0        # flat rear panel behind the frame
 TOP_PLATE_T = 3.0       # top fan plate, sits on the top rails
 TOP_COVER_T = 18.0      # magnetic top cover (hollow) with fins, handle pocket and front I/O
 PANEL_TOP = TOP_PLATE_T + TOP_COVER_T
@@ -30,7 +30,7 @@ FRAME_D = 430.0         # X
 FRAME_W = 280.0         # Y (+5 so the fan rows clear the post covers)
 FRAME_H = 470.0         # Z
 
-CASE_D = PANEL_FRONT + FRAME_D + PANEL_REAR      # 479
+CASE_D = PANEL_FRONT + FRAME_D + PANEL_REAR      # 469
 CASE_W = PANEL_SIDE + FRAME_W + PANEL_WINDOW     # 298
 CASE_H = FEET_H + FRAME_H + PANEL_TOP            # 526
 

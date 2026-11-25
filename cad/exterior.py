@@ -27,12 +27,12 @@ Z_TOP = Z_PLATE + P.TOP_COVER_T             # top of the case
 # front/bottom get big facets and the tight top/rear get smaller ones.
 FACET = 0.0           # front-top edge: square (the front is fully flat)
 CH_FB = 0.0           # front-bottom: square
-CH_RB = 30.0          # rear-bottom            (15 + 20)
-CH_RT = 30.0          # rear-top               (15 + 21)
+CH_RB = 0.0           # rear-bottom: square (the rear is flat)
+CH_RT = 0.0           # rear-top: square
 CH_TL, CH_TR = 26.0, 24.0     # top edges, left / window side   (10|8 + 21)
 CH_BL, CH_BR = 25.0, 23.0     # bottom edges                     (10|8 + 20)
 CH_FL, CH_FR = 0.0, 0.0       # front vertical edges: square
-CH_KL, CH_KR = 20.0, 18.0     # rear vertical edges              (10|8 + 15)
+CH_KL, CH_KR = 0.0, 0.0       # rear vertical edges: square
 FRONT_IN = P.FRONT_FAN_X0                   # inner face of the front panel
 
 # front I/O on the top, just behind the facet (clear of the front fans and the
@@ -353,7 +353,6 @@ def window():
 
 def rear_panel():
     p = clip(box(D, Y_L - 1, -P.FLOOR_PLATE_T, X_R + 1, Y_R + 1, Z_PLATE))
-    p -= box(D - 1, Y_L + 30, 30, X_R - 3, Y_R - 25, H - 30)                # hollow: 3 mm skin, rims carry the chamfers
     board_y = P.TRAY_Y + P.TRAY_T + P.STANDOFF + P.BOARD_T
     p -= box(D - 1, board_y - 1, P.BOARD_Z0 - 1, X_R + 1, board_y + P.IO_H + 1, P.BOARD_Z0 + P.IO_L + 1)
     gpu_y0 = board_y + P.GPU_GAP_TO_BOARD
