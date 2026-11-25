@@ -18,8 +18,9 @@ PANEL_TOP = 5.0         # top panel above the frame
 
 # --- Aluminium frame (2020, slot 6 B-type) ---------------------------------
 PROFILE = 20.0
+COVER_T = 2.0           # printed sleeve / cover over any profile visible from inside
 FRAME_D = 430.0         # X
-FRAME_W = 275.0         # Y
+FRAME_W = 280.0         # Y (+5 so the fan rows clear the post covers)
 FRAME_H = 470.0         # Z
 
 CASE_D = PANEL_FRONT + FRAME_D + PANEL_REAR      # 455

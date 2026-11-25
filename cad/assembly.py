@@ -114,7 +114,7 @@ def main():
               + ("" if window_gap >= P.WINDOW_GAP_MIN else "  **TOO SMALL**"),
               f"- GPU cable zone top to top fans: {top_fan_z - cable_top:.1f} mm",
               f"- Radiator top to top rail: {P.FRAME_H - P.PROFILE - (P.RAD_Z0 + P.RAD_L):.1f} mm",
-              f"- Main-chamber fan rows: {P.FRAME_W - P.PROFILE - (P.TRAY_Y + P.TRAY_T):.1f} mm wide for 140 mm fans", ""]
+              f"- Main-chamber fan rows: {P.FRAME_W - P.PROFILE - P.COVER_T - (P.TRAY_Y + P.TRAY_T):.1f} mm wide for 140 mm fans (after post covers)", ""]
 
     # collisions
     lines += ["## Collisions", ""]

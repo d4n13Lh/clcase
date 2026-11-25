@@ -102,6 +102,12 @@ Upgrade headroom (decided):
 - Style: **leaning cyber / cyberpunk** (not final): angular faceted surfaces, hex/grid or circuit patterns, neon accents
 - Window / visible internals: **acrylic window** (see D10)
 - Colours: **black base + one super bright accent colour** (**neon green**). Black ASA/ASA-CF or PETG-CF for the body, accent via AMS (inlays, edges, grilles, logos) or as separate accent parts. Fluorescent/neon filaments are an option (very bright, glow under UV). Check heat resistance of the accent filament if used on hot parts
+- **No aluminium visible** (requirement): the 2020 skeleton must be fully hidden, from outside and through the window.
+  - Outer skins cover all 12 frame edges. Printed corner caps cover the corner connectors.
+  - Window bezel: the acrylic opening is inset so posts and rails stay behind the printed bezel.
+  - Profiles visible through the window (tray post, GPU-mount post, left rails across the open front-left zone): printed clip-on sleeves/covers (COVER_T = 2 mm) in body colour.
+  - Handle: metal core bolted to the top rails, wrapped in a printed grip shell.
+  - Frame width +5 mm (FRAME_W 280, case ≈ 455 × 290 × 500 mm, ≈ 66 L) so the fan rows clear the post covers. The model supersedes the concept page's numbers.
 - **RGB case fans should be visible** (requirement): fan faces visible through a window, open mesh, or cut-outs. Possibly translucent filament / diffusers. Plan ARGB cabling: headers or controller
 
 ---
@@ -118,12 +124,12 @@ Upgrade headroom (decided):
 | D6 | Fan configuration | Placement and direction of 6× 140 mm + AIO 3× 120 mm. Intake / exhaust balance | **In:** 3× 140 front (decided) + 2× 140 floor. **Out:** radiator 3× 120 (left) + 2× 140 top. ~balanced | GPU-heat baffle at GPU front end to keep flow-through air away from the radiator. Tune curves to favour front intake. Silent Wings 3 become spares | Previous case used 3 front in, 2 bottom, 1 rear out (reference only) |
 | D7 | Dust filtration | None / slide-out / magnetic | | |
 | D8 | Front I/O | Ports, power button, LED. Off-the-shelf module? | Location: **left control column** (105 mm strip in front of the rear chamber), top: power button, USB-C, USB-A, audio. Ports/module TBD | Asymmetric front: column with vertical neon green light strip; grille over the 3× 120 RGB radiator fans on the right |
-| D9 | Panel attachment | Screws / magnets / snap-fit / tool-less | | |
+| D9 | Panel attachment | Screws / magnets / snap-fit / tool-less | Proposed: window + left panel = bottom hooks + 2 top thumbscrews (printed bezel, TPU seal); front grille + top cover = N52 magnets + locating pins; floor filter = slide-out drawer | Must stay secure when carried by the handle. All panels also hide the aluminium |
 | D10 | Window | None / acrylic / tempered glass | **Acrylic** | Light, cuttable to any shape (laser-cut service or DIY), not limited by bed size. 3–4 mm thick. **Clear.** Mount with standoffs / thumbscrews / magnets in printed frame. Option: edge-lit in accent colour. Scratches easily, so keep the protective film on until final assembly |
 | D11 | Cable management | PSU shroud, tie points, grommets | | |
 | D12 | Materials per part | Frame / tray / panels / accents | **PETG** for printed parts (best colour range). Black PETG or PETG-CF body, neon green (fluorescent) PETG accents, TPU for gaskets/feet | PETG is fine because the aluminium carries the loads. Rules: no PETG part carries the GPU weight (metal vertical GPU bracket bolted to the extrusion), PSU held by metal brackets, keep ≥ 10 mm gap from GPU backplate/heatsink, radiator exhaust air (~40–45 °C) through the left panel is OK for PETG |
-| D13 | Fastening standard | M3 inserts everywhere? Insert size? Screw lengths | | |
-| D14 | Part joining | Dovetail / dowel / butterfly / screws | | |
+| D13 | Fastening standard | M3 inserts everywhere? Insert size? Screw lengths | Proposed: M5 + slot-6 T-nuts for anything on the frame; M3 brass heat-set inserts for print-to-print; M3 standoffs in inserts in a printed tray (aluminium tray plate as upgrade) | PSU on metal brackets → frame earthed |
+| D14 | Part joining | Dovetail / dowel / butterfly / screws | Proposed: tiles ≤ 250 mm each screwed to the frame; seams on frame members or under neon green trim strips; tongue-and-groove + M3 insert where unsupported | |
 | D15 | CAD toolchain | Fusion / Onshape / FreeCAD / CadQuery / build123d | **build123d (Python), written by Claude** in `cad/`. Exports STEP (inspect/tweak in Fusion), GLB (view/render in Blender, Blender MCP) | All dimensions in `cad/params.py`. `uv run python -m cad.assembly` builds, checks collisions/clearances, writes `build/`. `blender -b --python tools/render_preview.py` renders previews |
 | D16 | Feet / handle / extras | | | |
 
