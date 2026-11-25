@@ -13,7 +13,7 @@ from pathlib import Path
 from build123d import Compound, Rot, export_gltf, export_step, export_stl
 
 from . import params as P
-from . import shell
+from . import exterior, shell
 from .frame import build_frame
 from .parts import block, fan, place_min
 from .printed import coupon_inserts, coupon_sleeves, motherboard_tray
@@ -75,9 +75,9 @@ def components():
 def printed_parts(frame):
     parts = {}
     parts.update(motherboard_tray())
-    for builder in (shell.floor_plate, shell.floor_covers, shell.base_skirt, shell.filter_drawer,
-                    shell.top_fan_plate, shell.top_cover, shell.handle, shell.front_fan_tiles,
-                    shell.front_panel, shell.left_panel, shell.window, shell.rear_panel,
+    for builder in (exterior.floor_plate, shell.floor_covers, exterior.base_skirt, shell.filter_drawer,
+                    exterior.top_fan_plate, exterior.top_cover, exterior.handle_pocket, shell.front_fan_tiles,
+                    exterior.front_panel, exterior.left_panel, exterior.window, exterior.rear_panel,
                     shell.radiator_frame, shell.psu_supports, shell.gpu_support):
         parts.update(builder())
     parts.update(shell.sleeves(frame))
@@ -108,6 +108,7 @@ EXPECTED = {
 }
 
 NOT_PRINTED = ("acrylic_window", "filter_mesh")
+# light-line inserts are printed in translucent PETG; standoff caps in neon green
 
 
 def print_orientation(part):
@@ -130,8 +131,8 @@ def main():
     hw = shell.hardware()
 
     lines = ["# Assembly report (concept D-open)", "",
-             f"Case outer: {P.CASE_D:.0f} × {P.CASE_W:.0f} × {P.CASE_H:.0f} mm (D × W × H, "
-             f"+{P.HANDLE_H:.0f} handle), ≈ {P.CASE_D * P.CASE_W * P.CASE_H / 1e6:.1f} L", "",
+             f"Case outer: {P.CASE_D:.0f} × {P.CASE_W:.0f} × {P.CASE_H:.0f} mm (D × W × H, recessed handle), "
+             f"≈ {P.CASE_D * P.CASE_W * P.CASE_H / 1e6:.1f} L", "",
              "## 2020 cut list", "", "| Length (mm) | Qty |", "|---|---|"]
     total = 0.0
     for length, qty in sorted(cut.items(), reverse=True):

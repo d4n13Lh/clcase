@@ -1,6 +1,6 @@
 # Custom 3D-Printed Gaming PC Case — Plan
 
-Status: **Phase 6 – full design v1 modelled, awaiting review in Blender** (functional geometry, no styling pass yet)
+Status: **Phase 6 – styled design v2 (faceted cyber) modelled; fixings pass next**
 Last updated: 2026-11-25
 
 ---
@@ -99,7 +99,7 @@ Upgrade headroom (decided):
 
 ### 3.4 Aesthetic goals
 - Size target: **mid-tower is acceptable** (~40–50 L), smaller if temps allow
-- Style: **leaning cyber / cyberpunk** (not final): angular faceted surfaces, hex/grid or circuit patterns, neon accents
+- Style: **faceted cyber (decided)** after reviewing three mockups (`styles.html`): chamfered edges with a large front-top facet, hex mesh front angled toward the window, thin neon green light lines along facets, near-frameless window, recessed handle slot, angled feet. More features may be added later
 - Window / visible internals: **acrylic window** (see D10)
 - Colours: **black base + one super bright accent colour** (**neon green**). Black ASA/ASA-CF or PETG-CF for the body, accent via AMS (inlays, edges, grilles, logos) or as separate accent parts. Fluorescent/neon filaments are an option (very bright, glow under UV). Check heat resistance of the accent filament if used on hot parts
 - **No aluminium visible** (requirement): the 2020 skeleton must be fully hidden, from outside and through the window.
@@ -124,7 +124,7 @@ Upgrade headroom (decided):
 | D6 | Fan configuration | Placement and direction of 6× 140 mm + AIO 3× 120 mm. Intake / exhaust balance | **In:** 3× 140 front (decided) + 2× 140 floor. **Out:** radiator 3× 120 (left) + 2× 140 top. ~balanced | GPU-heat baffle at GPU front end to keep flow-through air away from the radiator. Tune curves to favour front intake. Silent Wings 3 become spares | Previous case used 3 front in, 2 bottom, 1 rear out (reference only) |
 | D7 | Dust filtration | None / slide-out / magnetic | | |
 | D8 | Front I/O | Ports, power button, LED. Off-the-shelf module? | Location: **left control column** (105 mm strip in front of the rear chamber), top: power button, USB-C, USB-A, audio. Ports/module TBD | Asymmetric front: column with vertical neon green light strip; grille over the 3× 120 RGB radiator fans on the right |
-| D9 | Panel attachment | Screws / magnets / snap-fit / tool-less | **Decided:** window + left panel = bottom hooks + 2 top thumbscrews (printed bezel, TPU seal); front grille + top cover = N52 magnets + locating pins; floor filter = slide-out drawer | Must stay secure when carried by the handle. All panels also hide the aluminium |
+| D9 | Panel attachment | Screws / magnets / snap-fit / tool-less | **Decided:** window = 4 corner standoff screws through the acrylic into the right posts (neon green caps); left panel = bottom hooks + 2 top thumbscrews; front grille + top cover = N52 magnets + locating pins; floor filter = slide-out drawer | Must stay secure when carried by the handle. All panels also hide the aluminium |
 | D10 | Window | None / acrylic / tempered glass | **Acrylic** | Light, cuttable to any shape (laser-cut service or DIY), not limited by bed size. 3–4 mm thick. **Clear.** Mount with standoffs / thumbscrews / magnets in printed frame. Option: edge-lit in accent colour. Scratches easily, so keep the protective film on until final assembly |
 | D11 | Cable management | PSU shroud, tie points, grommets | | |
 | D12 | Materials per part | Frame / tray / panels / accents | **PETG** for printed parts (best colour range). Black PETG or PETG-CF body, neon green (fluorescent) PETG accents, TPU for gaskets/feet | PETG is fine because the aluminium carries the loads. Rules: no PETG part carries the GPU weight (metal vertical GPU bracket bolted to the extrusion), PSU held by metal brackets, keep ≥ 10 mm gap from GPU backplate/heatsink, radiator exhaust air (~40–45 °C) through the left panel is OK for PETG |
@@ -171,7 +171,8 @@ Upgrade headroom (decided):
 
 ### Phase 6 – Full design
 - [x] Complete model v1 (`cad/shell.py`, `cad/printed.py`): 62 printed parts, all ≤ 256 mm, no collisions. Base (floor plate, skirt with side inlets, TPU feet, slide-out filter drawer), top (fan plate on the rails, magnetic cover with vents, neon green handle), front (3 fan tiles on an extra 2020 post, control column with ports + light strip, slotted grille), left panel (radiator + PSU vents), window (4-piece bezel, 400 × 440 × 4 mm acrylic), rear panel (I/O, GPU, PSU openings, vents, bracket pockets), radiator frame, PSU cradle + TPU pads, GPU support pillar, sleeves on visible posts. Metal placeholders: PSU rear bracket, vertical GPU bracket, riser, front I/O module
-- [ ] Styling pass (cyber facets, chamfers, grille pattern) after review
+- [x] Styling pass v2, faceted cyber (`cad/exterior.py`): every outer part cut from one faceted hull (30 mm front-top facet, 10 mm profile chamfers, 4 mm side-outline chamfers); hex-mesh front grille with a 9 mm facet toward the window; hex vents on top and rear; light-line inserts (column edge, top window-side edge, window rear + bottom under the acrylic, handle pocket); near-frameless window (acrylic 426 × 460 × 4 mm on 4 corner standoffs with neon green caps, black bezel behind); recessed handle pocket above the rear chamber (tub bolted to the top-left rail, alu flat bar in the lip); chamfered TPU feet. 74 printed parts, all ≤ 256 mm, no collisions
+- [ ] Fixings pass: fan screw patterns, M5 holes on slot centres, magnets, hooks, tile joints, PSU/GPU bracket holes, drawer rails, corner caps, sleeve clips, hub mount, earthing; automatic fixing check in the report
 - [ ] Airflow paths, filters, cable routing
 - [ ] Clearance / interference check against component models
 - [ ] Print orientation and support review for every part

@@ -70,7 +70,7 @@ MAT = {
     "riser": principled("Riser cable", (0.25, 0.2, 0.05), rough=0.6),
 }
 
-ACCENT_NAMES = ("handle", "tray_strip", "filter_drawer", "gpu_support_pillar", "power_button")
+ACCENT_NAMES = ("tray_strip", "filter_drawer", "gpu_support_pillar", "power_button", "standoff_cap")
 
 
 def classify(name):
@@ -85,7 +85,7 @@ def classify(name):
         return "Hardware", "rgb"
     if n.startswith("acrylic"):
         return "Case", "acrylic"
-    if n.startswith("front_light_strip"):
+    if n.startswith(("front_light_strip", "light_")):
         return "Case", "light"
     if n.startswith(ACCENT_NAMES):
         return "Case", "accent"
@@ -200,6 +200,10 @@ try:
 except AttributeError:
     pass
 scene.view_settings.view_transform = "AgX"
+try:
+    scene.view_settings.look = "AgX - Punchy"
+except TypeError:
+    pass
 
 bpy.ops.wm.save_as_mainfile(filepath=str(BLEND))
 print(f"Saved {BLEND}")
