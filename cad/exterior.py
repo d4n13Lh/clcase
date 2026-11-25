@@ -10,7 +10,7 @@ LED strip behind each.
 from functools import lru_cache
 
 from build123d import (
-    Axis, Polyline, Pos, Rot, chamfer, extrude, make_face, offset,
+    Axis, Polyline, Pos, Rot, chamfer, extrude, loft, make_face, offset,
 )
 
 from . import params as P
@@ -221,7 +221,9 @@ MAGNET = (10.2, 3.2)          # pocket for 10 × 3 mm N52 disc magnets (Ø, dept
 COVER_BACK = X_F + FIN_DEPTH  # cover / fixed frame interface on the flat front
 MAG_POS = [(y, z) for y in (106.0, 266.0) for z in (45.0, 235.0, 425.0)]
 BLIND_SKIN = 5.0              # back skin where the fins are blind
-COVER_FRAME = 4.0             # thin frame around the fin field
+COVER_FRAME = 4.0             # frame width at the front face
+COVER_FRAME_BACK = 10.0       # frame width at the back (tapered inside edge)
+FIN_T, FIN_SLOT = 5.0, 12.0   # 16 fins across the front
 FIN_INSET = 8.0               # fin fronts sit this far behind the frame face (deep lip)
 
 
@@ -249,11 +251,18 @@ def front_panel():
 
     # exchangeable fin cover: solid frame around the edge, fins inset inside it
     cover = cover_zone()
-    inner_face = offset(make_face(Polyline(*_chamfered(Y_L, Z_BOT, Y_R, Z_TOP, CH_BL, CH_BR, CH_TR, CH_TL), close=True)),
-                        amount=-COVER_FRAME)
-    inner = Pos(X_F - 10, 0, 0) * (Rot(Z=90) * Rot(X=90) * extrude(inner_face, amount=FIN_DEPTH + 20))
-    field = fins("x", Y_L - 20, Y_R + 20, Z_BOT - 10, Z_TOP + 10, X_F - 5, X_F + FIN_DEPTH + FACET + 5,
-                 slot=6.0, pitch=9.0, along="v")
+    outline = make_face(Polyline(*_chamfered(Y_L, Z_BOT, Y_R, Z_TOP, CH_BL, CH_BR, CH_TR, CH_TL), close=True))
+
+    def at_x(face, x):                       # (y, z) sketch -> plane x = const
+        return Pos(x, 0, 0) * (Rot(Z=90) * Rot(X=90) * face)
+
+    f_front = offset(outline, amount=-COVER_FRAME)
+    f_back = offset(outline, amount=-COVER_FRAME_BACK)
+    # tapered opening: thin frame at the face, wider toward the back
+    inner = loft([at_x(f_front, X_F), at_x(f_back, X_F + FIN_DEPTH + 2)])
+    inner += Pos(X_F - 10, 0, 0) * (Rot(Z=90) * Rot(X=90) * extrude(f_front, amount=10))
+    field = fins("x", Y_L + COVER_FRAME, Y_R - COVER_FRAME, Z_BOT - 10, Z_TOP + 10, X_F - 5, X_F + FIN_DEPTH + 5,
+                 slot=FIN_SLOT, pitch=FIN_SLOT + FIN_T, along="v")
     through = field & box(X_F - 6, fan_y[0], fan_z[0], COVER_BACK + 2, fan_y[1], fan_z[1])
     for zr in (165.0, 235.0, 305.0):                          # hidden ribs behind the fins
         through -= box(COVER_BACK - 4, Y_L - 30, zr - 3, COVER_BACK + 3, Y_R + 30, zr + 3)
