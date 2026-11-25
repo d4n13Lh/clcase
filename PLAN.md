@@ -281,3 +281,12 @@ Still open, in priority order:
 - **Handle removed** (grip recess, light line and the cut-outs in the top cover, top fan plate and mesh); slots now run across the full top.
 - **Top cover in 2 pieces** (222 × 248 mm each): it is only the flat top; the top-edge chamfer strips belong to the left panel and the window bezel, so those seams sit on the chamfer edges.
 - **Magnetic top cover**: 12 magnet pairs (10×3 mm in bosses under the cover, 10×2 mm in the 3 mm top fan plate) along the front edge, both sides of the centre seam (36 mm solid stripe) and the rear edge; 6 per cover half. Lift a half off to clean its mesh sheet (top mesh = 2 sheets, one per half).
+
+## Fan mounting (2026-11-25)
+
+- Standard self-tapping fan screws into the fans' own 4.3 mm holes (140 mm: 124.5 mm square pattern), 4.6 mm clearance holes in the printed parts.
+- **Front 3 × 140:** fans between the fixed front frame and three printed fan tiles; screwed from inside through the tiles. Each tile bolted with 4 × M5 + T-nuts to post_front_fan (front face) and the right front post (rear face).
+- **Floor 2 × 140:** fans stand on the floor plate under the bottom rails, screwed from below; floor plate bolted from below into the bottom rails (M5 + T-nuts, 16 positions on slot centres).
+- **Top 2 × 140:** fans hang under the top fan plate, screwed from above; plate bolted onto the top rails. Plate now **5 mm** with 3 mm counterbores so fan-screw and M5 heads sit below the dust mesh (case height 528 mm).
+- Floor and top plates split at x 130 / 270 so no fan straddles a seam.
+- **Radiator: open** – needs a structural mount (see options in the conversation; recommended: two 20 × 3 mm aluminium flat bars in the left panel's hollow, bolted to the left rails).

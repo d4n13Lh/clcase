@@ -201,12 +201,31 @@ def light(name, part):
 
 # --- Base ------------------------------------------------------------------
 
+# M5 bolt positions on the top / bottom rails (slot centres), clear of the
+# top-cover magnets: along the side rails (y 10 / 270) and front/rear rails (x 10 / 420)
+RAIL_BOLTS = ([(x, S / 2) for x in (40, 110, 170, 250, 320, 390)]
+              + [(x, W - S / 2) for x in (40, 110, 170, 250, 320, 390)]
+              + [(S / 2, y) for y in (100, 180)] + [(D - S / 2, y) for y in (100, 180)])
+PLATE_SEAMS_X = [130.0, 270.0]      # between / beside the 140 mm fans (fans at x 130..270, 270..410)
+
+
+def fan_hole_xy(xc, yc, pattern=P.FAN140_HOLES):
+    h = pattern / 2
+    return [(xc + dx, yc + dy) for dx in (-h, h) for dy in (-h, h)]
+
+
 def floor_plate():
+    """Floor fans stand on it and are screwed from below; bolted from below
+    into the bottom rails (M5 + T-nuts)."""
     t = P.FLOOR_PLATE_T
     p = box(0, 0, -t, D, W, 0)
     for xc in FLOOR_TOP_FAN_XC:
         p -= cyl("z", (xc, FAN_YC, -t / 2), 66, t + 2)
-    return split("floor_plate", clip(p), xs=[D / 2], ys=[110])
+        for x, y in fan_hole_xy(xc, FAN_YC):
+            p -= cyl("z", (x, y, -t / 2), P.FAN_SCREW_CLEAR / 2, t + 2)
+    for x, y in RAIL_BOLTS:
+        p -= cyl("z", (x, y, -t / 2), P.M5_CLEAR / 2, t + 2)
+    return split("floor_plate", clip(p), xs=PLATE_SEAMS_X, ys=[110])
 
 
 def base_skirt():
@@ -256,14 +275,23 @@ def base_skirt():
 # --- Top -----------------------------------------------------------------
 
 def top_fan_plate():
+    """Top fans hang under it, screwed from above; bolted onto the top rails.
+    All heads sit in 3 mm counterbores so the dust mesh lies flat on top."""
     t = P.TOP_PLATE_T
-    p = box(0, 0, H, D, W, H + t)
+    top = H + t
+    p = box(0, 0, H, D, W, top)
     for xc in FLOOR_TOP_FAN_XC:
         p -= cyl("z", (xc, FAN_YC, H + t / 2), 66, t + 2)
+        for x, y in fan_hole_xy(xc, FAN_YC):
+            p -= cyl("z", (x, y, H + t / 2), P.FAN_SCREW_CLEAR / 2, t + 2)
+            p -= cyl("z", (x, y, top - 1.5 + 0.01), 4.6, 3.0)               # pan head Ø ≈ 8.5
+    for x, y in RAIL_BOLTS:
+        p -= cyl("z", (x, y, H + t / 2), P.M5_CLEAR / 2, t + 2)
+        p -= cyl("z", (x, y, top - 1.5 + 0.01), 5.3, 3.0)                   # M5 button head Ø 9.5
     for x in TOP_MAG_X:
         for y in TOP_MAG_Y:
-            p -= cyl("z", (x, y, H + t - TOP_MAG_PLATE[1] / 2 + 0.01), TOP_MAG_PLATE[0] / 2, TOP_MAG_PLATE[1])
-    return split("top_fan_plate", clip(p), xs=[TOP_SEAM_X + 20], ys=[110])
+            p -= cyl("z", (x, y, top - TOP_MAG_PLATE[1] / 2 + 0.01), TOP_MAG_PLATE[0] / 2, TOP_MAG_PLATE[1])
+    return split("top_fan_plate", clip(p), xs=PLATE_SEAMS_X, ys=[110])
 
 
 def top_cover():

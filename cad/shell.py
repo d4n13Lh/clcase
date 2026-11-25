@@ -160,6 +160,8 @@ def handle():
 # --- Front ---------------------------------------------------------------
 
 def front_fan_tiles():
+    """Rear support for the front fans: fans are screwed through the tiles;
+    each tile is bolted (M5 + T-nuts) to post_front_fan and the right front post."""
     out = {}
     x0, x1 = P.FRONT_FAN_POST_X - P.FAN_TILE_T, P.FRONT_FAN_POST_X
     edges = [S, 165, 305, H - S]
@@ -167,6 +169,13 @@ def front_fan_tiles():
         zc = S + 5 + i * P.FAN140 + P.FAN140 / 2
         t = box(x0, P.FAN_Y0 - S, edges[i], x1, W, edges[i + 1])
         t -= cyl("x", (x0 + 1.5, FAN_YC, zc), 66, 6)
+        h = P.FAN140_HOLES / 2
+        for dy in (-h, h):                                   # fan screws from inside, into the fan
+            for dz in (-h, h):
+                t -= cyl("x", (x0 + 1.5, FAN_YC + dy, zc + dz), P.FAN_SCREW_CLEAR / 2, 6)
+        for y in (P.FAN_Y0 - S / 2, W - S / 2):              # M5 into post_front_fan (front face) and the right front post (rear face)
+            for z in (edges[i] + 15, edges[i + 1] - 15):
+                t -= cyl("x", (x0 + 1.5, y, z), P.M5_CLEAR / 2, 6)
         out.update(one(f"front_fan_tile_{i+1}", t))
     return out
 

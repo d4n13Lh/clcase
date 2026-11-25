@@ -18,7 +18,7 @@ PANEL_WINDOW = 8.0      # window side: printed bezel with a rebate for 4 mm acry
 ACRYLIC_T = 4.0
 PANEL_FRONT = 34.0      # 25 mm deep fin cover + 4 mm mesh frame + 5 mm to the fans
 PANEL_REAR = 5.0        # flat rear panel behind the frame
-TOP_PLATE_T = 3.0       # top fan plate, sits on the top rails
+TOP_PLATE_T = 5.0       # top fan plate on the top rails; 5 mm so fan-screw and M5 heads sit in counterbores under the mesh
 TOP_COVER_T = 18.0      # magnetic top cover (hollow) with fins, handle pocket and front I/O
 PANEL_TOP = TOP_PLATE_T + TOP_COVER_T
 FLOOR_PLATE_T = 3.0     # floor fan plate, under the bottom rails
@@ -32,7 +32,7 @@ FRAME_H = 470.0         # Z
 
 CASE_D = PANEL_FRONT + FRAME_D + PANEL_REAR      # 469
 CASE_W = PANEL_SIDE + FRAME_W + PANEL_WINDOW     # 298
-CASE_H = FEET_H + FRAME_H + PANEL_TOP            # 526
+CASE_H = FEET_H + FRAME_H + PANEL_TOP            # 528
 
 # --- Chambers (Y) -----------------------------------------------------------
 TRAY_Y = 110.0          # left face of the motherboard tray
@@ -105,6 +105,10 @@ PSU_RAIL_Z = 172.0      # short 2020 member above the PSU (y 20..110): PSU top s
 # --- Fans -------------------------------------------------------------------
 FAN140 = 140.0
 FAN140_T = 25.0
+FAN140_HOLES = 124.5    # screw pattern (square), 4.3 mm holes in the fan
+FAN120_HOLES = 105.0
+FAN_SCREW_CLEAR = 4.6   # clearance for standard self-tapping fan screws
+M5_CLEAR = 5.5
 FAN_Y0 = 115.0          # main-chamber fan rows between tray (115) and right posts (260)
 FRONT_FAN_X0 = -5.0     # front fans sit in front of the fan tiles (x 20..23), 5 mm into the front panel zone
 FRONT_FAN_POST_X = 23.0 # extra 2020 post (x 23..43, y 95..115) that carries the front fan tiles
