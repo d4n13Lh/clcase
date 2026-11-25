@@ -13,7 +13,7 @@ from pathlib import Path
 from build123d import Compound, Plane, Pos, Rot, export_gltf, export_step, export_stl, mirror
 
 from . import params as P
-from . import exterior, shell
+from . import carriers, exterior, shell
 from .frame import build_frame
 from .parts import block, fan, fan_ring, place_min
 from .printed import coupon_inserts, coupon_sleeves, motherboard_tray
@@ -65,8 +65,8 @@ def components():
         _fan(c, f"front_fan_{i+1}", P.FAN140, P.FAN140_T, "x",
              (P.FRONT_FAN_X0, P.FAN_Y0, P.PROFILE + 5 + i * P.FAN140))
     for i, x in enumerate((130.0, 270.0)):
-        _fan(c, f"floor_fan_{i+1}", P.FAN140, P.FAN140_T, "z", (x, P.FAN_Y0, 0))
-        _fan(c, f"top_fan_{i+1}", P.FAN140, P.FAN140_T, "z", (x, P.FAN_Y0, P.FRAME_H - P.FAN140_T))
+        _fan(c, f"floor_fan_{i+1}", P.FAN140, P.FAN140_T, "z", (x, P.FAN_Y0, carriers.FLOOR_FAN_Z0))
+        _fan(c, f"top_fan_{i+1}", P.FAN140, P.FAN140_T, "z", (x, P.FAN_Y0, carriers.TOP_FAN_Z0))
     return c
 
 
@@ -81,8 +81,9 @@ def printed_parts(frame):
     for builder in (exterior.floor_plate, exterior.floor_covers, exterior.base_skirt, exterior.filter_drawer,
                     exterior.top_fan_plate, exterior.top_cover, shell.front_fan_tiles,
                     exterior.front_panel, exterior.left_panel, exterior.window, exterior.rear_panel,
-                    shell.radiator_frame, shell.psu_supports, shell.gpu_support):
+                    shell.psu_supports, shell.gpu_support):
         parts.update(builder())
+    parts.update(carriers.fan_carriers())
     parts.update(shell.sleeves(frame))
     return parts
 
@@ -185,7 +186,7 @@ def main():
     gpu_gap = gpu.min.Y
     lines += ["## Clearances", "",
               f"- GPU (360 mm space) fans to window frame face: {gpu_gap:.1f} mm (min {P.WINDOW_GAP_MIN:.0f})",
-              f"- GPU cable zone top to top fans: {P.FRAME_H - P.FAN140_T - (gpu.max.Z + P.GPU_CABLE_CLEAR):.1f} mm",
+              f"- GPU cable zone top to top fans: {carriers.TOP_FAN_Z0 - (gpu.max.Z + P.GPU_CABLE_CLEAR):.1f} mm",
               f"- Radiator top to top rail: {P.FRAME_H - P.PROFILE - (P.RAD_Z0 + P.RAD_L):.1f} mm", ""]
 
     # collisions: everything against everything except frame-frame

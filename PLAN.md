@@ -282,11 +282,13 @@ Still open, in priority order:
 - **Top cover in 2 pieces** (222 × 248 mm each): it is only the flat top; the top-edge chamfer strips belong to the left panel and the window bezel, so those seams sit on the chamfer edges.
 - **Magnetic top cover**: 12 magnet pairs (10×3 mm in bosses under the cover, 10×2 mm in the 3 mm top fan plate) along the front edge, both sides of the centre seam (36 mm solid stripe) and the rear edge; 6 per cover half. Lift a half off to clean its mesh sheet (top mesh = 2 sheets, one per half).
 
-## Fan mounting (2026-11-25)
+## Fan mounting: carriers (2026-11-25)
 
-- Standard self-tapping fan screws into the fans' own 4.3 mm holes (140 mm: 124.5 mm square pattern), 4.6 mm clearance holes in the printed parts.
-- **Front 3 × 140:** fans between the fixed front frame and three printed fan tiles; screwed from inside through the tiles. Each tile bolted with 4 × M5 + T-nuts to post_front_fan (front face) and the right front post (rear face).
-- **Floor 2 × 140:** fans stand on the floor plate under the bottom rails, screwed from below; floor plate bolted from below into the bottom rails (M5 + T-nuts, 16 positions on slot centres).
-- **Top 2 × 140:** fans hang under the top fan plate, screwed from above; plate bolted onto the top rails. Plate now **5 mm** with 3 mm counterbores so fan-screw and M5 heads sit below the dust mesh (case height 528 mm).
-- Floor and top plates split at x 130 / 270 so no fan straddles a seam.
-- **Radiator: open** – needs a structural mount (see options in the conversation; recommended: two 20 × 3 mm aluminium flat bars in the left panel's hollow, bolted to the left rails).
+Every fan sits on a **printed carrier** (`cad/carriers.py`): fix the fan to the carrier on the bench (silicone anti-vibration pins or fan screws, 124.5 mm pattern), then the carrier goes in with **M5 thumbscrews into drop-in T-nuts** (slot 6). No extra aluminium.
+
+- **Top (2):** 140 × 244 mm carriers spanning the top rails' inner faces; left end hooks into the left rail's inner-face slot with a tongue, right end one/two thumbscrews. Carrier top flush with the rail tops, fan hangs below (z 442–467; GPU cable headroom 37 mm). Slide front/back.
+- **Floor (2):** from a **printed slide track** (T-slot with captive M5 square nuts, moulded onto the floor plate along the tray line, y 101–113) to the right bottom rail (thumbscrew). Fan stands on the carrier (z 3–28); floor cover raised to z 28–30. PSU cradle narrowed by 6 mm for the track.
+- **Front (3):** carriers between post_front_fan and the right front post, 4 thumbscrews each.
+- **Radiator:** two **PETG-CF carriers** (5 mm, in the left panel's hollow, pockets in the panel) bolted with thumbscrews to the outer faces of the bottom-left and top-left rails; the radiator core is the beam between them and screws to them at its bottom and top fan positions. Openings over those fans keep the exhaust free. Radiator now sits directly against the frame's left face.
+- Top and floor plates are plain covers now (no fan screws). Top cover magnets: 10 pairs (seam rows only over the rear chamber, clear of the fan openings).
+- **To buy:** ~30 drop-in T-nuts M5 slot 6, ~30 M5 thumbscrews (knurled, ~10 mm), 28 silicone fan pins, M5 square nuts for the floor track. Radiator screw thread: confirm (be quiet! Silent Loop 2).

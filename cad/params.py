@@ -80,7 +80,7 @@ RAD_W = 120.0
 RAD_T = 27.0
 FAN120_T = 25.0
 RAD_X0 = 50.0           # front edge of radiator
-RAD_FRAME_T = 3.0       # printed radiator frame between left panel and radiator core
+RAD_FRAME_T = 0.0       # radiator core sits against the frame's left face; its carriers are outside (cad/carriers.py)
 RAD_Z0 = MAIN_FLOOR_Z   # bottom (tube end) of radiator
 
 # --- GPU envelope (vertical, riser) ----------------------------------------

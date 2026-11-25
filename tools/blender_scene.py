@@ -84,6 +84,8 @@ ACCENT_NAMES = ("tray_strip", "filter_drawer", "gpu_support_pillar", "power_butt
 
 def classify(name):
     n = name.lower()
+    if "carrier" in n:
+        return "Carriers", "body2"
     if n.startswith(("post_", "rail_")):
         return "Frame", "alu"
     if n.startswith(("gpu_space",)):
@@ -120,7 +122,7 @@ def classify(name):
 
 
 cols = {}
-for cname in ("Case", "Hardware", "Frame", "Envelopes"):
+for cname in ("Case", "Carriers", "Hardware", "Frame", "Envelopes"):
     c = bpy.data.collections.new(cname)
     scene.collection.children.link(c)
     cols[cname] = c
@@ -293,7 +295,7 @@ add_bloom(scene)
 # --- second scene: aluminium frame + hardware, no printed parts ------------
 # Switch with the scene selector (top right). Shares objects with the main scene.
 s2 = bpy.data.scenes.new("Frame + hardware")
-for cname in ("Frame", "Hardware"):
+for cname in ("Frame", "Carriers", "Hardware"):
     s2.collection.children.link(cols[cname])
 for o in scene.collection.objects:
     if o.type == "LIGHT":

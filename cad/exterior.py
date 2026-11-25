@@ -133,9 +133,11 @@ SEAM_BAND = 8.0       # solid plastic each side of a print seam (glue face)
 # print seams of the vented panels (design coordinates)
 BOTTOM_SEAM_X = 210.0
 TOP_SEAM_X = (X_F + FIN_DEPTH + X_R) / 2   # top cover (behind the fin cover): one seam in the middle, 2 equal pieces
-# magnetic top cover: 12 magnet pairs in solid bands (front edge, both sides of the seam, rear edge)
-TOP_MAG_X = (10.0, TOP_SEAM_X - 9.0, TOP_SEAM_X + 9.0, X_R - 11.0)   # seam rows: one per cover half
-TOP_MAG_Y = (60.0, 140.0, 220.0)
+# magnetic top cover: 10 magnet pairs in solid bands (front edge, both sides of the seam, rear edge)
+# front and rear edge rows; seam rows only over the rear chamber (the fan
+# openings are under the seam on the main-chamber side)
+TOP_MAGS = ([(10.0, y) for y in (60.0, 140.0, 220.0)] + [(X_R - 11.0, y) for y in (60.0, 140.0, 220.0)]
+            + [(TOP_SEAM_X + dx, y) for dx in (-9.0, 9.0) for y in (40.0, 95.0)])
 TOP_MAG_COVER = (10.2, 3.2)       # 10 × 3 mm magnets in bosses under the cover
 TOP_MAG_PLATE = (10.2, 2.2)       # 10 × 2 mm magnets in the 3 mm top fan plate
 TOP_SLOT_X = (22.0, X_R - 23.0)   # slot field in x (front / rear bands carry magnets)
@@ -215,17 +217,17 @@ def fan_hole_xy(xc, yc, pattern=P.FAN140_HOLES):
 
 
 def floor_plate():
-    """Floor fans stand on it and are screwed from below; bolted from below
-    into the bottom rails (M5 + T-nuts)."""
+    """Bolted from below into the bottom rails (M5 + T-nuts). Open under the
+    floor-fan zone; carries the printed slide track for the floor carriers."""
+    from .carriers import floor_track
     t = P.FLOOR_PLATE_T
     p = box(0, 0, -t, D, W, 0)
-    for xc in FLOOR_TOP_FAN_XC:
-        p -= cyl("z", (xc, FAN_YC, -t / 2), 66, t + 2)
-        for x, y in fan_hole_xy(xc, FAN_YC):
-            p -= cyl("z", (x, y, -t / 2), P.FAN_SCREW_CLEAR / 2, t + 2)
+    fx0, fx1 = FLOOR_TOP_FAN_XC[0] - 66, FLOOR_TOP_FAN_XC[-1] + 66
+    p -= box(fx0, FAN_YC - 66, -t - 1, fx1, FAN_YC + 66, 1)                 # fans can slide along x
     for x, y in RAIL_BOLTS:
         p -= cyl("z", (x, y, -t / 2), P.M5_CLEAR / 2, t + 2)
-    return split("floor_plate", clip(p), xs=PLATE_SEAMS_X, ys=[110])
+    p = clip(p) + floor_track(fx0 - 10, fx1 + 3)
+    return split("floor_plate", p, xs=PLATE_SEAMS_X, ys=[140])
 
 
 def base_skirt():
@@ -275,22 +277,18 @@ def base_skirt():
 # --- Top -----------------------------------------------------------------
 
 def top_fan_plate():
-    """Top fans hang under it, screwed from above; bolted onto the top rails.
-    All heads sit in 3 mm counterbores so the dust mesh lies flat on top."""
+    """Bolted onto the top rails (M5 heads in 3 mm counterbores, so the dust
+    mesh lies flat). The top fans hang below it on their carriers."""
     t = P.TOP_PLATE_T
     top = H + t
     p = box(0, 0, H, D, W, top)
     for xc in FLOOR_TOP_FAN_XC:
         p -= cyl("z", (xc, FAN_YC, H + t / 2), 66, t + 2)
-        for x, y in fan_hole_xy(xc, FAN_YC):
-            p -= cyl("z", (x, y, H + t / 2), P.FAN_SCREW_CLEAR / 2, t + 2)
-            p -= cyl("z", (x, y, top - 1.5 + 0.01), 4.6, 3.0)               # pan head Ø ≈ 8.5
     for x, y in RAIL_BOLTS:
         p -= cyl("z", (x, y, H + t / 2), P.M5_CLEAR / 2, t + 2)
         p -= cyl("z", (x, y, top - 1.5 + 0.01), 5.3, 3.0)                   # M5 button head Ø 9.5
-    for x in TOP_MAG_X:
-        for y in TOP_MAG_Y:
-            p -= cyl("z", (x, y, top - TOP_MAG_PLATE[1] / 2 + 0.01), TOP_MAG_PLATE[0] / 2, TOP_MAG_PLATE[1])
+    for x, y in TOP_MAGS:
+        p -= cyl("z", (x, y, top - TOP_MAG_PLATE[1] / 2 + 0.01), TOP_MAG_PLATE[0] / 2, TOP_MAG_PLATE[1])
     return split("top_fan_plate", clip(p), xs=PLATE_SEAMS_X, ys=[110])
 
 
@@ -311,10 +309,9 @@ def top_cover():
     p -= slant_vents([(xf, yl, xr, yr)], Z_PLATE - 1, Z_TOP + 1, axis="z", h=36.0, pitch_v=43.0,
                      seams_u=[TOP_SEAM_X], band=TOP_SEAM_BAND)
     # magnets: bosses down from the skin, 10 × 3 mm magnet pockets from below
-    for x in TOP_MAG_X:
-        for y in TOP_MAG_Y:
-            p += cyl("z", (x, y, (Z_PLATE + Z_TOP - skin) / 2 + 0.5), 6.5, Z_TOP - skin - Z_PLATE + 1)
-            p -= cyl("z", (x, y, Z_PLATE + TOP_MAG_COVER[1] / 2 - 0.01), TOP_MAG_COVER[0] / 2, TOP_MAG_COVER[1])
+    for x, y in TOP_MAGS:
+        p += cyl("z", (x, y, (Z_PLATE + Z_TOP - skin) / 2 + 0.5), 6.5, Z_TOP - skin - Z_PLATE + 1)
+        p -= cyl("z", (x, y, Z_PLATE + TOP_MAG_COVER[1] / 2 - 0.01), TOP_MAG_COVER[0] / 2, TOP_MAG_COVER[1])
     # fine dust mesh under the slots: two sheets (one per cover half) on the top
     # fan plate, in a 0.6 mm rebate in the cover's underside, clear of the magnets
     meshes = [box(xf - 4, yl - 4, Z_PLATE, TOP_SEAM_X - 14.5, yr + 4, Z_PLATE + 0.6),
@@ -447,7 +444,7 @@ def filter_drawer():
 def floor_covers():
     """Visible inner floor: open over the floor fans (fully exposed); the
     remaining strips keep the bottom rails hidden."""
-    z0, z1 = P.MAIN_FLOOR_Z - 5, P.MAIN_FLOOR_Z - 2
+    z0, z1 = P.MAIN_FLOOR_Z - 2, P.MAIN_FLOOR_Z                          # above the floor fans on their carriers
     main = box(P.FRONT_FAN_POST_X, P.FAN_Y0, z0, D - S, W - S, z1)                   # covers the front bottom rail too
     for xc in FLOOR_TOP_FAN_XC:
         main -= cyl("z", (xc, FAN_YC, (z0 + z1) / 2), 68, 10)          # fans fully exposed
@@ -461,6 +458,9 @@ def floor_covers():
 def left_panel():
     p = clip(box(FRONT_IN, Y_L - 1, -P.FLOOR_PLATE_T, D, 0, Z_PLATE))      # from the front panel: no corner gap
     p += _top_strip(Y_L - 1, Y_L + CH_TL)                                    # carries the top-left chamfer
+    from .carriers import rad_carrier_envelopes
+    for env in rad_carrier_envelopes():                                      # pockets for the radiator carriers
+        p -= env
     p -= box(FRONT_IN + 30, Y_L + 3, 30, D - 30, 1, H - 30)                 # hollow: 3 mm skin, rims carry the chamfers
     p -= slant_vents([(P.RAD_X0 + 6, P.RAD_Z0 + 8, P.RAD_X0 + P.RAD_W - 6, P.RAD_Z0 + P.RAD_L - 8),   # radiator exhaust
                       (D - P.PSU_L + 8, S + 6, D - S - 5, S + P.PSU_W - 6)],                         # PSU intake

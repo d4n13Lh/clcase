@@ -160,8 +160,9 @@ def handle():
 # --- Front ---------------------------------------------------------------
 
 def front_fan_tiles():
-    """Rear support for the front fans: fans are screwed through the tiles;
-    each tile is bolted (M5 + T-nuts) to post_front_fan and the right front post."""
+    """Front fan carriers: each fan is fixed to its carrier on the bench, then
+    the carrier goes in with M5 thumbscrews into drop-in T-nuts on
+    post_front_fan (front face) and the right front post (rear face)."""
     out = {}
     x0, x1 = P.FRONT_FAN_POST_X - P.FAN_TILE_T, P.FRONT_FAN_POST_X
     edges = [S, 165, 305, H - S]
@@ -176,7 +177,7 @@ def front_fan_tiles():
         for y in (P.FAN_Y0 - S / 2, W - S / 2):              # M5 into post_front_fan (front face) and the right front post (rear face)
             for z in (edges[i] + 15, edges[i + 1] - 15):
                 t -= cyl("x", (x0 + 1.5, y, z), P.M5_CLEAR / 2, 6)
-        out.update(one(f"front_fan_tile_{i+1}", t))
+        out.update(one(f"front_fan_carrier_{i+1}", t))
     return out
 
 
@@ -254,8 +255,8 @@ def radiator_frame():
 
 def psu_supports():
     x0 = D - P.PSU_L + 5
-    cradle = box(x0, S, 0, D - S - 5, S + P.PSU_H, S - 2)
-    cradle -= box(x0 + 6, S + 6, -1, D - S - 11, S + P.PSU_H - 6, S - 6)
+    cradle = box(x0, S, 0, D - S - 5, S + P.PSU_H - 6, S - 2)          # leaves room for the floor-carrier track
+    cradle -= box(x0 + 6, S + 6, -1, D - S - 11, S + P.PSU_H - 12, S - 6)
     out = one("psu_cradle", cradle)
     out.update(one("psu_pad_bottom", box(x0, S + 10, S - 2, D - S - 5, S + P.PSU_H - 10, S), TPU))
     out.update(one("psu_pad_top", box(D - P.PSU_L + 10, S + 10, S + P.PSU_W, D - 10, S + P.PSU_H - 10, P.PSU_RAIL_Z), TPU))
@@ -266,8 +267,8 @@ def gpu_support():
     board_y = P.TRAY_Y + P.TRAY_T + P.STANDOFF + P.BOARD_T
     gy = board_y + P.GPU_GAP_TO_BOARD + P.GPU_MAX_T / 2
     gx0 = D - P.GPU_MAX_L
-    pillar = box(gx0 + 10, gy - 11, P.MAIN_FLOOR_Z - 2, gx0 + 30, gy + 11, P.GPU_Z0)
-    pillar += box(gx0 + 4, gy - 17, P.MAIN_FLOOR_Z - 2, gx0 + 36, gy + 17, P.MAIN_FLOOR_Z + 4)
+    pillar = box(gx0 + 10, gy - 11, P.MAIN_FLOOR_Z, gx0 + 30, gy + 11, P.GPU_Z0)
+    pillar += box(gx0 + 4, gy - 17, P.MAIN_FLOOR_Z, gx0 + 36, gy + 17, P.MAIN_FLOOR_Z + 6)
     return one("gpu_support_pillar", pillar, ACCENT)
 
 
@@ -279,7 +280,8 @@ def sleeves(frame_parts):
         if f.label not in ("post_gpu_mount", "post_front_fan"):
             continue
         bb = f.bounding_box()
-        z0, z1 = P.MAIN_FLOOR_Z - 2, H - P.FAN140_T          # visible span: floor cover to top fans
+        from .carriers import TOP_FAN_Z0
+        z0, z1 = P.MAIN_FLOOR_Z, TOP_FAN_Z0                    # visible span: floor cover to top fans
         outer = box(bb.min.X - c - t, bb.min.Y - c - t, z0, bb.max.X + c + t, bb.max.Y + c + t, z1)
         inner = box(bb.min.X - c, bb.min.Y - c, z0 - 1, bb.max.X + c, bb.max.Y + c, z1 + 1)
         s = outer - inner
