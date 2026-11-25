@@ -226,7 +226,7 @@ def floor_plate():
     p -= box(fx0, FAN_YC - 66, -t - 1, fx1, FAN_YC + 66, 1)                 # fans can slide along x
     for x, y in RAIL_BOLTS:
         p -= cyl("z", (x, y, -t / 2), P.M5_CLEAR / 2, t + 2)
-    p = clip(p) + floor_track(fx0 - 10, fx1 + 3)
+    p = clip(p) + floor_track(fx0 - 10, fx1 - 8)                          # ends before the sled's rear foot
     return split("floor_plate", p, xs=PLATE_SEAMS_X, ys=[140])
 
 

@@ -292,3 +292,11 @@ Every fan sits on a **printed carrier** (`cad/carriers.py`): fix the fan to the 
 - **Radiator:** two **PETG-CF carriers** (5 mm, in the left panel's hollow, pockets in the panel) bolted with thumbscrews to the outer faces of the bottom-left and top-left rails; the radiator core is the beam between them and screws to them at its bottom and top fan positions. Openings over those fans keep the exhaust free. Radiator now sits directly against the frame's left face.
 - Top and floor plates are plain covers now (no fan screws). Top cover magnets: 10 pairs (seam rows only over the rear chamber, clear of the fan openings).
 - **To buy:** ~30 drop-in T-nuts M5 slot 6 (spring-loaded type, stay put in the slot), ~30 M5 thumbscrews (knurled, ~10 mm), 28 silicone fan pins. Radiator screw thread: confirm (be quiet! Silent Loop 2).
+
+## Motherboard sled (2026-11-25)
+
+- The motherboard tray is now a **sled**: fit the board (and CPU, cooler block, RAM) at the desk, then slide the sled in and fix it with **6 M5 thumbscrews into drop-in T-nuts**, all outside the board footprint: front tray post 1× below / 2× above the board, rear tray post 2× above the board, plus a **rear foot** bolted along x into the rear bottom rail's front face (reach it with the rear floor-fan carrier removed).
+- Rear I/O plugging loads: board → I/O shield → rear panel, plus the rear foot and the rear-post fixings.
+- **Ribs** (3 mm, 12 mm deep) on the rear-chamber side between the posts stiffen the sled; only 3.5 mm deep where the PSU sits right behind it.
+- Two printed halves (split z 240) bonded permanently into one sled (tongue-and-groove + glue, to model in the fixings pass).
+- Frame: the floating front fan post was removed (front fan carriers span the two front corner posts); the front tray post is anchored by two 90 mm stubs from the left rails. Frame total 5.79 m; the build now checks that every member touches ≥ 2 others.
