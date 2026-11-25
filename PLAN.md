@@ -144,7 +144,7 @@ Upgrade headroom (decided):
 
 ### Phase 3 – Toolchain and references
 - [x] Decide D15 and set up the project structure (and git) → build123d + uv, repo on `main`
-- [ ] Verify standard dimensions (§2.4) against official specs
+- [x] Verify dimensions: board, socket/connectors (from ASUS render), GPU (ASUS spec), PSU, radiator (be quiet! spec). Pump and fan details accepted as estimates: the pump sits in open space and the fans are standard 140/120 × 25 mm; the lighting plug is only checked when wiring
 - [~] Component reference geometry: v0 envelopes (board, socket/pump, GPU 360×150×80, PSU, radiator, fans) in `cad/assembly.py`. Replace estimates once measured
 
 ### Phase 4 – Critical interfaces

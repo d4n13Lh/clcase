@@ -52,8 +52,8 @@ IO_L = 158.75           # along Z
 IO_H = 44.45            # along Y (away from the board)
 
 # --- Cooler: be quiet! Silent Loop 2 360 ------------------------------------
-PUMP_SIZE = 72.0        # pump block footprint (square)          ESTIMATE
-PUMP_H = 70.0           # height above the board                  ESTIMATE
+PUMP_SIZE = 72.0        # pump block footprint (square), generous envelope, not measured (accepted)
+PUMP_H = 70.0           # height above the board, generous envelope, not measured (accepted)
 RAD_L = 394.0           # radiator length (vertical, tubes down)
 RAD_W = 120.0
 RAD_T = 27.0
