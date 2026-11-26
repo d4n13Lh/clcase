@@ -7,8 +7,8 @@ Collections:
   Case        printed parts, grouped by module (Front, Top, Left panel, Window,
               Rear panel, Base, Sled, Interior): hide a whole module with its eye icon
   Hardware    board, GPU, PSU, radiator, fans (RGB fans glow green)
-  Frame       2020 aluminium skeleton (excluded in the main scene; shown in
-              the "Frame + hardware" scene, pick it top right)
+  Frame       2020 aluminium skeleton (visible in the main scene too; also
+              in the "Frame + hardware" scene, pick it top right)
   Envelopes   GPU 360 mm space and cable keep-out zones (hidden by default)
 """
 import math
@@ -184,9 +184,9 @@ for o in list(scene.objects):
         target = case_group(case_module(o.name))
     target.objects.link(o)
 
-# main scene: frame and envelopes excluded (per view layer, so the
-# "Frame + hardware" scene below can still show them)
-for cname in ("Frame", "Envelopes"):
+# main scene: envelopes excluded (per view layer, so the "Frame + hardware"
+# scene below can still show them); the frame stays visible
+for cname in ("Envelopes",):
     bpy.context.view_layer.layer_collection.children[cname].exclude = True
 
 
