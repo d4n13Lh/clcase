@@ -405,7 +405,7 @@ COVER_FRAME = 4.0             # frame width at the front face
 COVER_FRAME_BACK = 6.0        # frame width at the back (subtle taper)
 FIN_T = 3.0                   # thin blades, like the MODCASE HYPER front
 FIN_SLOT = (P.CASE_W - 8.0 - 17 * FIN_T) / 18   # 17 blades, 18 gaps filling the frame opening
-FIN_INSET = 2.0               # blade fronts sit just behind the frame face
+FIN_INSET = 0.0               # blade fronts flush with the frame face: the fin cover prints face down, flat on the bed
 
 
 def button_fin_y():
@@ -477,7 +477,8 @@ def front_panel():
     for y, z in MAG_POS:                                      # magnet pads on the ribs
         slots_ -= box(COVER_BACK - 6, y - 7, z - 7, COVER_BACK + 3, y + 7, z + 7)
     cover -= slots_
-    cover -= inner & box(X_F - 1, Y_L - 1, Z_BOT - 1, X_F + FIN_INSET, Y_R + 1, Z_TOP + 1)   # blades behind the frame face
+    if FIN_INSET > 0:
+        cover -= inner & box(X_F - 1, Y_L - 1, Z_BOT - 1, X_F + FIN_INSET, Y_R + 1, Z_TOP + 1)   # blades behind the frame face
     for y, z in MAG_POS:
         cover -= cyl("x", (COVER_BACK - MAGNET[1] / 2 + 0.01, y, z), MAGNET[0] / 2, MAGNET[1])
     # power button: slim chamfered island around one fin + slim plunger
