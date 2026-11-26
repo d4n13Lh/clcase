@@ -126,17 +126,17 @@ def bracket_footprints(kind, clear=0.3):
 
 
 # --- mesh inlays (2-3 per side, covering the side) ------------------------------
-# top / bottom: 4 identical, 181 x 236 (two side by side, gap at the centre seam
+# top / bottom: 4 identical, 162 x 236 (two side by side, gap at the centre seam
 # for the top-cover magnets); front: 3 identical, 250 x 146, stacked
 IN_T = 3.6
 IN_RIM = 8.0
 MESH_BAR, MESH_PITCH, MESH_LAYER = 0.6, 2.0, 1.0
 IN_POCKET = IN_T + 0.1
-TB_SIZE = (181.0, 236.0)                      # (along x, along y)
+TB_SIZE = (162.0, 236.0)                      # (along x, along y)
 FR_SIZE = (146.0, 250.0)                      # (along z, along y)
 TB_Y = (22.0, 258.0)                          # inside the top cover's rims / the flat bottom
-TOP_INLAY_X = [(18.0, 199.0), (231.0, 412.0)]         # clear of the seam magnet bosses (x 206 / 224)
-FLOOR_INLAY_X = [(22.0, 203.0), (227.0, 408.0)]       # clear of the foot spacer posts
+TOP_INLAY_X = [(38.0, 200.0), (230.0, 392.0)]         # = the vent field x 38..392, clear of the seam magnets (x 206 / 224)
+FLOOR_INLAY_X = TOP_INLAY_X                          # same positions as the top; clear of the feet
 FRONT_INLAY_Y = (15.0, 265.0)
 FRONT_INLAY_Z = [(4.0, 150.0), (164.0, 310.0), (324.0, 470.0)]   # bands between carry the fin-cover magnets
 

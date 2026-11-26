@@ -140,7 +140,8 @@ TOP_MAGS = ([(9.0, y) for y in (60.0, 140.0, 220.0)] + [(X_R - 11.0, y) for y in
             + [(TOP_SEAM_X + dx, y) for dx in (-9.0, 9.0) for y in (60.0, 140.0, 220.0)])   # outside the top mesh inlays
 TOP_MAG_COVER = (10.2, 3.2)       # 10 × 3 mm magnets in bosses under the cover
 TOP_MAG_PLATE = (10.2, 2.2)       # 10 × 2 mm magnets in the 3 mm top fan plate
-TOP_SLOT_X = (22.0, X_R - 23.0)   # slot field in x (front / rear bands carry magnets)
+VENT_X = (38.0, 392.0)            # slot fields on the top cover AND the bottom plate (same range; clear of the feet)
+TOP_SLOT_X = VENT_X
 TOP_SEAM_BAND = 18.0              # solid stripe across the middle carries the seam magnets
 LEFT_SEAM = (D / 2, 245.0)        # x, z
 REAR_SEAM = (140.0, 235.0)        # y, z
@@ -236,12 +237,12 @@ def floor_plate():
         return any(f.bounding_box().min.X - 6 < x < f.bounding_box().max.X + 6 and
                    f.bounding_box().min.Y - 6 < y < f.bounding_box().max.Y + 6 for f in fps)
     for x, y in RAIL_BOLTS:
-        if near_bracket(x, y) or any(abs(x - fx) < 20 and abs(y - fy) < 20 for fx, fy in FOOT_XY):
+        if near_bracket(x, y) or any(abs(x - fx) < 30 and abs(y - fy) < 30 for fx, fy in FOOT_XY):
             continue
         p -= cyl("z", (x, y, -t / 2), P.M5_CLEAR / 2, t + 2)
         p -= cyl("z", (x, y, -t + 1.5 - 0.01), 5.3, 3.0)                    # head from below
-    for x, y in FOOT_XY:
-        p -= cyl("z", (x, y, -t / 2), FOOT_PILLAR_R + 0.4, t + 2)
+    for x, y in FOOT_XY:                                                     # the feet pass through to the rails
+        p -= foot_body_box(x, y, -t - 1, 1, grow=0.4)
     # stay inside the skirt wall where the bottom chamfers come in
     band = clip(box(X_F - 1, Y_L - 1, -t - 0.5, X_R + 1, Y_R + 1, -P.FLOOR_PLATE_T))
     ends = [f for f in band.faces() if abs(f.normal_at().Z) > 0.99]
@@ -251,9 +252,21 @@ def floor_plate():
 
 # feet: centred under the front (x 10) and rear (x 420) bottom rails' slots
 FOOT_X, FOOT_Y = 30.0, 40.0   # 30 in x keeps the rear feet within the flat rear face
-FOOT_PILLAR_R = 8.0           # solid pillar from the foot base up to the rail
+FOOT_BODY = (26.0, 36.0)      # solid block above the bottom plate (the plate rests on the 2 mm step)
 FOOT_PAD_T = 3.0              # TPU pad pressed into the base
-FOOT_XY = [(S / 2, 43.0), (S / 2, 237.0), (D - S / 2, 43.0), (D - S / 2, 237.0)]
+FOOT_INSET = 8.0              # bolt (rail slot centre) to the block's outer end
+FOOT_XY = [(S / 2, 43.0), (S / 2, 237.0), (D - S / 2, 43.0), (D - S / 2, 237.0)]   # bolt positions (rail slots)
+
+
+def foot_centre(x, y):
+    """Block centre: shifted inward so the feet stay clear of the front/rear faces."""
+    sx = 1 if x < D / 2 else -1
+    return x + sx * (FOOT_X / 2 - FOOT_INSET), y
+
+
+def foot_body_box(x, y, z0, z1, grow=0.0):
+    cx, cy = foot_centre(x, y)
+    return box(cx - FOOT_BODY[0] / 2 - grow, cy - FOOT_BODY[1] / 2 - grow, z0, cx + FOOT_BODY[0] / 2 + grow, cy + FOOT_BODY[1] / 2 + grow, z1)
 
 
 def base_skirt():
@@ -281,25 +294,29 @@ def base_skirt():
     edge, bt = 6.0, 3.0
     yl, yr = Y_L + CH_BL, Y_R - CH_BR                 # flat bottom face between the bottom chamfers
     plate = clip(box(X_F - 1, Y_L - 1, Z_BOT, X_R + 1, Y_R + 1, Z_BOT + bt)) - ring
-    fx0, fx1 = FOOT_XY[0][0] + FOOT_X / 2 + edge, FOOT_XY[2][0] - FOOT_X / 2 - edge
+    fx0, fx1 = VENT_X
     plate -= slant_vents([(fx0, yl + edge, fx1, yr - edge)], Z_BOT - 1, Z_BOT + bt + 1, axis="z", h=36.0, pitch_v=43.0,
                          seams_u=[BOTTOM_SEAM_X])
-    for x, y in FOOT_XY:                                                   # foot pillars pass through
-        plate -= cyl("z", (x, y, Z_BOT + bt / 2), FOOT_PILLAR_R + 0.4, bt + 2)
+    for x, y in FOOT_XY:                                                   # the feet pass through; the plate rests on their step
+        plate -= foot_body_box(x, y, Z_BOT - 1, Z_BOT + bt + 1, grow=0.4)
     parts.update(split("bottom_plate", plate, xs=[BOTTOM_SEAM_X]))
 
-    # feet: one solid printed part each (PETG-CF, 100 % infill): base under the
-    # bottom plate + pillar straight up to the rail; M5 x 40 from below into a
-    # T-nut in the rail; TPU pad pressed into the base covers the bolt head.
-    # Load path: floor -> pad -> solid foot -> aluminium. The bottom plate rests
-    # on the foot bases (unscrew the feet to take it off).
+    # feet: one solid printed block each (PETG-CF, 100 % infill), from the floor
+    # straight up to the front / rear bottom rail, inset from the faces; M5 from
+    # below into a T-nut in the rail (head recessed, under the TPU pad). The
+    # bottom plate rests on the 2 mm step at Z_BOT (unscrew the feet to take it
+    # off). Load path: floor -> pad -> solid block -> aluminium.
     for i, (x, y) in enumerate(FOOT_XY):
-        foot = box(x - FOOT_X / 2, y - FOOT_Y / 2, -P.FEET_H, x + FOOT_X / 2, y + FOOT_Y / 2, Z_BOT)
-        foot = chamfer([e for e in foot.edges() if abs(e.center().Z + P.FEET_H) < 0.01], length=4)
-        foot += cyl("z", (x, y, Z_BOT / 2), FOOT_PILLAR_R, -Z_BOT)
-        foot -= cyl("z", (x, y, (Z_BOT - P.FEET_H) / 2), P.M5_CLEAR / 2, 60)
+        cx, cy = foot_centre(x, y)
+        base = box(cx - FOOT_X / 2, cy - FOOT_Y / 2, -P.FEET_H, cx + FOOT_X / 2, cy + FOOT_Y / 2, Z_BOT)
+        base = chamfer([e for e in base.edges() if abs(e.center().Z + P.FEET_H) < 0.01], length=4)
+        foot = base + foot_body_box(x, y, Z_BOT - 0.01, 0.0)
+        from .brackets import bracket_footprints
+        for fp in bracket_footprints("floor", clear=0.3):                    # notch around a floor bracket under the same rail
+            foot -= fp
+        foot -= cyl("z", (x, y, (0 - P.FEET_H) / 2), P.M5_CLEAR / 2, 60)
         foot -= cyl("z", (x, y, -P.FEET_H + FOOT_PAD_T + 3), 5.0, 6.0)          # bolt head
-        pad = box(x - FOOT_X / 2 + 4, y - FOOT_Y / 2 + 4, -P.FEET_H, x + FOOT_X / 2 - 4, y + FOOT_Y / 2 - 4, -P.FEET_H + FOOT_PAD_T)
+        pad = box(cx - FOOT_X / 2 + 4, cy - FOOT_Y / 2 + 4, -P.FEET_H, cx + FOOT_X / 2 - 4, cy + FOOT_Y / 2 - 4, -P.FEET_H + FOOT_PAD_T)
         foot -= pad
         parts.update(one(f"foot_{i+1}", foot))
         parts.update(one(f"foot_pad_{i+1}", pad, TPU))

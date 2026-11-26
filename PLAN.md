@@ -310,8 +310,8 @@ Fans attach to the bracket with self-tapping fan screws or silicone pins; radiat
 Printed frame (8 mm rim, 3.6 mm, 2 cross ribs) + two crossed layers of 0.6 mm bars, 2 mm pitch (1.4 mm openings), printed face down. No magnets: each sits in a pocket or rim and the cover over it holds it.
 | Side | Inlays | Located by | Held by |
 |---|---|---|---|
-| Top | 2 × 181 × 236 (side by side, gap at the seam for the top cover magnets) | rebates in the top plate | press ribs under the top cover |
-| Bottom | 2 × 181 × 236 (same part as top) | 2 mm rim on the bottom plate | gravity; they come off with the bottom plate |
+| Top | 2 × 162 × 236 (side by side, gap at the seam for the top cover magnets) | rebates in the top plate | press ribs under the top cover |
+| Bottom | 2 × 162 × 236 (same part as top) | 2 mm rim on the bottom plate | gravity; they come off with the bottom plate |
 | Front | 3 × 250 × 146 | pockets in the front cover | the fin cover in front |
 
 **Front cover** (replaces the cassette): 5 mm plate directly on the frame's front faces (no spacers), 8 × M5 button heads into front-face slots (each of its 4 tiles has ≥ 2, so no glue), solid behind the mesh except openings over the 3 fans; the screws sit under the inlays. Fin cover magnets moved to the cover's side borders and the bands between the inlays.
@@ -322,5 +322,6 @@ Printed frame (8 mm rim, 3.6 mm, 2 cross ribs) + two crossed layers of 0.6 mm ba
 
 ### Brackets internal, feet into the frame (2026-11-26)
 - The brackets are internal parts again: **continuous 10 mm top plate** over the top brackets (pockets underneath, openings only over the fans, rebates for the inlays) and **continuous 10 mm floor plate** under the floor brackets (pockets on its upper side, inside the skirt). Case height 533 mm.
-- **Feet:** each foot is **one solid printed part** (PETG-CF, 100 % infill): base + 16 mm pillar straight up to the front/rear bottom rail, M5 × 40 from below into a T-nut; TPU pad pressed into the base. Load path floor → pad → solid foot → aluminium; floor and bottom plates only have clearance holes. The bottom plate rests on the foot bases (unscrew the feet to remove it).
+- **Feet:** each foot is **one solid printed block** (PETG-CF, 100 % infill), 30 × 40 mm at the floor, 26 × 36 mm above the bottom plate, straight up to the front/rear bottom rail; inset from the front/rear faces (bolt 8 mm from the block's outer end); M5 from below into a T-nut, head under a pressed-in TPU pad. The bottom plate and floor plate have block-sized cut-outs; the bottom plate rests on the blocks' 2 mm step (unscrew the feet to remove it). The rear-right block is notched in its top 5 mm around the rear floor fan's bracket (still 17 × 36 mm on the aluminium). Load path floor → pad → solid block → aluminium.
+- **Vents:** the slot fields on the top cover and the bottom plate share the same x range (38–392 mm); the 4 top/bottom mesh inlays are now 162 × 236 mm at matching positions.
 - **Sled:** now also screwed along its top edge into the top tray rail's front face (3 × M5), in addition to the bottom edge (3) and both posts (5).
