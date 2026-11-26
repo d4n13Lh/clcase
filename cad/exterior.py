@@ -102,22 +102,13 @@ def cover_zone():
     return layer & allowed
 
 
-# The 10 mm front plate (x -10..0) has the full front outline of the case
-# and is screwed to the frame. The fin cover's edges wrap around the front
-# plate's edges only (a lip in a matching step, flush outside), so the top
-# cover and the side panels come off independently. The top lip rests on the
-# plate's top edge and carries the cover; lift it slightly and pull forward.
-LIP_T = 2.5                   # lip thickness
-LIP_D = 6.5                   # lip depth over the front plate's edge
-LIP_GAP = 0.2
-
-
-@lru_cache(maxsize=2)
-def lip_ring(grow=0.0):
-    outline = make_face(Polyline(*_chamfered(Y_L, Z_BOT, Y_R, Z_TOP, CH_BL, CH_BR, CH_TR, CH_TL), close=True))
-    ring = outline - offset(outline, amount=-(LIP_T + grow))
-    x0 = X_F + FIN_DEPTH - 0.01
-    return Pos(x0, 0, 0) * (Rot(Z=90) * Rot(X=90) * extrude(ring, amount=LIP_D + grow + 0.01))
+# The 10 mm front plate (x -10..0) is only as large as the frame's front
+# (y 0..W, z 0..H) and is screwed to it. The fin cover's edge runs back 10 mm
+# all round and surrounds the plate (flush with the sides, top and bottom),
+# so the plate never shows and the top cover / side panels come off
+# independently. The cover's top edge rests on the plate and carries it;
+# lift it slightly and pull forward.
+PLATE_GAP = 0.2
 
 
 def clip(part):
@@ -486,7 +477,7 @@ def front_panel():
     # front-face slots (every tile >= 2, so the tiles need no glue). Pockets
     # take the 3 mesh inlays from the front; the fin cover in front holds them.
     from .brackets import IN_POCKET, inlay_box
-    fc = (hull() & box(FRONT_IN, Y_L - 10, Z_BOT - 10, 0, Y_R + 10, Z_TOP + 10)) - lip_ring(LIP_GAP)   # full front outline
+    fc = box(FRONT_IN, 0, 0, 0, W, H)                                         # the frame's front outline
     for pk in inlay_box("mesh_inlay_front", grow=0.2, t0=-1.0, t1=IN_POCKET):
         fc -= pk                                                               # inlay pocket
     from .brackets import FRONT_ZC
@@ -502,7 +493,7 @@ def front_panel():
     out.update(split("mesh_cover_front", fc, ys=[140], zs=[160, 330]))
 
     # exchangeable fin cover: solid frame around the edge, fins inset inside it
-    cover = cover_zone() + lip_ring(0.0)
+    cover = cover_zone()
     outline = make_face(Polyline(*_chamfered(Y_L, Z_BOT, Y_R, Z_TOP, CH_BL, CH_BR, CH_TR, CH_TL), close=True))
 
     def at_x(face, x):                       # (y, z) sketch -> plane x = const
@@ -526,6 +517,9 @@ def front_panel():
     for y, z in MAG_POS:
         slots_ -= _gabled_fill(z - 7, z + 7, RIB_T) & box(COVER_BACK - 30, y - 7, z - 7, COVER_BACK + 3, y + 7, z + 7)
     cover -= slots_
+    # edge runs back around the front plate
+    cover += (hull() & box(COVER_BACK - 0.01, Y_L - 10, Z_BOT - 10, 0, Y_R + 10, Z_TOP + 10)) \
+        - box(COVER_BACK - 1, -PLATE_GAP, -PLATE_GAP, 1, W + PLATE_GAP, H + PLATE_GAP)
     if FIN_INSET > 0:
         cover -= inner & box(X_F - 1, Y_L - 1, Z_BOT - 1, X_F + FIN_INSET, Y_R + 1, Z_TOP + 1)   # blades behind the frame face
     for y, z in MAG_POS:
