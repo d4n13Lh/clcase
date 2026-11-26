@@ -515,7 +515,9 @@ def front_panel():
     for zr in RIB_Z:
         slots_ -= _gabled_fill(zr - 3, zr + 3, RIB_T)
     for y, z in MAG_POS:
-        slots_ -= _gabled_fill(z - 7, z + 7, RIB_T) & box(COVER_BACK - 30, y - 7, z - 7, COVER_BACK + 3, y + 7, z + 7)
+        ya = min([g0 for g0, g1 in _fin_gaps() if g1 > y - 7] + [y - 7]) - 0.5      # pad fills every gap it touches,
+        yb = max([g1 for g0, g1 in _fin_gaps() if g0 < y + 7] + [y + 7]) + 0.5      # blade to blade
+        slots_ -= _gabled_fill(z - 7, z + 7, RIB_T) & box(COVER_BACK - 30, ya, z - 7, COVER_BACK + 3, yb, z + 7)
     cover -= slots_
     # edge runs back around the front plate
     cover += (hull() & box(COVER_BACK - 0.01, Y_L - 10, Z_BOT - 10, 0, Y_R + 10, Z_TOP + 10)) \
