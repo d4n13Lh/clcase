@@ -308,7 +308,7 @@ def hardware():
     # power micro switch (Omron D2F-01 size) on the back of the front cover, behind the button
     from .exterior import BUTTON_Z, button_fin_y
     yf, zc = button_fin_y(), sum(BUTTON_Z) / 2
-    out.update(one("power_microswitch", box(0.5, yf - 2.9, zc - 6.4, 7.0, yf + 2.9, zc + 6.4), METAL))   # behind the front cover
+    out.update(one("power_microswitch", box(-4.5, yf - 2.9, zc - 6.4, 2.0, yf + 2.9, zc + 6.4), METAL))   # in the front plate's switch window
     psu_b = box(D, S - 5, S - 5, D + 2, S + P.PSU_H + 5, S + P.PSU_W + 5) - box(D - 1, S + 3, S + 3, D + 3, S + P.PSU_H - 3, S + P.PSU_W - 3)
     out.update(one("psu_rear_bracket_steel", psu_b, METAL))
     gb = box(D, gpu_y0 - 4, P.GPU_Z0 - 9, D + 2, W - S + 2, P.GPU_Z0 + P.GPU_MAX_H + 9)

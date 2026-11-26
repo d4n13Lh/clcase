@@ -220,5 +220,5 @@ def inlay_box(name_prefix, grow=0.0, t0=0.0, t1=IN_T):
     return res
 
 
-FRONT_COVER_X0 = P.FRONT_FAN_X0               # front cover x -5..0 (its front face)
+FRONT_COVER_X0 = P.FRONT_FAN_X0               # front plate x -10..0 (its front face)
 FLOOR_INLAY_Z = -17.0                         # top of the bottom plate (exterior.Z_BOT + 3)

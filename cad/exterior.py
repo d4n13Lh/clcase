@@ -85,7 +85,7 @@ def hull():
     return h
 
 
-FIN_DEPTH = 25.0      # depth of the fin cover, measured front to back
+FIN_DEPTH = 20.0      # depth of the fin cover, measured front to back (the 10 mm front plate behind it)
 
 
 @lru_cache(maxsize=1)
@@ -102,28 +102,27 @@ def cover_zone():
     return layer & allowed
 
 
-# the fin cover's edges wrap around the case: a lip runs back over the
-# sides, the side chamfers and the top (not the bottom: the skirt is only 3 mm).
-# The parts under it get a matching step, so the outside stays flush. The
-# top lip rests on the top cover's front edge and carries the cover's weight;
-# lift the cover slightly and pull it forward to take it off.
+# The 10 mm front plate (x -10..0) has the full front outline of the case
+# and is screwed to the frame. The fin cover's edges wrap around the front
+# plate's edges only (a lip in a matching step, flush outside), so the top
+# cover and the side panels come off independently. The top lip rests on the
+# plate's top edge and carries the cover; lift it slightly and pull forward.
 LIP_T = 2.5                   # lip thickness
-LIP_D = 6.5                   # lip depth behind the fin cover (window side: the acrylic starts at x 2)
+LIP_D = 6.5                   # lip depth over the front plate's edge
 LIP_GAP = 0.2
 
 
 @lru_cache(maxsize=2)
-def lip_zone(grow=0.0):
+def lip_ring(grow=0.0):
     outline = make_face(Polyline(*_chamfered(Y_L, Z_BOT, Y_R, Z_TOP, CH_BL, CH_BR, CH_TR, CH_TL), close=True))
     ring = outline - offset(outline, amount=-(LIP_T + grow))
     x0 = X_F + FIN_DEPTH - 0.01
-    prism = Pos(x0, 0, 0) * (Rot(Z=90) * Rot(X=90) * extrude(ring, amount=LIP_D + grow + 0.01))
-    return prism & box(x0 - 1, Y_L - 10, -P.FLOOR_PLATE_T, X_R, Y_R + 10, Z_TOP + 10)
+    return Pos(x0, 0, 0) * (Rot(Z=90) * Rot(X=90) * extrude(ring, amount=LIP_D + grow + 0.01))
 
 
 def clip(part):
-    """Body parts: inside the hull, behind the fin cover and under its lip."""
-    return (part & hull()) - cover_zone() - lip_zone(LIP_GAP)
+    """Body parts: inside the hull, behind the front plate (x >= 0)."""
+    return (part & hull()) - box(X_F - 10, Y_L - 10, Z_BOT - 10, 0, Y_R + 10, Z_TOP + 10)
 
 
 def fins(axis, u0, u1, v0, v1, w0, w1, slot=6.0, pitch=8.5, along="u"):
@@ -439,7 +438,8 @@ def button_fin_y():
 # front cover screws (y, z) into the front-face slots: left post, front bar,
 # right post, front bottom / top rails
 FRONT_COVER_SCREWS = [(S / 2, 60.0), (S / 2, 410.0), (P.TRAY_Y - S / 2, 60.0), (P.TRAY_Y - S / 2, 410.0),
-                      (W - S / 2, 60.0), (W - S / 2, 410.0), (FAN_YC, S / 2), (FAN_YC, H - S / 2)]
+                      (W - S / 2, 60.0), (W - S / 2, 410.0), (FAN_YC, S / 2), (FAN_YC, H - S / 2),
+                      (S / 2, 200.0), (P.TRAY_Y - S / 2, 245.0), (W - S / 2, 200.0), (W - S / 2, 290.0)]   # >= 2 per tile
 
 
 RIB_T = 5.0                   # rib / magnet pad thickness at the middle of a fin gap (10 x 3 magnet: 1.8 mm behind)
@@ -486,23 +486,23 @@ def front_panel():
     # front-face slots (every tile >= 2, so the tiles need no glue). Pockets
     # take the 3 mesh inlays from the front; the fin cover in front holds them.
     from .brackets import IN_POCKET, inlay_box
-    fc = clip(box(FRONT_IN, 0, -P.FLOOR_PLATE_T, 0, W, Z_PLATE))
+    fc = (hull() & box(FRONT_IN, Y_L - 10, Z_BOT - 10, 0, Y_R + 10, Z_TOP + 10)) - lip_ring(LIP_GAP)   # full front outline
     for pk in inlay_box("mesh_inlay_front", grow=0.2, t0=-1.0, t1=IN_POCKET):
         fc -= pk                                                               # inlay pocket
     from .brackets import FRONT_ZC
     for zc in FRONT_ZC:                                                        # air openings only over the fans; solid behind the rest of the mesh
-        fc -= cyl("x", (FRONT_IN / 2, FAN_YC, zc), P.FAN140 / 2 - 4, 12)
+        fc -= cyl("x", (FRONT_IN / 2, FAN_YC, zc), P.FAN140 / 2 - 4, -FRONT_IN + 2)
     for y, z in FRONT_COVER_SCREWS:
-        fc -= cyl("x", (FRONT_IN / 2, y, z), P.M5_CLEAR / 2, 10)
-        fc -= cyl("x", (FRONT_IN + 1.5 - 0.01, y, z), 5.25, 3.0)                # button head (Ø 9.5) sits flush
+        fc -= cyl("x", (FRONT_IN / 2, y, z), P.M5_CLEAR / 2, -FRONT_IN + 2)
+        fc -= cyl("x", (FRONT_IN + 3.35 - 0.01, y, z), 5.25, 6.7)               # button head (Ø 9.5) below the inlay pockets
     for y, z in MAG_POS:                                                       # fin cover magnets (10 x 3, 1.8 mm behind)
         fc -= cyl("x", (FRONT_IN + MAGNET[1] / 2 - 0.01, y, z), MAGNET[0] / 2, MAGNET[1])
     yf = button_fin_y()
     fc -= box(FRONT_IN - 1, yf - 4, BUTTON_Z[0] + 6, 1, yf + 4, BUTTON_Z[1] - 6)   # switch lever + LED window
-    out.update(split("mesh_cover_front", fc, ys=[140], zs=[235]))
+    out.update(split("mesh_cover_front", fc, ys=[140], zs=[160, 330]))
 
     # exchangeable fin cover: solid frame around the edge, fins inset inside it
-    cover = cover_zone() + lip_zone(0.0)
+    cover = cover_zone() + lip_ring(0.0)
     outline = make_face(Polyline(*_chamfered(Y_L, Z_BOT, Y_R, Z_TOP, CH_BL, CH_BR, CH_TR, CH_TL), close=True))
 
     def at_x(face, x):                       # (y, z) sketch -> plane x = const

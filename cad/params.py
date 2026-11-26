@@ -115,7 +115,7 @@ FAN120_HOLES = 105.0
 FAN_SCREW_CLEAR = 4.6   # clearance for standard self-tapping fan screws
 M5_CLEAR = 5.5
 FAN_Y0 = 115.0          # main-chamber fan rows between tray (115) and right posts (260)
-FRONT_FAN_X0 = -5.0     # front fans sit in front of the fan tiles (x 20..23), 5 mm into the front panel zone
+FRONT_FAN_X0 = -10.0    # front face of the 10 mm front plate (x -10..0), which lies on the frame's front faces
 FRONT_FAN_POST_X = 23.0 # rear face of the front fan carriers (they span the two front corner posts)
 FAN_TILE_T = 3.0
 
