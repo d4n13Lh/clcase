@@ -312,8 +312,6 @@ def hardware():
     from .exterior import DOWEL_D, DOWEL_L, DOWEL_X, FRONT_DOWELS
     for i, (y, z) in enumerate(FRONT_DOWELS):                      # steel dowels across the front plate's seams
         out.update(one(f"dowel_front_{i+1}", cyl("z", (DOWEL_X, y, z), DOWEL_D / 2, DOWEL_L), METAL))
-    psu_b = box(D, S - 5, S - 5, D + 2, S + P.PSU_H + 5, S + P.PSU_W + 5) - box(D - 1, S + 3, S + 3, D + 3, S + P.PSU_H - 3, S + P.PSU_W - 3)
-    out.update(one("psu_rear_bracket_steel", psu_b, METAL))
     gb = box(D, gpu_y0 - 4, P.GPU_Z0 - 9, D + 2, W - S + 2, P.GPU_Z0 + P.GPU_MAX_H + 9)
     gb -= box(D - 1, gpu_y0, P.GPU_Z0, D + 3, gpu_y0 + P.GPU_MAX_T, P.GPU_Z0 + P.GPU_MAX_H)
     out.update(one("gpu_vertical_bracket_steel", gb, METAL))

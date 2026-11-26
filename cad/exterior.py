@@ -10,7 +10,7 @@ LED strip behind each.
 from functools import lru_cache
 
 from build123d import (
-    Axis, Polyline, Pos, Rot, chamfer, extrude, loft, make_face, offset,
+    Align, Axis, Cone, Polyline, Pos, Rot, chamfer, extrude, loft, make_face, offset,
 )
 
 from . import params as P
@@ -153,7 +153,18 @@ VENT_X = (38.0, 392.0)            # slot fields on the top cover AND the bottom 
 TOP_SLOT_X = VENT_X
 TOP_SEAM_BAND = 18.0              # solid stripe across the middle carries the seam magnets
 LEFT_SEAM = (D / 2, 245.0)        # x, z
-REAR_SEAM = (140.0, 235.0)        # y, z
+_BOARD_Y = P.TRAY_Y + P.TRAY_T + P.STANDOFF + P.BOARD_T
+REAR_SEAM = (_BOARD_Y - 1, 235.0)  # y = the I/O opening's left edge; z (right column)
+REAR_LEFT_Z = (197.0, 340.0)       # left column: top of the PSU bracket, panel seam above it
+# PSU bracket (printed, 5 mm, flush in the rear panel): ATX holes (No. 6-32) per
+# the ATX12V PSU design guide, rear view with the fan side up, from its
+# bottom-left corner: (6, 80), (144, 80), (6, 16), (120, 6). Fan side = the edge
+# with both holes 6 mm in. Installed: fan to the left panel (design y 20), so
+# v from the fan side -> y = 20 + v, u -> z = 170 - u (AC inlet low).
+PSU_HOLES_UV = [(6.0, 80.0), (144.0, 80.0), (6.0, 16.0), (120.0, 6.0)]
+# M5 into the frame on a 2 x 3 grid: rows on the rear bottom rail's and the
+# PSU rail's slots (z 10 / 182), columns y 10 (rear-left post) / 55 / 100
+PSU_BR_SCREWS = [(y, z) for z in (S / 2, P.PSU_RAIL_Z + S / 2) for y in (S / 2, 55.0, 100.0)]
 
 
 def _split_free(free, seams_u=(), seams_v=(), band=SEAM_BAND):
@@ -665,8 +676,7 @@ def rear_panel():
     p -= box(D - 1, board_y - 1, P.BOARD_Z0 - 1, X_R + 1, board_y + P.IO_H + 1, P.BOARD_Z0 + P.IO_L + 1)
     gpu_y0 = board_y + P.GPU_GAP_TO_BOARD
     p -= box(D - 1, gpu_y0, P.GPU_Z0, X_R + 1, gpu_y0 + P.GPU_MAX_T, P.GPU_Z0 + P.GPU_MAX_H)
-    p -= box(D - 1, S + 3, S + 3, X_R + 1, S + P.PSU_H - 3, S + P.PSU_W - 3)
-    p -= box(D - 1, S - 6, S - 6, D + 2, S + P.PSU_H + 6, S + P.PSU_W + 6)
+    p -= box(D - 1, Y_L - 2, -50, X_R + 1, REAR_SEAM[0], REAR_LEFT_Z[0])    # the PSU bracket takes the lower-left corner
     p -= box(D - 1, gpu_y0 - 5, P.GPU_Z0 - 10, D + 2, W - S + 3, P.GPU_Z0 + P.GPU_MAX_H + 10)
     # slanted slot vents (MODCASE-style cutouts), only whole slots that fit in
     # the free areas: clear of the openings, bracket pockets and the frame
@@ -677,5 +687,37 @@ def rear_panel():
         (board_y + P.IO_H + 4, S + 3, gpu_post_y - 3, P.GPU_Z0 - 13),       # beside the I/O, below the GPU
         (P.TRAY_Y + 3, P.GPU_Z0 + P.GPU_MAX_H + 13, gpu_post_y - 3, H - S - 3),  # above the GPU
     ]
-    p -= slant_vents(free, D - 1, X_R + 1, axis="x", seams_u=[REAR_SEAM[0]], seams_v=[REAR_SEAM[1]])
-    return split("rear_panel", p, ys=[REAR_SEAM[0]], zs=[REAR_SEAM[1]])
+    p -= slant_vents(free, D - 1, X_R + 1, axis="x", seams_u=[REAR_SEAM[0]], seams_v=[REAR_SEAM[1], REAR_LEFT_Z[1]])
+    left = p & box(D - 1, Y_L - 2, -50, X_R + 1, REAR_SEAM[0], Z_TOP + 10)
+    right = p - box(D - 1, Y_L - 2, -50, X_R + 1, REAR_SEAM[0], Z_TOP + 10)
+    out = {}
+    tiles = list(split("t", left, zs=[REAR_LEFT_Z[1]]).values()) + list(split("t", right, zs=[REAR_SEAM[1]]).values())
+    for i, part in enumerate(tiles):
+        part.label = f"rear_panel_{i + 1}"
+        out[part.label] = part
+    out.update(psu_bracket())
+    return out
+
+
+def psu_holes():
+    """ATX hole centres in design (y, z) on the PSU's rear face."""
+    return [(S + v, S + P.PSU_W - u) for u, v in [(u, P.PSU_H - y) for u, y in PSU_HOLES_UV]]
+
+
+def psu_bracket():
+    """5 mm printed plate in the rear panel's lower-left corner: 4 x 6-32 into
+    the PSU, 6 x M5 (countersunk) into the rear-left post, the rear bottom rail
+    and the PSU rail. The panel tiles come off without touching it."""
+    b = clip(box(D, Y_L - 1, -P.FLOOR_PLATE_T, X_R, REAR_SEAM[0], REAR_LEFT_Z[0]))
+    b += box(P.TRAY_POST_REAR_X + S, 25.0, P.PSU_RAIL_Z + 1, D + 0.01, 105.0, P.PSU_RAIL_Z + S - 1)   # boss onto the PSU rail (rear face x 428.2)
+    opening = box(D - 3, S + 4, S + 4, X_R + 1, S + P.PSU_H - 4, S + P.PSU_W - 4)
+    for y, z in psu_holes():
+        opening -= box(D - 4, y - 6, z - 6, X_R + 2, y + 6, z + 6)                      # solid pads around the PSU screws
+    b -= opening
+    for y, z in psu_holes():
+        b -= cyl("x", (D + 2.5, y, z), 1.85, 8)                                          # 6-32 clearance
+        b -= Pos(X_R + 0.01, y, z) * (Rot(Y=-90) * Cone(3.6, 1.85, 1.76, align=(Align.CENTER, Align.CENTER, Align.MIN)))
+    for y, z in PSU_BR_SCREWS:
+        b -= cyl("x", (D, y, z), P.M5_CLEAR / 2, 14)
+        b -= Pos(X_R + 0.01, y, z) * (Rot(Y=-90) * Cone(5.1, P.M5_CLEAR / 2, 2.4, align=(Align.CENTER, Align.CENTER, Align.MIN)))
+    return one("psu_bracket", b)
