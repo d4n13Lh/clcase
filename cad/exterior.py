@@ -586,7 +586,7 @@ def front_panel():
     cover -= yz_prism(PLUNGER_W + 4.6, PLUNGER_H + 4.6, PLUNGER_CH, COVER_BACK - 4, COVER_BACK + 1)  # flange pocket
     for z in FRONT_SPLIT_Z:                                   # seams shown as deliberate grooves
         cover -= _seam_groove(z)
-    out.update(split("front_cover", cover, ys=[140], zs=FRONT_SPLIT_Z))   # y 140 runs inside a blade, z on the ribs
+    out.update(split("front_cover", cover, ys=[(Y_L + Y_R) / 2], zs=FRONT_SPLIT_Z))   # y 139: centre of the case and of the middle blade; z on the ribs
     plunger = yz_prism(PLUNGER_W, PLUNGER_H, PLUNGER_CH, xf, COVER_BACK - 2)   # flush with the fin fronts, proud of the recessed island
     plunger += yz_prism(PLUNGER_W + 4, PLUNGER_H + 4, PLUNGER_CH, COVER_BACK - 3.8, COVER_BACK - 2)   # stop flange
     out.update(light("light_power_button", plunger))                           # translucent: glows from the LED behind
