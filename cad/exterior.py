@@ -415,6 +415,18 @@ EDGE_MAG_Y = (7.5, 272.5)
 FRONT_MESH_T = 4.0
 FRONT_SPLIT_Y = [110.0]       # plate seams: left of the fan openings (y 119..251)
 FRONT_SPLIT_Z = [165.0, 305.0]   # between the fan openings, on the fin cover ribs
+SEAM_GROOVE = 1.0             # 90° V-groove (2 wide, 1 deep) across the fin cover at its z seams
+
+
+def _seam_groove(z):
+    """V-groove cutter around the fin cover's front and side faces at height z."""
+    g = SEAM_GROOVE
+    def prism(pts, d, amount):
+        return extrude(make_face(Polyline(*pts, close=True)), amount=amount, dir=d)
+    c = prism([(X_F - g, Y_L - 5, z - 2 * g), (X_F + g, Y_L - 5, z), (X_F - g, Y_L - 5, z + 2 * g)], (0, 1, 0), Y_R - Y_L + 10)
+    for y, sgn in ((Y_L, 1), (Y_R, -1)):
+        c += prism([(X_F - 5, y - sgn * g, z - 2 * g), (X_F - 5, y + sgn * g, z), (X_F - 5, y - sgn * g, z + 2 * g)], (1, 0, 0), -X_F + 10)
+    return c
 RIB_Z = (165.0, 305.0)                # hidden ribs at the back of the fins: between the front fans (openings end 161 / 301, start 169 / 309)
 BLIND_SKIN = 5.0              # back skin where the fins are blind
 COVER_FRAME = 4.0             # frame width at the front face
@@ -561,6 +573,8 @@ def front_panel():
     cover += yz_prism(ISLAND_W, zb1 - zb0, ISLAND_CH, xf + ISLAND_RECESS, COVER_BACK)
     cover -= yz_prism(PLUNGER_W + 0.6, PLUNGER_H + 0.6, PLUNGER_CH, xf - 1, COVER_BACK + 1)          # guide
     cover -= yz_prism(PLUNGER_W + 4.6, PLUNGER_H + 4.6, PLUNGER_CH, COVER_BACK - 4, COVER_BACK + 1)  # flange pocket
+    for z in FRONT_SPLIT_Z:                                   # seams shown as deliberate grooves
+        cover -= _seam_groove(z)
     out.update(split("front_cover", cover, ys=[140], zs=FRONT_SPLIT_Z))   # y 140 runs inside a blade, z on the ribs
     plunger = yz_prism(PLUNGER_W, PLUNGER_H, PLUNGER_CH, xf, COVER_BACK - 2)   # flush with the fin fronts, proud of the recessed island
     plunger += yz_prism(PLUNGER_W + 4, PLUNGER_H + 4, PLUNGER_CH, COVER_BACK - 3.8, COVER_BACK - 2)   # stop flange
