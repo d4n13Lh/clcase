@@ -102,9 +102,28 @@ def cover_zone():
     return layer & allowed
 
 
+# the fin cover's edges wrap around the case: a lip runs back over the
+# sides, the side chamfers and the top (not the bottom: the skirt is only 3 mm).
+# The parts under it get a matching step, so the outside stays flush. The
+# top lip rests on the top cover's front edge and carries the cover's weight;
+# lift the cover slightly and pull it forward to take it off.
+LIP_T = 2.5                   # lip thickness
+LIP_D = 6.5                   # lip depth behind the fin cover (window side: the acrylic starts at x 2)
+LIP_GAP = 0.2
+
+
+@lru_cache(maxsize=2)
+def lip_zone(grow=0.0):
+    outline = make_face(Polyline(*_chamfered(Y_L, Z_BOT, Y_R, Z_TOP, CH_BL, CH_BR, CH_TR, CH_TL), close=True))
+    ring = outline - offset(outline, amount=-(LIP_T + grow))
+    x0 = X_F + FIN_DEPTH - 0.01
+    prism = Pos(x0, 0, 0) * (Rot(Z=90) * Rot(X=90) * extrude(ring, amount=LIP_D + grow + 0.01))
+    return prism & box(x0 - 1, Y_L - 10, -P.FLOOR_PLATE_T, X_R, Y_R + 10, Z_TOP + 10)
+
+
 def clip(part):
-    """Body parts: inside the hull and behind the fin cover."""
-    return (part & hull()) - cover_zone()
+    """Body parts: inside the hull, behind the fin cover and under its lip."""
+    return (part & hull()) - cover_zone() - lip_zone(LIP_GAP)
 
 
 def fins(axis, u0, u1, v0, v1, w0, w1, slot=6.0, pitch=8.5, along="u"):
@@ -397,8 +416,7 @@ COVER_BACK = X_F + FIN_DEPTH  # cover / fixed frame interface on the flat front
 # on the solid parts of the fixed frame (outside the fan opening), on the cover's back ribs
 # fin cover magnets: in the front cover's solid side borders and the bands
 # between the front mesh inlays; pads on the fin cover's hidden back ribs
-MAG_POS = [(7.5, 80.0), (272.5, 80.0), (7.5, 400.0), (272.5, 400.0),
-           (70.0, 157.0), (210.0, 157.0), (70.0, 317.0), (210.0, 317.0)]
+MAG_POS = [(7.5, 80.0), (272.5, 80.0), (7.5, 240.0), (272.5, 240.0), (7.5, 400.0), (272.5, 400.0)]   # 3 per side, in the solid border
 RIB_Z = (80.0, 157.0, 317.0, 400.0)   # hidden ribs at the back of the fins
 BLIND_SKIN = 5.0              # back skin where the fins are blind
 COVER_FRAME = 4.0             # frame width at the front face
@@ -484,7 +502,7 @@ def front_panel():
     out.update(split("mesh_cover_front", fc, ys=[140], zs=[235]))
 
     # exchangeable fin cover: solid frame around the edge, fins inset inside it
-    cover = cover_zone()
+    cover = cover_zone() + lip_zone(0.0)
     outline = make_face(Polyline(*_chamfered(Y_L, Z_BOT, Y_R, Z_TOP, CH_BL, CH_BR, CH_TR, CH_TL), close=True))
 
     def at_x(face, x):                       # (y, z) sketch -> plane x = const
