@@ -306,22 +306,33 @@ Still open, in priority order:
 
 Fans attach to the bracket with self-tapping fan screws or silicone pins; radiator: the cooler's long screws (thread still to confirm).
 
-### Mesh inlays (2–3 per side, covering the side)
-Printed frame (8 mm rim, 3.6 mm, 2 cross ribs) + two crossed layers of 0.6 mm bars, 2 mm pitch (1.4 mm openings), printed face down. No magnets: each sits in a pocket or rim and the cover over it holds it.
-| Side | Inlays | Located by | Held by |
-|---|---|---|---|
-| Top | 2 × 162 × 236 (side by side, gap at the seam for the top cover magnets) | rebates in the top plate | press ribs under the top cover |
-| Bottom | 2 × 162 × 236 (same part as top) | 2 mm rim on the bottom plate | gravity; they come off with the bottom plate |
-| Front | 3 × 250 × 146 | pockets in the front cover | the fin cover in front |
+### Mesh inlays (superseded, see "Mesh panels on the covers" below)
 
-**Front cover** (replaces the cassette): 5 mm plate directly on the frame's front faces (no spacers), 8 × M5 button heads into front-face slots (each of its 4 tiles has ≥ 2, so no glue), solid behind the mesh except openings over the 3 fans; the screws sit under the inlays. Fin cover magnets moved to the cover's side borders and the bands between the inlays.
+**Front cover** (replaces the cassette): 5 mm plate directly on the frame's front faces (no spacers), 8 × M5 button heads into front-face slots (each of its 4 tiles has ≥ 2, so no glue), solid except openings over the 3 fans. Fin cover magnets in its solid areas beside the mesh panels.
 
-**Other:** filter drawer removed (bottom inlays replace it); PSU's front edge rests on the bottom tray rail (cradle narrowed); sled bottom edge reaches down in front of the bottom tray rail with 3 M5 into its front face (rear foot gone); printed covers hide the new aluminium in the window view (top tray rail front zone, left bar sides; each 2 × M5); feet back to 4 corners (x 10 / 420, y 43 / 237), bolted through the bottom plate into the rails. Case 465 × 298 × 528 mm.
+**Other:** filter drawer removed (the bottom plate's mesh panels replace it); PSU's front edge rests on the bottom tray rail (cradle narrowed); sled bottom edge reaches down in front of the bottom tray rail with 3 M5 into its front face (rear foot gone); printed covers hide the new aluminium in the window view (top tray rail front zone, left bar sides; each 2 × M5); feet back to 4 corners (x 10 / 420, y 43 / 237), bolted through the bottom plate into the rails. Case 465 × 298 × 528 mm.
 
 **To buy:** +1.6 m 2020 (4 members), drop-in T-nuts + M5 button heads: brackets 20, front cover 8, sled 9, covers 10, top plate/floor plate as before; 28 silicone pins or fan screws; no filter magnets.
 
 ### Brackets internal, feet into the frame (2026-11-26)
-- The brackets are internal parts again: **continuous 10 mm top plate** over the top brackets (pockets underneath, openings only over the fans, rebates for the inlays) and **continuous 10 mm floor plate** under the floor brackets (pockets on its upper side, inside the skirt). Case height 533 mm.
+- The brackets are internal parts again: **continuous 10 mm top plate** over the top brackets (pockets underneath, openings only over the fans) and **continuous 10 mm floor plate** under the floor brackets (pockets on its upper side, inside the skirt). Case height 533 mm.
 - **Feet:** each foot is **one solid printed block** (PETG-CF, 100 % infill), 30 × 40 mm at the floor, 26 × 36 mm above the bottom plate, straight up to the front/rear bottom rail; inset from the front/rear faces (bolt 8 mm from the block's outer end); M5 from below into a T-nut, head under a pressed-in TPU pad. The bottom plate and floor plate have block-sized cut-outs; the bottom plate rests on the blocks' 2 mm step (unscrew the feet to remove it). The rear-right block is notched in its top 5 mm around the rear floor fan's bracket (still 17 × 36 mm on the aluminium). Load path floor → pad → solid block → aluminium.
-- **Vents:** the slot fields on the top cover and the bottom plate share the same x range (38–392 mm); the 4 top/bottom mesh inlays are now 162 × 236 mm at matching positions.
+- **Vents:** the slot fields on the top cover and the bottom plate share the same x range (38–392 mm); x 38–391 mm since the mesh panels.
 - **Sled:** now also screwed along its top edge into the top tray rail's front face (3 × M5), in addition to the bottom edge (3) and both posts (5).
+
+### Mesh panels on the covers (2026-11-26)
+The case-mounted inlays left fans partly unfiltered: they were sized to the vent fields, not the fans. Fan 1 at top and floor sat over the gap between inlays, the front inlays were on a 160 mm pitch against the fans' 140, and the skirt side slots bypassed the floor mesh. Now every intake cover carries its own **mesh panel**, printed separately and **attached only to the cover**, directly behind the cover's whole slot field. Taking the cover off brings its mesh along, and no air reaches a fan without passing mesh. `build/report.md` checks this: "Mesh coverage" lists every slot and every front fan opening.
+
+**Panel:** printed frame (8 mm rim, 3.6 mm, cross ribs) + two crossed layers of 0.6 mm bars at 2 mm pitch (1.4 mm openings), printed mesh face down. 45° bevelled edges slide under 45° dovetail rails on the cover. The covers print outer face on the bed, so the rails print without supports. One M3 screw stops each panel.
+
+| Cover | Panel | Fitting | Stop | Cleaning |
+|---|---|---|---|---|
+| Top cover, 2 halves (magnetic) | A 189 × 213, one per half | dovetails along both long edges; slides out through the half's seam face | end block: M3 horizontally into an insert in the cover's end wall | lift the half off, 1 screw, slide the panel out |
+| Bottom plate, 2 halves | B 178 × 213 (front, clear of the front feet), A (rear) | dovetails along both long edges; slides out through the seam edge | M3 countersunk from below through the plate into the insert in the panel's end block | unscrew the 4 feet, plate halves off, 1 screw each, slide out |
+| Fin cover (magnetic) | C 148 × 140, one per front fan (3) | pocket at the back framed by solid bars (no fin channel bypasses it); drop in, slide 6 mm into the dovetail on the window side | countersunk M3 through the other rim into an insert in the tie bar | pull the fin cover off, 1 screw per panel |
+| Left panel, PSU intake | D = C + tab | in the hollow; drop in, slide 6 mm into the dovetail at the rear end | tab on a boss, M3 into a short insert | left panel off |
+
+- **Removed:** skirt side slots, top-plate rebates, top-cover press ribs, front-cover inlay pockets.
+- **Top cover:** seam magnets moved beside the panels' slide path (y 23 / 253.5); slot rows 5 × 36 at 40 pitch across y 42–238.
+- **To buy:** 8 × M3 heat-set inserts (7 standard + 1 short), 8 × M3 screws (3 button head, 5 countersunk).
+
