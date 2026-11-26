@@ -16,7 +16,7 @@ FEET_H = 35.0           # frame bottom to floor: 17 mm skirt + 15 mm open intake
 PANEL_SIDE = 10.0       # left panel outside the frame (room for 25 mm corner chamfers)
 PANEL_WINDOW = 8.0      # window side: printed bezel with a rebate for 4 mm acrylic
 ACRYLIC_T = 4.0
-PANEL_FRONT = 36.0      # 25 mm deep fin cover + 6 mm front fan cassette (filter pockets) + 5 mm to the fans
+PANEL_FRONT = 30.0      # 25 mm fin cover + 5 mm front cover (holds the mesh inlays) on the frame's front faces
 PANEL_REAR = 5.0        # flat rear panel behind the frame
 TOP_PLATE_T = 5.0       # top fan plate on the top rails; 5 mm so fan-screw and M5 heads sit in counterbores under the mesh
 TOP_COVER_T = 18.0      # magnetic top cover (hollow) with fins, handle pocket and front I/O
@@ -34,7 +34,7 @@ FRAME_D = 430.0         # X
 FRAME_W = 280.0         # Y (+5 so the fan rows clear the post covers)
 FRAME_H = 470.0         # Z
 
-CASE_D = PANEL_FRONT + FRAME_D + PANEL_REAR      # 471
+CASE_D = PANEL_FRONT + FRAME_D + PANEL_REAR      # 465
 CASE_W = PANEL_SIDE + FRAME_W + PANEL_WINDOW     # 298
 CASE_H = FEET_H + FRAME_H + PANEL_TOP            # 528
 
@@ -83,8 +83,9 @@ RAD_L = 394.0           # radiator length (vertical, tubes down)
 RAD_W = 120.0
 RAD_T = 27.0
 FAN120_T = 25.0
-RAD_X0 = 50.0           # front edge of radiator
-RAD_FRAME_T = 0.0       # radiator core sits against the frame's left face; its carriers are outside (cad/carriers.py)
+RAD_X0 = 35.0           # front edge of radiator (centred between the front-left post and the left bar)
+RAD_Y0 = -7.0           # radiator core y -7..20: outside its brackets, 7 mm into the left panel's hollow
+LEFT_BAR_X = 170.0      # left bar (x 170..190): radiator brackets span the front-left post <-> it
 RAD_Z0 = MAIN_FLOOR_Z   # bottom (tube end) of radiator
 
 # --- GPU envelope (vertical, riser) ----------------------------------------

@@ -44,11 +44,16 @@ def build_frame():
     parts.append(profile_2020("post_tray_rear", H - S - (P.PSU_RAIL_Z + S), "z",
                               (P.TRAY_POST_REAR_X, P.TRAY_Y - S, P.PSU_RAIL_Z + S)))
 
-    # the front tray post is anchored top and bottom by short stubs from the
-    # left rails (end-tapped into the rails' inner faces; the post's ends are
-    # screwed into the stubs)
-    parts.append(profile_2020("rail_tray_top", P.TRAY_Y - S, "y", (P.TRAY_POST_FRONT_X, S, H - S)))
-    parts.append(profile_2020("rail_tray_bottom", P.TRAY_Y - S, "y", (P.TRAY_POST_FRONT_X, S, 0)))
+    # fan bracket members: every fan bracket spans 150 mm between two member
+    # faces (slot centres 170 mm apart), see cad/brackets.py
+    #  - tray-line rails top and bottom (also anchor the front tray post; the
+    #    PSU's front edge rests on the bottom one)
+    parts.append(profile_2020("rail_x_top_tray", D - 2 * S, "x", (S, P.TRAY_Y - S, H - S)))
+    parts.append(profile_2020("rail_x_bottom_tray", D - 2 * S, "x", (S, P.TRAY_Y - S, 0)))
+    #  - front bar (front fans span it <-> the right front post)
+    parts.append(profile_2020("post_front_bar", H - 2 * S, "z", (0, P.TRAY_Y - S, S)))
+    #  - left bar (radiator fans span the front-left post <-> it)
+    parts.append(profile_2020("post_left_bar", H - 2 * S, "z", (P.LEFT_BAR_X, 0, S)))
 
     # GPU mount: vertical member at the rear, beside the GPU on the window side,
     # for a metal vertical-GPU bracket

@@ -136,8 +136,8 @@ TOP_SEAM_X = (X_F + FIN_DEPTH + X_R) / 2   # top cover (behind the fin cover): o
 # magnetic top cover: 10 magnet pairs in solid bands (front edge, both sides of the seam, rear edge)
 # front and rear edge rows; seam rows only over the rear chamber (the fan
 # openings are under the seam on the main-chamber side)
-TOP_MAGS = ([(10.0, y) for y in (60.0, 140.0, 220.0)] + [(X_R - 11.0, y) for y in (60.0, 140.0, 220.0)]
-            + [(TOP_SEAM_X + dx, y) for dx in (-9.0, 9.0) for y in (40.0, 95.0)])
+TOP_MAGS = ([(9.0, y) for y in (60.0, 140.0, 220.0)] + [(X_R - 11.0, y) for y in (60.0, 140.0, 220.0)]
+            + [(TOP_SEAM_X + dx, y) for dx in (-9.0, 9.0) for y in (60.0, 140.0, 220.0)])   # outside the top mesh inlays
 TOP_MAG_COVER = (10.2, 3.2)       # 10 × 3 mm magnets in bosses under the cover
 TOP_MAG_PLATE = (10.2, 2.2)       # 10 × 2 mm magnets in the 3 mm top fan plate
 TOP_SLOT_X = (22.0, X_R - 23.0)   # slot field in x (front / rear bands carry magnets)
@@ -217,29 +217,29 @@ def fan_hole_xy(xc, yc, pattern=P.FAN140_HOLES):
 
 
 def floor_plate():
-    """Bolted from below into the bottom rails (M5 + T-nuts). Opening for the
-    two floor fan cassettes (they hook over its edge and drop out below)."""
-    from .carriers import floor_opening
+    """Bolted from below into the bottom rails (M5 + T-nuts). Cut out where
+    the floor fan brackets lie (under the bottom rails)."""
+    from .brackets import bracket_footprints
     t = P.FLOOR_PLATE_T
     p = box(0, 0, -t, D, W, 0)
-    op = floor_opening()
-    ob = op.bounding_box()
-    p -= op
+    fps = bracket_footprints("floor")
+    for fp in fps:
+        p -= fp
+    def under_bracket(x, y):
+        return any(f.bounding_box().min.X - 6 < x < f.bounding_box().max.X + 6 and
+                   f.bounding_box().min.Y - 6 < y < f.bounding_box().max.Y + 6 for f in fps)
     for x, y in RAIL_BOLTS:
-        if ob.min.X - 6 < x < ob.max.X + 6 and ob.min.Y - 6 < y < ob.max.Y + 6:
-            continue                                                         # under the cassettes
-        if any(abs(x - fx) < 15 and abs(y - fy) < 15 for fx, fy in FOOT_XY):
-            continue                                                         # a foot bolt does this job
+        if under_bracket(x, y) or any(abs(x - fx) < 15 and abs(y - fy) < 15 for fx, fy in FOOT_XY):
+            continue
         p -= cyl("z", (x, y, -t / 2), P.M5_CLEAR / 2, t + 2)
     for x, y in FOOT_XY:                                                     # foot bolts pass through into the rails
         p -= cyl("z", (x, y, -t / 2), P.M5_CLEAR / 2, t + 2)
     return split("floor_plate", clip(p), xs=PLATE_SEAMS_X, ys=[140])
 
 
-# feet: centred under the front (x 10) and rear (x 420) bottom rails' slots;
-# front-right one beside the filter drawer's path
+# feet: centred under the front (x 10) and rear (x 420) bottom rails' slots
 FOOT_X, FOOT_Y = 30.0, 40.0   # 30 in x keeps the rear feet within the flat rear face
-FOOT_XY = [(S / 2, 43.0), (S / 2, 95.0), (D - S / 2, 43.0), (D - S / 2, 237.0)]
+FOOT_XY = [(S / 2, 43.0), (S / 2, 237.0), (D - S / 2, 43.0), (D - S / 2, 237.0)]
 
 
 def base_skirt():
@@ -251,18 +251,19 @@ def base_skirt():
     faces = slab.faces()
     ends = [f for f in faces if abs(f.normal_at().Z) > 0.99]
     ring = offset(slab, amount=-t, openings=ends)
-    ring -= box(X_F - 40, 108, -17, 60, 264, z1 + 1)                    # filter drawer opening (front facet)
     # side inlets: small slanted slots (same style as the other vents, scaled to
     # the 15 mm band), kept above the bottom plate
     side_free = [(a, Z_BOT + 5, b, z1 - 2) for a, b in ((60, 190), (260, 400))]
     for y0, y1 in ((Y_L - 5, Y_L + 30), (Y_R - 30, Y_R + 5)):
         ring -= slant_vents(side_free, y0, y1, axis="y", w=5.0, h=9.0, slant=4.0, pitch_u=10.0, pitch_v=12.0)
+    from .brackets import bracket_footprints
+    for fp in bracket_footprints("floor", clear=0.5):                  # the floor brackets' ends pass over the skirt edge
+        ring -= fp
     parts = split("base_skirt", ring, xs=[210], ys=[140])
 
     # bottom plate (removable): held by the 4 foot bolts. Each foot bolt (M5)
     # runs through the foot, the plate and a printed spacer post into a T-nut in
     # the bottom rails, so the weight goes into the frame, not the plastic.
-    # The front-right foot sits beside the filter drawer's path.
     edge, bt = 6.0, 3.0
     yl, yr = Y_L + CH_BL, Y_R - CH_BR                 # flat bottom face between the bottom chamfers
     plate = clip(box(X_F - 1, Y_L - 1, Z_BOT, X_R + 1, Y_R + 1, Z_BOT + bt)) - ring
@@ -272,6 +273,9 @@ def base_skirt():
     for x, y in FOOT_XY:
         plate += cyl("z", (x, y, (Z_BOT + bt + -P.FLOOR_PLATE_T) / 2), 7.0, -P.FLOOR_PLATE_T - Z_BOT - bt)   # spacer post
         plate -= cyl("z", (x, y, (Z_BOT - P.FLOOR_PLATE_T) / 2), P.M5_CLEAR / 2, 40)
+    from .brackets import inlay_box
+    for outer, inner in zip(inlay_box("mesh_inlay_floor", grow=2.3, t0=0, t1=2.0), inlay_box("mesh_inlay_floor", grow=0.3, t0=-1, t1=3.0)):
+        plate += outer - inner                                                 # rim locating the floor mesh inlays
     parts.update(split("bottom_plate", plate, xs=[BOTTOM_SEAM_X]))
 
     for i, (x, y) in enumerate(FOOT_XY):
@@ -286,18 +290,19 @@ def base_skirt():
 # --- Top -----------------------------------------------------------------
 
 def top_fan_plate():
-    """Fixed, bolted onto the top rails (M5 heads in 3 mm counterbores). A
-    rebated opening takes the two top fan cassettes (lift-out from above)."""
-    from .carriers import top_rebate
+    """Fixed, bolted onto the top rails (M5 heads in 3 mm counterbores). Cut
+    out where the top fan brackets lie (on the rails, flush with this plate)."""
+    from .brackets import bracket_footprints
     t = P.TOP_PLATE_T
     top = H + t
     p = box(0, 0, H, D, W, top)
-    rebate, opening, pins = top_rebate()
-    p -= rebate
-    p -= opening
-    for pin in pins:
-        p -= pin
+    fps = bracket_footprints("top")
+    for fp in fps:
+        p -= fp
     for x, y in RAIL_BOLTS:
+        if any(f.bounding_box().min.X - 6 < x < f.bounding_box().max.X + 6 and
+               f.bounding_box().min.Y - 6 < y < f.bounding_box().max.Y + 6 for f in fps):
+            continue
         p -= cyl("z", (x, y, H + t / 2), P.M5_CLEAR / 2, t + 2)
         p -= cyl("z", (x, y, top - 1.5 + 0.01), 5.3, 3.0)                   # M5 button head Ø 9.5
     for x, y in TOP_MAGS:
@@ -325,6 +330,16 @@ def top_cover():
     for x, y in TOP_MAGS:
         p += cyl("z", (x, y, (Z_PLATE + Z_TOP - skin) / 2 + 0.5), 6.5, Z_TOP - skin - Z_PLATE + 1)
         p -= cyl("z", (x, y, Z_PLATE + TOP_MAG_COVER[1] / 2 - 0.01), TOP_MAG_COVER[0] / 2, TOP_MAG_COVER[1])
+    # ribs under the skin: a fence locates each top mesh inlay, an inner ring
+    # presses its rim down onto the bracket
+    from .brackets import IN_RIM, inlay_box
+    zs_ = Z_TOP - skin
+    for fen_o, fen_i, pr_o, pr_i in zip(inlay_box("mesh_inlay_top", grow=1.8, t0=-20, t1=3.3),
+                                        inlay_box("mesh_inlay_top", grow=0.3, t0=-21, t1=4.0),
+                                        inlay_box("mesh_inlay_top", grow=0.3, t0=-20, t1=-0.2),
+                                        inlay_box("mesh_inlay_top", grow=-(IN_RIM - 1.0), t0=-21, t1=0.5)):
+        p += clip((fen_o - fen_i) & box(-1000, -1000, Z_PLATE + 0.3, 1000, 1000, zs_ + 0.5))
+        p += clip((pr_o - pr_i) & box(-1000, -1000, Z_PLATE, 1000, 1000, zs_ + 0.5))
     # light line along the window-side edge of the flat top
     line = box(40, fy1 - 9, Z_TOP - 3, 400, fy1 - 5, Z_TOP + 1)
     p -= line
@@ -343,9 +358,11 @@ def _top_strip(y0, y1):
 MAGNET = (10.2, 3.2)          # pocket for 10 × 3 mm N52 disc magnets (Ø, depth)
 COVER_BACK = X_F + FIN_DEPTH  # cover / fixed frame interface on the flat front
 # on the solid parts of the fixed frame (outside the fan opening), on the cover's back ribs
-MAG_POS = [(70.0, 15.0), (228.0, 15.0), (70.0, 455.0), (228.0, 455.0),
-           (106.0, 160.0), (106.0, 330.0), (266.0, 160.0), (266.0, 330.0)]
-RIB_Z = (15.0, 160.0, 330.0, 455.0)   # hidden ribs at the back of the fins (160/330 straddle the print splits)
+# fin cover magnets: in the front cover's solid side borders and the bands
+# between the front mesh inlays; pads on the fin cover's hidden back ribs
+MAG_POS = [(7.5, 80.0), (272.5, 80.0), (7.5, 400.0), (272.5, 400.0),
+           (70.0, 157.0), (210.0, 157.0), (70.0, 317.0), (210.0, 317.0)]
+RIB_Z = (80.0, 157.0, 317.0, 400.0)   # hidden ribs at the back of the fins
 BLIND_SKIN = 5.0              # back skin where the fins are blind
 COVER_FRAME = 4.0             # frame width at the front face
 COVER_FRAME_BACK = 6.0        # frame width at the back (subtle taper)
@@ -364,9 +381,15 @@ def button_fin_y():
     return min(centres, key=lambda c: abs(c - BUTTON_Y))
 
 
+# front cover screws (y, z) into the front-face slots: left post, front bar,
+# right post, front bottom / top rails
+FRONT_COVER_SCREWS = [(S / 2, 60.0), (S / 2, 410.0), (P.TRAY_Y - S / 2, 60.0), (P.TRAY_Y - S / 2, 410.0),
+                      (W - S / 2, 60.0), (W - S / 2, 410.0), (FAN_YC, S / 2), (FAN_YC, H - S / 2)]
+
+
 def front_panel():
-    """Front = fixed frame with a fine dust mesh over the fans, plus an
-    exchangeable fin cover held by magnets.
+    """Front = front cover (holds the 3 mesh inlays) on the frame's front
+    faces, plus an exchangeable fin cover held by magnets.
 
     The cover is the whole front skin of the hull (cover_zone), so it takes in
     the top facet, the bottom chamfer and the corner chamfers. Vertical fins
@@ -374,35 +397,26 @@ def front_panel():
     back skin) so no frame shows. Hidden back ribs tie the fins at the fan
     seams; the cover tiles are bonded into one piece."""
     out = {}
-    fan_y = (P.FAN_Y0 + 3, P.FAN_Y0 + P.FAN140 - 3)
-    fan_z = (P.PROFILE + 8, P.PROFILE + 5 + 3 * P.FAN140 - 3)
 
-    # front fan cassette: the frame carries the 3 fans on its back and the 3
-    # magnetic filters in front pockets; 4 thumbscrews into the front faces of
-    # the corner posts (reachable once the fin cover is off); comes out forward
-    from .carriers import FILTER_T, FMAG, FRONT_FILTER_Y, FRONT_FILTER_Z, front_filter_mags, front_filters
-    frame = clip(box(COVER_BACK, Y_L - 1, -P.FLOOR_PLATE_T, FRONT_IN, Y_R + 1, Z_PLATE))
-    h = P.FAN140_HOLES / 2
-    for i, (z0, z1) in enumerate(FRONT_FILTER_Z):
-        frame -= box(COVER_BACK - 1, FRONT_FILTER_Y[0], z0, COVER_BACK + FILTER_T, FRONT_FILTER_Y[1], z1)   # filter pocket
-        zc = P.PROFILE + 5 + i * P.FAN140 + P.FAN140 / 2
-        frame -= cyl("x", (COVER_BACK + 3, FAN_YC, zc), P.FAN140 / 2 - 4, 10)                         # fan opening
-        for dy in (-h, h):
-            for dz in (-h, h):
-                frame -= cyl("x", (COVER_BACK + 3, FAN_YC + dy, zc + dz), 2.3, 10)                    # fan pins / screws
-        for y, z in front_filter_mags(z0, z1):
-            frame -= cyl("x", (COVER_BACK + FILTER_T + FMAG[1] / 2 - 0.01, y, z), FMAG[0] / 2, FMAG[1])
-    for y, z in MAG_POS:
-        frame -= cyl("x", (COVER_BACK + MAGNET[1] / 2 - 0.01, y, z), MAGNET[0] / 2, MAGNET[1])
-    for y in (S / 2, W - S / 2):                                               # spacer bosses + thumbscrews into the posts
-        for z in (60.0, 410.0):
-            frame += cyl("x", ((FRONT_IN + 0) / 2, y, z), 7.0, -FRONT_IN)
-            frame -= cyl("x", (COVER_BACK + 3, y, z), P.M5_CLEAR / 2, 20)
-            frame -= cyl("x", (COVER_BACK + 1.75, y, z), 8.2, 3.5)              # low knurled head sits flush
+    # front cover: 5 mm plate lying directly on the front faces of the frame
+    # (posts, front bar, front rails), no spacers. M5 button heads into the
+    # front-face slots (every tile >= 2, so the tiles need no glue). Pockets
+    # take the 3 mesh inlays from the front; the fin cover in front holds them.
+    from .brackets import IN_POCKET, inlay_box
+    fc = clip(box(FRONT_IN, 0, -P.FLOOR_PLATE_T, 0, W, Z_PLATE))
+    for pk in inlay_box("mesh_inlay_front", grow=0.2, t0=-1.0, t1=IN_POCKET):
+        fc -= pk                                                               # inlay pocket
+    from .brackets import FRONT_ZC
+    for zc in FRONT_ZC:                                                        # air openings only over the fans; solid behind the rest of the mesh
+        fc -= cyl("x", (FRONT_IN / 2, FAN_YC, zc), P.FAN140 / 2 - 4, 12)
+    for y, z in FRONT_COVER_SCREWS:
+        fc -= cyl("x", (FRONT_IN / 2, y, z), P.M5_CLEAR / 2, 10)
+        fc -= cyl("x", (FRONT_IN + 1.5 - 0.01, y, z), 5.25, 3.0)                # button head (Ø 9.5) sits flush
+    for y, z in MAG_POS:                                                       # fin cover magnets (10 x 3, 1.8 mm behind)
+        fc -= cyl("x", (FRONT_IN + MAGNET[1] / 2 - 0.01, y, z), MAGNET[0] / 2, MAGNET[1])
     yf = button_fin_y()
-    frame -= box(COVER_BACK - 1, yf - 4, BUTTON_Z[0] + 6, FRONT_IN + 1, yf + 4, BUTTON_Z[1] - 6)   # switch lever + LED window
-    out.update(split("front_fan_cassette", frame, ys=[140], zs=[235]))
-    out.update(front_filters(COVER_BACK))
+    fc -= box(FRONT_IN - 1, yf - 4, BUTTON_Z[0] + 6, 1, yf + 4, BUTTON_Z[1] - 6)   # switch lever + LED window
+    out.update(split("mesh_cover_front", fc, ys=[140], zs=[235]))
 
     # exchangeable fin cover: solid frame around the edge, fins inset inside it
     cover = cover_zone()
@@ -449,28 +463,15 @@ def front_panel():
     return out
 
 
-def filter_drawer():
-    """Slide-out floor filter under the floor fans. A dark front panel fills the
-    skirt's drawer opening flush with the backing behind the fin cover; take
-    the cover off to pull the drawer."""
-    z0, z1 = -15.0, -6.0
-    x0 = COVER_BACK + 4.0                                    # behind the front panel
-    fr = box(x0, 110, z0, 395, 262, z1) - box(x0 + 26, 118, z0 - 1, 387, 254, z1 + 1)
-    out = split("filter_drawer", clip(fr), xs=[205], color=ACCENT)
-    out.update(split("filter_mesh", clip(box(x0 + 26, 118, z0 + 2, 387, 254, z0 + 4.5)), xs=[205], color=MESH))   # printed lattice insert
-    out.update(one("drawer_front", clip(box(COVER_BACK, 108.5, -16.5, x0, 263.5, -3.5))))
-    return out
-
-
 def floor_covers():
     """Visible inner floor: open over the floor fans (fully exposed); the
     remaining strips keep the bottom rails hidden."""
-    z0, z1 = P.MAIN_FLOOR_Z - 2, P.MAIN_FLOOR_Z                          # above the floor fans on their carriers
-    main = box(P.FRONT_FAN_POST_X, P.FAN_Y0, z0, D - S, W - S - 3.5, z1)             # stops short of the floor carriers' latch webs
+    z0, z1 = P.MAIN_FLOOR_Z - 2, P.MAIN_FLOOR_Z                          # above the floor fans and their brackets
+    main = box(S + 5 + P.FAN140_T + 1, P.FAN_Y0, z0, D - S, W - S - 3.5, z1)            # behind the front fans (x 25..50)
     for xc in FLOOR_TOP_FAN_XC:
         main -= cyl("z", (xc, FAN_YC, (z0 + z1) / 2), 68, 10)          # fans fully exposed
     out = split("floor_cover", main, xs=[228])
-    out.update(one("floor_cover_left", box(47, S, z0, 140, P.FAN_Y0 - S - 3, z1)))
+    out.update(one("floor_cover_left", box(26, 26, z0, P.TRAY_X0 - 0.5, P.TRAY_Y + 2, z1)))   # front-left zone, over the bottom tray rail
     return out
 
 
@@ -479,24 +480,13 @@ def floor_covers():
 def left_panel():
     p = clip(box(FRONT_IN, Y_L - 1, -P.FLOOR_PLATE_T, D, 0, Z_PLATE))      # from the front panel: no corner gap
     p += _top_strip(Y_L - 1, Y_L + CH_TL)                                    # carries the top-left chamfer
-    from .carriers import rad_carrier_envelopes
-    for env in rad_carrier_envelopes():                                      # pockets for the radiator carriers
-        p -= env
-    from .carriers import FILTER_T, FMAG, PSU_FILTER_X, PSU_FILTER_Z, psu_filter, psu_filter_mags
-    hollow = box(FRONT_IN + 30, Y_L + 3, 30, D - 30, 1, H - 30)              # hollow: 3 mm skin, rims carry the chamfers
-    hollow -= box(PSU_FILTER_X[0] - 4, Y_L - 1, PSU_FILTER_Z[0] - 4, PSU_FILTER_X[1] + 4, 2, PSU_FILTER_Z[1] + 4)   # solid behind the PSU filter
-    p -= hollow
-    p -= box(PSU_FILTER_X[0], Y_L - 1, PSU_FILTER_Z[0], PSU_FILTER_X[1], Y_L + FILTER_T, PSU_FILTER_Z[1])           # flush filter pocket
-    for x, z in psu_filter_mags():
-        p -= cyl("y", (x, Y_L + FILTER_T + FMAG[1] / 2 - 0.01, z), FMAG[0] / 2, FMAG[1])
+    p -= box(FRONT_IN + 30, Y_L + 3, 30, D - 30, 1, H - 30)                 # hollow (3 mm skin); the radiator reaches 7 mm into it
     p -= slant_vents([(P.RAD_X0 + 6, P.RAD_Z0 + 8, P.RAD_X0 + P.RAD_W - 6, P.RAD_Z0 + P.RAD_L - 8),   # radiator exhaust
                       (D - P.PSU_L + 8, S + 6, D - S - 5, S + P.PSU_W - 6)],                         # PSU intake
                      Y_L - 2, 1, axis="y", seams_u=[LEFT_SEAM[0]], seams_v=[LEFT_SEAM[1]])
     for x in (60, 370):
         p -= cyl("y", (x, Y_L / 2, H - 12), 2.75, 10)
-    out = split("left_panel", p, xs=[LEFT_SEAM[0]], zs=[LEFT_SEAM[1]])
-    out.update(psu_filter(Y_L))
-    return out
+    return split("left_panel", p, xs=[LEFT_SEAM[0]], zs=[LEFT_SEAM[1]])
 
 
 ACR_X = (2.0, 428.0)

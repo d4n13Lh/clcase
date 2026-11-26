@@ -291,25 +291,31 @@ Still open, in priority order:
 - Frame: the floating front fan post was removed (front fan carriers span the two front corner posts); the front tray post is anchored by two 90 mm stubs from the left rails. Frame total 5.79 m; the build now checks that every member touches ≥ 2 others.
 
 
-## Fans and filters: everything removable from the outside (2026-11-26)
 
-Every fan sits on a **cassette** that leaves the case through an outer opening (`cad/carriers.py`, front cassette in `exterior.front_panel`). The inner carriers, latches and floor track are gone.
+## Universal fan bracket + mesh inlays (2026-11-26)
 
-| Fans | Cassette | To remove |
-|---|---|---|
-| Front 3 × 140 | the front frame is the cassette (fans pinned to its back, 6 mm, filter pockets in front) | pull the magnetic fin cover, undo 4 low knurled thumbscrews (into the corner posts' front faces), pull the cassette forward. The power switch rides on it (2-pin connector). |
-| Top 2 × 140 | one plate per fan, drops into a rebate in the fixed top plate, fan hangs below (2 locating pins) | lift the magnetic top cover and the filter, lift the cassette out |
-| Floor 2 × 140 | one plate per fan in an opening of the fixed floor plate, fan stands on it; lip hooks over the floor plate's edge | tip the case, undo the 4 foot bolts (bottom plate comes off with the feet), undo 2 thumbscrews into the right bottom rail, drop the cassette out |
-| Radiator 3 × 120 | 2 carriers outside the frame (left panel hollow) | take off the left panel, undo 4 thumbscrews, tilt the radiator out on its tubes (check tube slack on the real cooler) |
+**One bracket for all 10 fans** (`cad/brackets.py`): printed PETG-CF plate 190 × 136 × 5 mm, both fan patterns (124.5 mm for 140 fans, 105 mm for 120 fans), opening 128 mm square with corner gussets, 2 slotted M5 holes 170 mm apart. It screws flat onto two 2020 members whose faces are 150 mm apart; the fan sits on whichever side suits the place. Extra aluminium makes every span 150 mm: `rail_x_top_tray`, `rail_x_bottom_tray` (x 20–410, y 90–110), `post_front_bar` (x 0–20, y 90–110), `post_left_bar` (x 170–190, y 0–20). The old tray-post stubs are gone; frame 7.2 m.
 
-**Filters:** fully printed lattices (print with 0 top/bottom layers; the infill is the mesh, ~1–2 mm openings) in separate frames with **6 × 2 mm magnets**:
-- front: 3 filters in pockets of the front fan cassette (behind the fin cover)
-- top: 1 filter on each top cassette (under the top cover)
-- floor: the slide-out drawer, with a printed lattice insert
-- **PSU intake (new):** flush filter in the left panel's outer face over the PSU vents, removable from outside
+### Assembly, per location
+| Fans | Bracket lies on / held by | Located by | In and out |
+|---|---|---|---|
+| Top 2 × 140 | top faces of the top tray rail + right top rail, flush with the top plate; 2 × M5 button head into drop-in T-nuts | the rails' slots (slotted holes ±2 mm) | magnetic top cover off, lift the top mesh inlay, unscrew 2, lift bracket + fan out (fan hangs below, between the rails) |
+| Floor 2 × 140 | under the bottom faces of the bottom tray rail + right bottom rail; 2 × M5 | slots | tip the case, undo the 4 foot bolts (bottom plate + feet + floor inlays come off), unscrew 2, bracket + fan drop out |
+| Front 3 × 140 | rear faces of the front bar + right front post; fan behind it (x 25–50); 2 × M5 | slots | from inside (window side): unscrew 2, take bracket + fan out |
+| Radiator 3 × 120 | inner faces of the front-left post + left bar; radiator outside (y −7–20, 7 mm into the left panel's hollow), fan inside; the long radiator screws clamp fan + bracket + radiator | slots | from inside: unscrew the 6 bracket screws, the radiator + fans come out as one unit (tubes stay on the pump) |
 
-**Feet / bottom plate:** each foot is bolted (M5) through the foot, the bottom plate and a printed spacer post into a T-nut in the front/rear bottom rails, so the weight goes into the frame. The same 4 bolts hold the removable bottom plate. The front-right foot sits at y 95 beside the filter drawer's path (centre of gravity stays inside the feet). Feet 30 × 40 mm.
+Fans attach to the bracket with self-tapping fan screws or silicone pins; radiator: the cooler's long screws (thread still to confirm).
 
-**Other:** front panel 36 mm deep (case 471 × 298 × 528 mm); top fans now z 447–472 (GPU cable headroom 42 mm); top cover no longer has mesh sheets.
+### Mesh inlays (2–3 per side, covering the side)
+Printed frame (8 mm rim, 3.6 mm, 2 cross ribs) + two crossed layers of 0.6 mm bars, 2 mm pitch (1.4 mm openings), printed face down. No magnets: each sits in a pocket or rim and the cover over it holds it.
+| Side | Inlays | Located by | Held by |
+|---|---|---|---|
+| Top | 2 × 181 × 236 (side by side, gap at the seam for the top cover magnets) | fence ribs under the top cover | the top cover's press ribs push them onto the top plate / brackets |
+| Bottom | 2 × 181 × 236 (same part as top) | 2 mm rim on the bottom plate | gravity; they come off with the bottom plate |
+| Front | 3 × 250 × 146 | pockets in the front cover | the fin cover in front |
 
-**To buy:** ~48 × 6 × 2 mm magnets (filters), ~12 drop-in T-nuts + M5 thumbscrews (front cassette 4, floor cassettes 4, radiator 4) plus 6 for the sled, 4 × M5 × 40 foot bolts, 28 silicone fan pins.
+**Front cover** (replaces the cassette): 5 mm plate directly on the frame's front faces (no spacers), 8 × M5 button heads into front-face slots (each of its 4 tiles has ≥ 2, so no glue), solid behind the mesh except openings over the 3 fans; the screws sit under the inlays. Fin cover magnets moved to the cover's side borders and the bands between the inlays.
+
+**Other:** filter drawer removed (bottom inlays replace it); PSU's front edge rests on the bottom tray rail (cradle narrowed); sled bottom edge reaches down in front of the bottom tray rail with 3 M5 into its front face (rear foot gone); printed covers hide the new aluminium in the window view (top tray rail front zone, left bar sides; each 2 × M5); feet back to 4 corners (x 10 / 420, y 43 / 237), bolted through the bottom plate into the rails. Case 465 × 298 × 528 mm.
+
+**To buy:** +1.6 m 2020 (4 members), drop-in T-nuts + M5 button heads: brackets 20, front cover 8, sled 9, covers 10, top plate/floor plate as before; 28 silicone pins or fan screws; no filter magnets.

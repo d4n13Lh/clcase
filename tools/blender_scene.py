@@ -82,7 +82,7 @@ MAT = {
     "riser": principled("Riser cable", (0.25, 0.2, 0.05), rough=0.6),
 }
 
-ACCENT_NAMES = ("tray_strip", "filter_drawer", "gpu_support_pillar", "power_button", "standoff_cap")
+ACCENT_NAMES = ("tray_strip", "gpu_support_pillar", "power_button", "standoff_cap")
 
 
 # outer, mainly decorative printed parts (shown white); structural/internal
@@ -93,7 +93,7 @@ DECO_NAMES = ("front_cover", "top_cover", "left_panel", "window_bezel", "rear_pa
 
 def classify(name):
     n = name.lower()
-    if "carrier" in n or "cassette" in n:
+    if n.startswith("bracket_"):
         return "Carriers", "carrier"
     if n.startswith(DECO_NAMES):
         return "Case", "deco"
@@ -113,7 +113,7 @@ def classify(name):
         return "Case", "accent"
     if n.startswith(("foot_", "psu_pad")):
         return "Case", "tpu"
-    if "filter_mesh" in n or n.startswith(("front_filter", "top_filter", "psu_filter")):
+    if n.startswith("mesh_inlay"):
         return "Case", "mesh"
     if n.startswith(("motherboard", "io_shield")):
         return "Hardware", "pcb"
@@ -138,14 +138,14 @@ for cname in ("Case", "Carriers", "Hardware", "Frame", "Envelopes"):
 
 # Case sub-groups (child collections of "Case")
 CASE_MODULES = [
-    ("Front", ("front_cover", "front_filter", "light_power")),
-    ("Top", ("top_cover", "top_fan_plate", "top_filter", "light_top")),
-    ("Left panel", ("left_panel", "psu_filter")),
+    ("Front", ("front_cover", "mesh_cover_front", "mesh_inlay_front", "light_power")),
+    ("Top", ("top_cover", "top_fan_plate", "mesh_inlay_top", "light_top")),
+    ("Left panel", ("left_panel",)),
     ("Window", ("window_bezel", "acrylic", "standoff_cap", "light_window")),
     ("Rear panel", ("rear_panel",)),
-    ("Base", ("base_skirt", "bottom_plate", "foot_", "floor_plate", "floor_cover", "filter_", "drawer_front")),
+    ("Base", ("base_skirt", "bottom_plate", "foot_", "floor_plate", "floor_cover", "mesh_inlay_floor")),
     ("Sled", ("tray_",)),
-    ("Interior", ("sleeve_", "psu_", "gpu_support")),
+    ("Interior", ("sleeve_", "psu_", "gpu_support", "cover_top_tray", "cover_left_bar")),
 ]
 
 

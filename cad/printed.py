@@ -36,9 +36,12 @@ PSU_Z1 = P.PROFILE + P.PSU_W + 4
 _RX0, _RX1 = P.TRAY_POST_FRONT_X + P.PROFILE + 2, P.TRAY_POST_REAR_X - 2
 SLED_RIBS = ([(_RX0, z, _RX1, z + 3) for z in (P.MAIN_FLOOR_Z + 4, 230.0, 300.0, _BOARD_TOP + 8, P.FRAME_H - P.PROFILE - 6)]
              + [(x, P.MAIN_FLOOR_Z + 4, x + 3, P.FRAME_H - P.PROFILE - 3) for x in (_RX0 + 20, 340.0, _RX1 - 3)])
-# rear foot: down from the sled's bottom edge, thumbscrew along x into the rear bottom rail's front face
-FOOT_X = (P.FRAME_D - P.PROFILE - 10, P.FRAME_D - P.PROFILE - 0.5)
-FOOT_Y = (P.PROFILE + P.PSU_H + 0.5, P.TRAY_Y + P.TRAY_T)
+# bottom edge: the lower tile reaches down in front of the bottom tray rail
+# (y 90..110) and screws into its front-face slot (z 10): bottom fixing
+# outside the board footprint, and it hides the rail face
+SLED_BOTTOM_Z = 2.0
+SLED_BOTTOM_X1 = P.FRAME_D - P.PROFILE - 0.5            # stops before the rear bottom y-rail
+SLED_BOTTOM_SCREWS = (215.0, 300.0, 390.0)
 
 
 def motherboard_tray():
@@ -48,8 +51,8 @@ def motherboard_tray():
     The board is fitted to the sled at the desk; the sled then goes into the
     case with 6 M5 thumbscrews into drop-in T-nuts, all outside the board's
     footprint: front tray post (1 below, 2 above the board), rear tray post
-    (2 above the board), and a foot into the rear bottom rail (reach it with
-    the rear floor-fan carrier out). Ribs on the rear-chamber side stiffen
+    (2 above the board), and 3 screws along the bottom edge into the bottom
+    tray rail's front face. Ribs on the rear-chamber side stiffen
     the sled between the posts (shallow where the PSU sits behind it).
     """
     y0, t = P.TRAY_Y, P.TRAY_T
@@ -90,9 +93,10 @@ def motherboard_tray():
         for z in (za + 25, (za + zb) / 2, zb - 25):
             tile -= Pos(x0 + 5, y0 - 1, z) * Rot(X=-90) * Cylinder(P.INSERT_M3_D / 2, P.INSERT_M3_L + 1, align=(Align.CENTER, Align.CENTER, Align.MIN))
         if name == "tray_lower":
-            foot = Pos(FOOT_X[0], FOOT_Y[0], 4) * Box(FOOT_X[1] - FOOT_X[0], FOOT_Y[1] - FOOT_Y[0], za - 4 + 10, align=MIN3)
-            foot -= Pos(FOOT_X[0] - 1, sum(FOOT_Y) / 2, P.PROFILE / 2) * Rot(Y=90) * Cylinder(M5_CLEAR / 2, 20, align=(Align.CENTER, Align.CENTER, Align.MIN))
-            tile += foot
+            skirt = Pos(x0, y0, SLED_BOTTOM_Z) * Box(SLED_BOTTOM_X1 - x0, t, za - SLED_BOTTOM_Z + 1, align=MIN3)
+            for sx in SLED_BOTTOM_SCREWS:
+                skirt -= Pos(sx, y0 - 1, P.PROFILE / 2) * Rot(X=-90) * Cylinder(M5_CLEAR / 2, t + 2, align=(Align.CENTER, Align.CENTER, Align.MIN))
+            tile += skirt
         parts[name] = tile
 
     # cut-outs: CPU backplate access, EPS pass-through below the board,

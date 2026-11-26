@@ -13,7 +13,7 @@ from pathlib import Path
 from build123d import Compound, Plane, Pos, Rot, export_gltf, export_step, export_stl, mirror
 
 from . import params as P
-from . import carriers, exterior, shell
+from . import brackets, exterior, shell
 from .frame import build_frame
 from .parts import block, fan, fan_ring, place_min
 from .printed import coupon_inserts, coupon_sleeves, motherboard_tray
@@ -51,11 +51,11 @@ def components():
     c["gpu_cable_zone"] = block("gpu_cable_zone", (P.GPU_MAX_L - 40, P.GPU_MAX_T, P.GPU_CABLE_CLEAR),
                                 (gpu_x0 + 20, gpu_y0, P.GPU_Z0 + P.GPU_MAX_H), ZONE + (0.25,))
 
-    ry = P.RAD_FRAME_T
+    ry = P.RAD_Y0
     c["radiator"] = block("radiator", (P.RAD_W, P.RAD_T, P.RAD_L), (P.RAD_X0, ry, P.RAD_Z0), GREY)
     pitch = (P.RAD_L - 3 * 120) / 2 + 120
     for i in range(3):
-        _fan(c, f"rad_fan_{i+1}", 120, P.FAN120_T, "y", (P.RAD_X0, ry + P.RAD_T, P.RAD_Z0 + i * pitch))
+        _fan(c, f"rad_fan_{i+1}", 120, P.FAN120_T, "y", (P.RAD_X0, brackets.RAD_FAN_Y0, P.RAD_Z0 + i * pitch))
 
     c["psu"] = block("psu", (P.PSU_L, P.PSU_H, P.PSU_W), (P.PSU_REAR_X - P.PSU_L, P.PROFILE, P.PROFILE), DARK)
     c["psu_cable_zone"] = block("psu_cable_zone", (P.PSU_CABLE_CLEAR, P.PSU_H - 20, P.PSU_W),
@@ -63,10 +63,10 @@ def components():
 
     for i in range(3):
         _fan(c, f"front_fan_{i+1}", P.FAN140, P.FAN140_T, "x",
-             (P.FRONT_FAN_X0, P.FAN_Y0, P.PROFILE + 5 + i * P.FAN140))
+             (brackets.FRONT_FAN_X0, P.FAN_Y0, P.PROFILE + 5 + i * P.FAN140))
     for i, x in enumerate((130.0, 270.0)):
-        _fan(c, f"floor_fan_{i+1}", P.FAN140, P.FAN140_T, "z", (x, P.FAN_Y0, carriers.FLOOR_FAN_Z0))
-        _fan(c, f"top_fan_{i+1}", P.FAN140, P.FAN140_T, "z", (x, P.FAN_Y0, carriers.TOP_FAN_Z0))
+        _fan(c, f"floor_fan_{i+1}", P.FAN140, P.FAN140_T, "z", (x, P.FAN_Y0, brackets.FLOOR_FAN_Z0))
+        _fan(c, f"top_fan_{i+1}", P.FAN140, P.FAN140_T, "z", (x, P.FAN_Y0, brackets.TOP_FAN_Z0))
     return c
 
 
@@ -78,12 +78,14 @@ def _fan(c, name, size, thick, normal, at):
 def printed_parts(frame):
     parts = {}
     parts.update(motherboard_tray())
-    for builder in (exterior.floor_plate, exterior.floor_covers, exterior.base_skirt, exterior.filter_drawer,
+    for builder in (exterior.floor_plate, exterior.floor_covers, exterior.base_skirt,
                     exterior.top_fan_plate, exterior.top_cover,
                     exterior.front_panel, exterior.left_panel, exterior.window, exterior.rear_panel,
                     shell.psu_supports, shell.gpu_support):
         parts.update(builder())
-    parts.update(carriers.fan_carriers())
+    parts.update(brackets.brackets())
+    parts.update(brackets.inlays())
+    parts.update(shell.rail_covers())
     parts.update(shell.sleeves(frame))
     return parts
 
@@ -202,7 +204,7 @@ def main():
     gpu_gap = gpu.min.Y
     lines += ["## Clearances", "",
               f"- GPU (360 mm space) fans to window frame face: {gpu_gap:.1f} mm (min {P.WINDOW_GAP_MIN:.0f})",
-              f"- GPU cable zone top to top fans: {carriers.TOP_FAN_Z0 - (gpu.max.Z + P.GPU_CABLE_CLEAR):.1f} mm",
+              f"- GPU cable zone top to top fans: {brackets.TOP_FAN_Z0 - (gpu.max.Z + P.GPU_CABLE_CLEAR):.1f} mm",
               f"- Radiator top to top rail: {P.FRAME_H - P.PROFILE - (P.RAD_Z0 + P.RAD_L):.1f} mm", ""]
 
     # collisions: everything against everything except frame-frame
@@ -232,9 +234,15 @@ def main():
     for old in stl.glob("*.stl"):
         old.unlink()
     rows, too_big = [], []
+    inlay_prints = {}
     for name, part in sorted(printed.items()):
         if name in NOT_PRINTED:
             continue
+        if name.startswith("mesh_inlay"):                 # full printed mesh only in the STL
+            size = brackets.inlay_size(name)
+            if size not in inlay_prints:
+                inlay_prints[size] = brackets.mesh_inlay_print(*size)
+            part = inlay_prints[size]
         flat = print_orientation(part)
         s = flat.bounding_box().size
         rows.append(f"| {name} | {s.X:.0f} × {s.Y:.0f} × {s.Z:.0f} |")

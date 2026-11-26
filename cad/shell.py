@@ -233,10 +233,10 @@ def radiator_frame():
 
 def psu_supports():
     x0 = D - P.PSU_L + 5
-    cradle = box(x0, S, 0, D - S - 5, S + P.PSU_H - 6, S - 2)          # leaves room for the floor-carrier track
-    cradle -= box(x0 + 6, S + 6, -1, D - S - 11, S + P.PSU_H - 12, S - 6)
+    cradle = box(x0, S, 0, D - S - 5, P.TRAY_Y - S - 0.5, S - 2)       # up to the bottom tray rail (y 90), PSU's front edge rests on that rail
+    cradle -= box(x0 + 6, S + 6, -1, D - S - 11, P.TRAY_Y - S - 6.5, S - 6)
     out = one("psu_cradle", cradle)
-    out.update(one("psu_pad_bottom", box(x0, S + 10, S - 2, D - S - 5, S + P.PSU_H - 10, S), TPU))
+    out.update(one("psu_pad_bottom", box(x0, S + 10, S - 2, D - S - 5, P.TRAY_Y - S - 4, S), TPU))
     out.update(one("psu_pad_top", box(D - P.PSU_L + 10, S + 10, S + P.PSU_W, D - 10, S + P.PSU_H - 10, P.PSU_RAIL_Z), TPU))
     return out
 
@@ -258,7 +258,7 @@ def sleeves(frame_parts):
         if f.label not in ("post_gpu_mount",):
             continue
         bb = f.bounding_box()
-        from .carriers import TOP_FAN_Z0
+        from .brackets import TOP_FAN_Z0
         z0, z1 = P.MAIN_FLOOR_Z, TOP_FAN_Z0                    # visible span: floor cover to top fans
         outer = box(bb.min.X - c - t, bb.min.Y - c - t, z0, bb.max.X + c + t, bb.max.Y + c + t, z1)
         inner = box(bb.min.X - c, bb.min.Y - c, z0 - 1, bb.max.X + c, bb.max.Y + c, z1 + 1)
@@ -272,16 +272,41 @@ def sleeves(frame_parts):
     return out
 
 
+def rail_covers():
+    """Printed covers over aluminium that would show through the window, each
+    fixed with 2 M5 button heads into drop-in T-nuts in the covered face's slot.
+      - window-facing (+y) face of the top tray rail in front of the top fans
+        (x 20..130; behind that the top fans hide it)
+      - both side faces (+-x) of the left bar beside the radiator fans, in two
+        lengths each"""
+    out = {}
+    t, c = 2.0, 0.2
+    y0 = P.TRAY_Y + c
+    strip = box(S, y0, H - S, 130.0, y0 + t, H)
+    for x in (40.0, 110.0):
+        strip -= cyl("y", (x, y0 + t / 2, H - S / 2), P.M5_CLEAR / 2, t + 2)
+    out.update(one("cover_top_tray_rail", strip))
+    xb = P.LEFT_BAR_X
+    zmid = (P.MAIN_FLOOR_Z + H - S) / 2
+    for side, xa, xbb in (("front", xb - c - t, xb - c), ("rear", xb + S + c, xb + S + c + t)):
+        for k, (za, zb) in enumerate(((P.MAIN_FLOOR_Z, zmid - 0.5), (zmid + 0.5, H - S))):
+            cv = box(xa, 0, za, xbb, S, zb)
+            for z in (za + 30, zb - 30):
+                cv -= cyl("x", ((xa + xbb) / 2, S / 2, z), P.M5_CLEAR / 2, t + 2)
+            out.update(one(f"cover_left_bar_{side}_{k+1}", cv))
+    return out
+
+
 # --- Bought / metal parts (placeholders) -----------------------------------
 
 def hardware():
     out = {}
     board_y = P.TRAY_Y + P.TRAY_T + P.STANDOFF + P.BOARD_T
     gpu_y0 = board_y + P.GPU_GAP_TO_BOARD
-    # power micro switch (Omron D2F-01 size) on the fixed front frame, behind the button fin
+    # power micro switch (Omron D2F-01 size) on the back of the front cover, behind the button
     from .exterior import BUTTON_Z, button_fin_y
     yf, zc = button_fin_y(), sum(BUTTON_Z) / 2
-    out.update(one("power_microswitch", box(P.FRONT_FAN_X0, yf - 2.9, zc - 6.4, P.FRONT_FAN_X0 + 6.5, yf + 2.9, zc + 6.4), METAL))
+    out.update(one("power_microswitch", box(0.5, yf - 2.9, zc - 6.4, 7.0, yf + 2.9, zc + 6.4), METAL))   # behind the front cover
     psu_b = box(D, S - 5, S - 5, D + 2, S + P.PSU_H + 5, S + P.PSU_W + 5) - box(D - 1, S + 3, S + 3, D + 3, S + P.PSU_H - 3, S + P.PSU_W - 3)
     out.update(one("psu_rear_bracket_steel", psu_b, METAL))
     gb = box(D, gpu_y0 - 4, P.GPU_Z0 - 9, D + 2, W - S + 2, P.GPU_Z0 + P.GPU_MAX_H + 9)
