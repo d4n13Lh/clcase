@@ -244,6 +244,8 @@ Upgrade headroom (decided):
 - [ ] **Connectors on the other glued multi-piece parts.**
 - [ ] **Print planning:** order, materials, slicer settings per part.
 - [ ] **PSU front clamp:** printed hold-down over the PSU's front top edge (transport), bolted to the bottom tray rail.
+- [ ] **PSU flexibility (other PSUs):** the frame fixes one position (86 × 150 face in a 90 × 152 window: rear-left post, bottom rail, PSU rail, tray); the bracket is the adapter (fixed 6 × M5 frame grid, PSU side printed). Any ATX PSU fits the current bracket; up to 175 mm long as is, ~185 mm with the tray ribs in front of it trimmed. Other form factors (SFX / SFX-L) = their own bracket. Front clamp with slotted holes for 140–185 mm.
+- [ ] **More room PSU ↔ tray** (now 4 mm): moving the tray right gains at most ~7 mm (GPU to window 47.1, min 40) and moves tray, board, GPU mount, fan rows; the inset option (19 mm) stays available as a fallback.
 - [ ] **Radiator screws:** confirm the cooler's thread / length.
 - [ ] **BOM:** CH/DE supplier for every item.
 
@@ -364,7 +366,7 @@ Replaces the 3 front mesh inlays and their pockets.
 - **PSU in/out from the rear:** panel tile(s) off, 6 M5 out, PSU + bracket slide out; bracket to PSU at the bench.
 - Prints rear face down (countersinks as 45° cones).
 
-### PSU mount option: inset (2026-11-26, under evaluation)
+### PSU mount option: inset (2026-11-26, not chosen: flush stays the default, inset kept as a fallback)
 Switch: `PSU_MOUNT=inset uv run python -m cad.assembly` (default `flush` = the bracket above).
 - **PSU** 30 mm forward and 15 mm toward the left panel: x 225–400, fan side at y 5 → **19 mm cable gap** to the tray (flush: 4 mm); the sled ribs behind it go back to full depth.
 - **`psu_plate`** (8 mm): on the PSU's rear face with all 4 × 6-32, screwed at the bench; 3 × M3 heat-set inserts. PSU + plate slide in from the left (left panel off), resting on the cradle and the bottom-left rail.
