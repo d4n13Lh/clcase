@@ -38,8 +38,8 @@ from .shell import FAN_YC, FLOOR_TOP_FAN_XC, H, MESH, S, W, box, cyl, one
 BR_L, BR_W, BR_T = 190.0, 136.0, 5.0
 BR_SLOT = 85.0               # screw end: M5 slot at +85 along the length
 HOOK_T, HOOK_TONGUE, HOOK_DEPTH = 2.5, 2.0, P.PROFILE / 2   # slide-in end: flange thickness, tongue reach, slot centre depth
-BR_OPEN = 64.0               # opening half-width (square 128)
-BR_GUSSET = 97.0             # corner gussets where |x| + |y| >= this
+BR_OPEN = 64.0               # round opening radius (d 128)
+BR_CORNER, BR_EDGE = 4.0, 1.0   # chamfers: vertical outer corners, outer top edges
 H140, H120 = P.FAN140_HOLES / 2, P.FAN120_HOLES / 2
 PIN = 4.6
 
@@ -60,13 +60,11 @@ RAD_ZC = [P.RAD_Z0 + 60 + i * RAD_PITCH for i in range(3)]
 def universal_bracket():
     """Local frame: length along x (centred), width along y, plate z 0..BR_T,
     the aluminium members on the -z side. Slide-in end at -x, screw end at +x."""
-    from build123d import Polyline, extrude, make_face
+    from build123d import chamfer
     p = box(-BR_L / 2, -BR_W / 2, 0, BR_L / 2, BR_W / 2, BR_T)
-    # opening: 128 square minus the corner gussets (|x| + |y| >= 97)
-    g = BR_GUSSET
-    pts = [(BR_OPEN, -(g - BR_OPEN)), (BR_OPEN, g - BR_OPEN), (g - BR_OPEN, BR_OPEN), (-(g - BR_OPEN), BR_OPEN),
-           (-BR_OPEN, g - BR_OPEN), (-BR_OPEN, -(g - BR_OPEN)), (-(g - BR_OPEN), -BR_OPEN), (g - BR_OPEN, -BR_OPEN)]
-    p -= extrude(make_face(Polyline(*pts, close=True)), amount=BR_T + 2).moved(Location((0, 0, -1)))
+    # round opening (d 128), outer corners chamfered
+    p -= cyl("z", (0, 0, BR_T / 2), BR_OPEN, BR_T + 2)
+    p = chamfer([e for e in p.edges() if abs(abs(e.center().X) - BR_L / 2) < 1e-3 and abs(abs(e.center().Y) - BR_W / 2) < 1e-3], BR_CORNER)
     for hh in (H140, H120):                                       # both fan patterns
         for sx in (-1, 1):
             for sy in (-1, 1):
@@ -83,7 +81,12 @@ def universal_bracket():
     for dx in (-2, 2):
         p -= cyl("z", (x + dx, 0, BR_T / 2), P.M5_CLEAR / 2, BR_T + 2)
         p -= cyl("z", (x + dx, 0, BR_T - 1.5 + 0.01), 5.25, 3.0)
-    return p
+    # outer top edges (incl. the flange) chamfered
+    def outer(e):
+        c = e.center()
+        return abs(c.Z - BR_T) < 1e-3 and (abs(c.Y) > BR_W / 2 - 0.1 or abs(c.X) > BR_L / 2 - 0.1
+                                           or (abs(c.X) > BR_L / 2 - BR_CORNER - 0.1 and abs(c.Y) > BR_W / 2 - BR_CORNER - 0.1))
+    return chamfer([e for e in p.edges() if outer(e)], BR_EDGE)
 
 
 def _place(part, origin, x_dir, z_dir):
