@@ -340,3 +340,10 @@ Replaces the 3 front mesh inlays and their pockets.
 **Printing the plate tiles (Orca / Bambu Studio):** load `mesh_cover_front_N.stl`, then add `mesh_cover_front_N_mesh_modifier.stl` to the same object as a **modifier** (it lands exactly on the mesh volume, z 0–4, mesh face on the bed). Modifier settings: wall loops 1, top shell layers 0, bottom shell layers 0, sparse infill pattern **gyroid or honeycomb**, density ~25–35 % (≈ 1.5–2 mm holes; lower = more airflow). The rest of the plate prints solid as usual.
 
 **Test first:** `coupon_mesh.stl` (64 × 64 × 4 mm) + `coupon_mesh_modifier.stl` (inner 60 × 60, same settings). Print one gyroid and one honeycomb at ~30 %, hold each in front of a running fan, pick the pattern/density.
+
+### Front fan brackets: hat profile (2026-11-26)
+- The 3 front brackets are a **hat-profile variant** (`front_bracket()` in `cad/brackets.py`). The flanges on the rear faces of the front bar and the right post, the tongue at the slide-in end and the slotted M5 at the post are unchanged.
+- The **fan plate sits forward between the two members**, its front flush with the frame's front (x 0–5, directly behind the front plate). Side walls run along the members' inner faces: 2.4 mm on the bar side (2.3 mm gap for the 2 mm slide travel), 4.0 mm on the post side (0.3 mm gap).
+- The **front fans move 20 mm forward**: x 5–30 instead of 25–50.
+- **Print:** one piece, the fan plate's front face on the bed (STL already oriented), **supports under the two flanges** (hidden part).
+- Mounting is unchanged: fan onto the bracket at the bench, set it on the rear faces, slide 2 mm toward the front bar, tighten the M5 at the post.

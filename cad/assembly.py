@@ -258,7 +258,10 @@ def main():
             if size not in inlay_prints:
                 inlay_prints[size] = brackets.mesh_inlay_print(*size)
             part = inlay_prints[size]
-        flat = print_orientation(part)
+        if name.startswith("bracket_front"):              # fan plate's front face on the bed, supports under the flanges
+            flat = place_min(Rot(Y=-90) * part, 0, 0, 0)
+        else:
+            flat = print_orientation(part)
         s = flat.bounding_box().size
         rows.append(f"| {name} | {s.X:.0f} × {s.Y:.0f} × {s.Z:.0f} |")
         if max(s.X, s.Y) > BED:

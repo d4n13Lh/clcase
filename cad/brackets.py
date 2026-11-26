@@ -14,8 +14,11 @@ fans, 105 mm for 120 fans); fans are fixed to the bracket at the bench.
   floor (2)     under the bottom faces, in pockets on top of the continuous
                 floor plate: slides in at the tray rail, screwed at the right
                 bottom rail; fan above (tip the case, bottom plate + floor plate off)
-  front (3)     on the rear faces: slides in at the front bar, screwed at the
-                right front post; fan behind (from the window side)
+  front (3)     HAT variant (front_bracket): same flanges on the rear faces,
+                slides in at the front bar, screwed at the right front post;
+                the fan plate sits forward between the two members, flush with
+                the frame's front, fan behind it (x 5..30). One piece, printed
+                fan plate down, supports under the flanges
   radiator (3)  on the OUTER faces of the front-left post and the left bar (in
                 the left panel's hollow): slides in at the left bar, screwed at
                 the front-left post; radiator just inside the frame, fans on its
@@ -49,7 +52,7 @@ SPAN_MID_Y = (P.TRAY_Y - S / 2 + W - S / 2) / 2                   # y 185 (= FAN
 # fan positions that follow from the brackets
 TOP_FAN_Z0 = H - P.FAN140_T                                       # 445: fan below the bracket (z 470..475)
 FLOOR_FAN_Z0 = 0.0                                                # fan above the bracket (z -5..0)
-FRONT_FAN_X0 = S + BR_T                                           # 25: fan behind the bracket (x 20..25)
+FRONT_FAN_X0 = BR_T                                               # 5: fan behind the front bracket's recessed plate (x 0..5)
 RAD_FAN_Y0 = P.RAD_Y0 + P.RAD_T                                   # 27: fans on the radiator's inner face
 RAD_PITCH = (P.RAD_L - 3 * 120) / 2 + 120
 FRONT_ZC = [P.PROFILE + 5 + i * FAN + FAN / 2 for i in range(3)]  # 95, 235, 375
@@ -88,6 +91,47 @@ def universal_bracket():
     return chamfer([e for e in p.edges() if outer(e)], BR_EDGE)
 
 
+# front bracket: hat profile. Same flanges / tongue / screw slot on the rear
+# faces of the front bar and right post as the universal bracket, but the fan
+# plate sits forward between the two members, flush with the frame's front
+# (local z -S .. -S + BR_T), so the fan moves 20 mm forward (x 5..30).
+FB_GAP_SLIDE, FB_GAP = 2.3, 0.3          # to the front bar's inner face (2 mm slide travel) / to the post's
+FB_WALL_BAR, FB_WALL_POST = 2.4, 4.0     # side walls: as thick as the 150 mm gap allows around the 140 fan
+MEMBER_IN = BR_SLOT - P.PROFILE / 2      # 75: members' inner faces at local x -75 / +75
+
+
+def front_bracket():
+    """Local frame as universal_bracket (members on -z, their rear faces at z 0)."""
+    from build123d import chamfer
+    m = MEMBER_IN
+    xb0, xb1 = -m + FB_GAP_SLIDE, -m + FB_GAP_SLIDE + FB_WALL_BAR       # bar-side wall
+    xp1, xp0 = m - FB_GAP, m - FB_GAP - FB_WALL_POST                     # post-side wall
+    w = BR_W / 2
+    p = box(-BR_L / 2, -w, 0, xb1, w, BR_T) + box(xp0, -w, 0, BR_L / 2, w, BR_T)       # flanges on the rear faces
+    p = chamfer([e for e in p.edges() if abs(abs(e.center().X) - BR_L / 2) < 1e-3 and abs(abs(e.center().Y) - w) < 1e-3], BR_CORNER)
+    p += box(xb0, -w, -S, xb1, w, BR_T) + box(xp0, -w, -S, xp1, w, BR_T)              # side walls along the members' inner faces
+    p += box(xb0, -w, -S, xp1, w, -S + BR_T)                                        # fan plate, front flush with the frame
+    p -= cyl("z", (0, 0, -S + BR_T / 2), BR_OPEN, BR_T + 2)
+    for hh in (H140, H120):
+        for sx in (-1, 1):
+            for sy in (-1, 1):
+                p -= cyl("z", (sx * hh, sy * hh, -S + BR_T / 2), PIN / 2, BR_T + 2)
+    x0, tz = -BR_L / 2, -HOOK_DEPTH                                                 # slide-in end, as universal_bracket
+    p += box(x0 - HOOK_T, -w + 10, tz - 2.7, x0, w - 10, BR_T)
+    p += box(x0, -w + 10, tz - 2.7, x0 + HOOK_TONGUE, w - 10, tz + 2.7)
+    x = BR_SLOT                                                                     # screw end
+    p -= box(x - 2, -P.M5_CLEAR / 2, -1, x + 2, P.M5_CLEAR / 2, BR_T + 1)
+    p -= box(x - 2, -5.25, BR_T - 3, x + 2, 5.25, BR_T + 1)
+    for dx in (-2, 2):
+        p -= cyl("z", (x + dx, 0, BR_T / 2), P.M5_CLEAR / 2, BR_T + 2)
+        p -= cyl("z", (x + dx, 0, BR_T - 1.5 + 0.01), 5.25, 3.0)
+    return p
+
+
+def bracket_shape(name):
+    return front_bracket() if name.startswith("bracket_front") else universal_bracket()
+
+
 def _place(part, origin, x_dir, z_dir):
     return Location(Plane(origin=origin, x_dir=x_dir, z_dir=z_dir)) * part
 
@@ -108,21 +152,20 @@ def bracket_placements():
 
 
 def brackets():
-    b = universal_bracket()
+    b, fb = universal_bracket(), front_bracket()
     out = {}
     for name, o, xd, zd in bracket_placements():
-        out.update(one(name, _place(b, o, xd, zd)))
+        out.update(one(name, _place(fb if name.startswith("bracket_front") else b, o, xd, zd)))
     return out
 
 
 def bracket_footprints(kind, clear=0.3):
     """Bounding boxes (incl. the slide-in flange) that plates / panels must give up."""
     res = []
-    b = universal_bracket()
     for name, o, xd, zd in bracket_placements():
         if not name.startswith(f"bracket_{kind}"):
             continue
-        bb = _place(b, o, xd, zd).bounding_box()
+        bb = _place(bracket_shape(name), o, xd, zd).bounding_box()
         res.append(box(bb.min.X - clear, bb.min.Y - clear, bb.min.Z - clear, bb.max.X + clear, bb.max.Y + clear, bb.max.Z + clear))
     return res
 
