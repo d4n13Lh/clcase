@@ -407,7 +407,7 @@ COVER_BACK = X_F + FIN_DEPTH  # cover / fixed frame interface on the flat front
 # fin cover magnets: in the front cover's solid side borders and the bands
 # between the front mesh inlays; pads on the fin cover's hidden back ribs
 MAG_POS = [(7.5, 80.0), (272.5, 80.0), (7.5, 240.0), (272.5, 240.0), (7.5, 400.0), (272.5, 400.0)]   # 3 per side, in the solid border
-RIB_Z = (80.0, 157.0, 317.0, 400.0)   # hidden ribs at the back of the fins
+RIB_Z = (165.0, 305.0)                # hidden ribs at the back of the fins: between the front fans (openings end 161 / 301, start 169 / 309)
 BLIND_SKIN = 5.0              # back skin where the fins are blind
 COVER_FRAME = 4.0             # frame width at the front face
 COVER_FRAME_BACK = 6.0        # frame width at the back (subtle taper)
