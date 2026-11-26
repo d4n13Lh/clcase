@@ -123,7 +123,7 @@ def fins(axis, u0, u1, v0, v1, w0, w1, slot=6.0, pitch=8.5, along="u"):
     order without `axis`; slots run along `along` and repeat across."""
     ax = [a for a in "xyz" if a != axis]
     span = (v0, v1) if along == "u" else (u0, u1)
-    n = int((span[1] - span[0] - slot) // pitch) + 1
+    n = int((span[1] - span[0] - slot) / pitch + 1e-6) + 1                 # 1e-6: exact fits must not lose a slot to rounding
     start = span[0] + (span[1] - span[0] - slot - (n - 1) * pitch) / 2      # centre the field
     tool = None
     for i in range(n):
@@ -420,7 +420,7 @@ def button_fin_y():
     """Centre y of the fin nearest BUTTON_Y (same field layout as fins())."""
     y0, y1 = Y_L + COVER_FRAME, Y_R - COVER_FRAME
     pitch = FIN_SLOT + FIN_T
-    n = int((y1 - y0 - FIN_SLOT) // pitch) + 1
+    n = int((y1 - y0 - FIN_SLOT) / pitch + 1e-6) + 1
     start = y0 + (y1 - y0 - FIN_SLOT - (n - 1) * pitch) / 2
     centres = [start + i * pitch + FIN_SLOT + FIN_T / 2 for i in range(n - 1)]
     return min(centres, key=lambda c: abs(c - BUTTON_Y))
@@ -440,7 +440,7 @@ def _fin_gaps():
     """(y0, y1) of the gaps between the blades (same layout as fins())."""
     y0, y1 = Y_L + COVER_FRAME, Y_R - COVER_FRAME
     pitch = FIN_SLOT + FIN_T
-    n = int((y1 - y0 - FIN_SLOT) // pitch) + 1
+    n = int((y1 - y0 - FIN_SLOT) / pitch + 1e-6) + 1
     start = y0 + (y1 - y0 - FIN_SLOT - (n - 1) * pitch) / 2
     return [(start + i * pitch, start + i * pitch + FIN_SLOT) for i in range(n)]
 
