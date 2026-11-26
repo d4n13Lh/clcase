@@ -233,7 +233,7 @@ def radiator_frame():
 
 def psu_supports():
     x0 = D - P.PSU_L + 5
-    cradle = box(x0, S, 0, D - S - 5, P.TRAY_Y - S - 0.5, S - 2)       # up to the bottom tray rail (y 90), PSU's front edge rests on that rail
+    cradle = box(x0, S, 0, D - S - 5, P.TRAY_Y - S - 3.5, S - 2)       # clear of the floor brackets' slide-in flanges (y 87.5..90); PSU's front edge rests on the bottom tray rail
     cradle -= box(x0 + 6, S + 6, -1, D - S - 11, P.TRAY_Y - S - 6.5, S - 6)
     out = one("psu_cradle", cradle)
     out.update(one("psu_pad_bottom", box(x0, S + 10, S - 2, D - S - 5, P.TRAY_Y - S - 4, S), TPU))
@@ -277,8 +277,8 @@ def rail_covers():
     fixed with 2 M5 button heads into drop-in T-nuts in the covered face's slot.
       - window-facing (+y) face of the top tray rail in front of the top fans
         (x 20..130; behind that the top fans hide it)
-      - both side faces (+-x) of the left bar beside the radiator fans, in two
-        lengths each"""
+      - the left bar's front face + the visible strip of its inner face, in two
+        lengths"""
     out = {}
     t, c = 2.0, 0.2
     y0 = P.TRAY_Y + c
@@ -286,14 +286,16 @@ def rail_covers():
     for x in (40.0, 110.0):
         strip -= cyl("y", (x, y0 + t / 2, H - S / 2), P.M5_CLEAR / 2, t + 2)
     out.update(one("cover_top_tray_rail", strip))
+    # left bar: its front (-x) face and the visible part of its inner (+y) face
+    # (x 170..178; the rest is behind the tray); rear face hidden behind the tray
+    # and taken by the radiator brackets' slide-in flanges
     xb = P.LEFT_BAR_X
     zmid = (P.MAIN_FLOOR_Z + H - S) / 2
-    for side, xa, xbb in (("front", xb - c - t, xb - c), ("rear", xb + S + c, xb + S + c + t)):
-        for k, (za, zb) in enumerate(((P.MAIN_FLOOR_Z, zmid - 0.5), (zmid + 0.5, H - S))):
-            cv = box(xa, 0, za, xbb, S, zb)
-            for z in (za + 30, zb - 30):
-                cv -= cyl("x", ((xa + xbb) / 2, S / 2, z), P.M5_CLEAR / 2, t + 2)
-            out.update(one(f"cover_left_bar_{side}_{k+1}", cv))
+    for k, (za, zb) in enumerate(((P.MAIN_FLOOR_Z, zmid - 0.5), (zmid + 0.5, H - S))):
+        cv = box(xb - c - t, 0, za, xb - c, S + c + t, zb) + box(xb - c - t, S + c, za, P.TRAY_X0 - 0.5, S + c + t, zb)
+        for z in (za + 30, zb - 30):
+            cv -= cyl("x", (xb - c - t / 2, S / 2, z), P.M5_CLEAR / 2, t + 2)
+        out.update(one(f"cover_left_bar_{k+1}", cv))
     return out
 
 
