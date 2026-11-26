@@ -236,8 +236,15 @@ Upgrade headroom (decided):
 
 ---
 
-## 8. Open questions / notes
-- 
+## 8. TODO (later)
+- [ ] **Fin cover joints:** connectors for the 6 glued tiles (seams y 139, z 165 / 305), probably with the hidden ribs made locally taller at the z seams.
+- [ ] **Fin cover magnets:** decide on 2 more edge magnets in the middle of the front plate's top and bottom edges (4 → 6).
+- [ ] **Mesh test coupon:** print `coupon_mesh` (+ modifier) as gyroid and honeycomb at ~30 %, pick pattern / density in front of a running fan.
+- [ ] **Top, floor and PSU mesh:** same approach as the front (mesh printed into the part with the openings, covering the whole panel); the case-mounted top/floor inlays don't cover the fans fully, the PSU intake has none.
+- [ ] **Connectors on the other glued multi-piece parts.**
+- [ ] **Print planning:** order, materials, slicer settings per part.
+- [ ] **Radiator screws:** confirm the cooler's thread / length.
+- [ ] **BOM:** CH/DE supplier for every item.
 
 ## 9. Sources
 - https://www.positioniseverything.net/3d-print-an-entire-pc-case/
