@@ -93,7 +93,7 @@ DECO_NAMES = ("front_cover", "top_cover", "left_panel", "window_bezel", "rear_pa
 
 def classify(name):
     n = name.lower()
-    if "carrier" in n:
+    if "carrier" in n or "cassette" in n:
         return "Carriers", "carrier"
     if n.startswith(DECO_NAMES):
         return "Case", "deco"
@@ -113,7 +113,7 @@ def classify(name):
         return "Case", "accent"
     if n.startswith(("foot_", "psu_pad")):
         return "Case", "tpu"
-    if "filter_mesh" in n:
+    if "filter_mesh" in n or n.startswith(("front_filter", "top_filter", "psu_filter")):
         return "Case", "mesh"
     if n.startswith(("motherboard", "io_shield")):
         return "Hardware", "pcb"
@@ -138,9 +138,9 @@ for cname in ("Case", "Carriers", "Hardware", "Frame", "Envelopes"):
 
 # Case sub-groups (child collections of "Case")
 CASE_MODULES = [
-    ("Front", ("front_cover", "front_frame", "front_filter_mesh", "light_power")),
-    ("Top", ("top_cover", "top_fan_plate", "top_filter_mesh", "light_top")),
-    ("Left panel", ("left_panel",)),
+    ("Front", ("front_cover", "front_filter", "light_power")),
+    ("Top", ("top_cover", "top_fan_plate", "top_filter", "light_top")),
+    ("Left panel", ("left_panel", "psu_filter")),
     ("Window", ("window_bezel", "acrylic", "standoff_cap", "light_window")),
     ("Rear panel", ("rear_panel",)),
     ("Base", ("base_skirt", "bottom_plate", "foot_", "floor_plate", "floor_cover", "filter_", "drawer_front")),

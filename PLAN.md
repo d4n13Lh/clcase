@@ -282,17 +282,6 @@ Still open, in priority order:
 - **Top cover in 2 pieces** (222 × 248 mm each): it is only the flat top; the top-edge chamfer strips belong to the left panel and the window bezel, so those seams sit on the chamfer edges.
 - **Magnetic top cover**: 12 magnet pairs (10×3 mm in bosses under the cover, 10×2 mm in the 3 mm top fan plate) along the front edge, both sides of the centre seam (36 mm solid stripe) and the rear edge; 6 per cover half. Lift a half off to clean its mesh sheet (top mesh = 2 sheets, one per half).
 
-## Fan mounting: carriers (2026-11-25)
-
-Every fan sits on a **printed carrier** (`cad/carriers.py`): fix the fan to the carrier on the bench (silicone anti-vibration pins or fan screws, 124.5 mm pattern), then the carrier goes in with **M5 thumbscrews into drop-in T-nuts** (slot 6). No extra aluminium.
-
-- **Top (2):** 140 × 244 mm carriers spanning the top rails' inner faces; left end hooks into the left rail's inner-face slot with a tongue, right end one/two thumbscrews. Carrier top flush with the rail tops, fan hangs below (z 442–467; GPU cable headroom 37 mm). Slide front/back.
-- **Floor (2):** left edge is a **tongue that slides into a printed groove track** (moulded onto the floor plate along the tray line, y 101–113; no screw, no loose nut), right end one/two thumbscrews into the right bottom rail. Fan stands on the carrier (z 3–28); floor cover raised to z 28–30. PSU cradle narrowed by 6 mm for the track.
-- **Front (3):** carriers between post_front_fan and the right front post, 4 thumbscrews each.
-- **Radiator:** two **PETG-CF carriers** (5 mm, in the left panel's hollow, pockets in the panel) bolted with thumbscrews to the outer faces of the bottom-left and top-left rails; the radiator core is the beam between them and screws to them at its bottom and top fan positions. Openings over those fans keep the exhaust free. Radiator now sits directly against the frame's left face.
-- Top and floor plates are plain covers now (no fan screws). Top cover magnets: 10 pairs (seam rows only over the rear chamber, clear of the fan openings).
-- **To buy:** ~10 drop-in T-nuts M5 slot 6 (spring-loaded type) and ~10 M5 thumbscrews (sled + radiator; fan carriers click in), 28 silicone fan pins. Radiator screw thread: confirm (be quiet! Silent Loop 2).
-
 ## Motherboard sled (2026-11-25)
 
 - The motherboard tray is now a **sled**: fit the board (and CPU, cooler block, RAM) at the desk, then slide the sled in and fix it with **6 M5 thumbscrews into drop-in T-nuts**, all outside the board footprint: front tray post 1× below / 2× above the board, rear tray post 2× above the board, plus a **rear foot** bolted along x into the rear bottom rail's front face (reach it with the rear floor-fan carrier removed).
@@ -301,14 +290,26 @@ Every fan sits on a **printed carrier** (`cad/carriers.py`): fix the fan to the 
 - Two printed halves (split z 240) bonded permanently into one sled (tongue-and-groove + glue, to model in the fixings pass).
 - Frame: the floating front fan post was removed (front fan carriers span the two front corner posts); the front tray post is anchored by two 90 mm stubs from the left rails. Frame total 5.79 m; the build now checks that every member touches ≥ 2 others.
 
-## Click mechanism for the fan carriers (2026-11-26)
 
-- Fan carriers (top 2, floor 2, front 3) **click in, no tools, no metal**: one end hooks in with a fixed tongue, the carrier is swung shut and two printed **press-to-release latches** click into a 2020 slot: a hook on a 14 mm flexing beam catches behind the slot lip (undercut holding face: pulling only locks it harder); stop blocks beside each latch rest on the rail face. **To remove:** press each latch's finger pad ~1.5 mm toward the window side (reach in from the fan side), the hook clears the lip and the carrier swings free. Radiator carriers keep thumbscrews.
-  - Top: tongue in the left top rail's inner-face slot -> swing up -> snaps into the right top rail's **bottom-face** slot.
-  - Floor: tongue in the floor-plate groove -> swing down -> snaps into the right bottom rail's **top-face** slot.
-  - Front: tongue in the left front post's inner-face slot -> swing forward -> snaps into the right front post's **rear-face** slot.
-- Carriers in **plain PETG** (flexes reliably; PETG-CF is brittle in thin flexures).
-- The 2020 profile model now has the real T-slot (opening, lips, cavity).
-- Top and front carriers are just under 256 mm long (bed 256): print them square to the bed edges. Floor cover stops 3.5 mm short of the right rail so the floor latches have room; they are visible at the bottom right of the window.
-- **Before printing the carriers:** print `coupon_snaps` (three latches, hook reach 3.7 / 4.0 / 4.3 mm) in plain PETG, try it on a 2020 offcut, set `LATCH_BARB` in `cad/carriers.py` to the one that holds firmly and releases cleanly with the pad. Measure your profile's slot (suppliers vary) and adjust `SLOT_OPEN` / `SLOT_LIP` in `params.py`.
-- Parts to buy: drop-in T-nuts and M5 thumbscrews now only ~10 each (sled 6 + radiator 4); silicone fan pins unchanged.
+## Fans and filters: everything removable from the outside (2026-11-26)
+
+Every fan sits on a **cassette** that leaves the case through an outer opening (`cad/carriers.py`, front cassette in `exterior.front_panel`). The inner carriers, latches and floor track are gone.
+
+| Fans | Cassette | To remove |
+|---|---|---|
+| Front 3 × 140 | the front frame is the cassette (fans pinned to its back, 6 mm, filter pockets in front) | pull the magnetic fin cover, undo 4 low knurled thumbscrews (into the corner posts' front faces), pull the cassette forward. The power switch rides on it (2-pin connector). |
+| Top 2 × 140 | one plate per fan, drops into a rebate in the fixed top plate, fan hangs below (2 locating pins) | lift the magnetic top cover and the filter, lift the cassette out |
+| Floor 2 × 140 | one plate per fan in an opening of the fixed floor plate, fan stands on it; lip hooks over the floor plate's edge | tip the case, undo the 4 foot bolts (bottom plate comes off with the feet), undo 2 thumbscrews into the right bottom rail, drop the cassette out |
+| Radiator 3 × 120 | 2 carriers outside the frame (left panel hollow) | take off the left panel, undo 4 thumbscrews, tilt the radiator out on its tubes (check tube slack on the real cooler) |
+
+**Filters:** fully printed lattices (print with 0 top/bottom layers; the infill is the mesh, ~1–2 mm openings) in separate frames with **6 × 2 mm magnets**:
+- front: 3 filters in pockets of the front fan cassette (behind the fin cover)
+- top: 1 filter on each top cassette (under the top cover)
+- floor: the slide-out drawer, with a printed lattice insert
+- **PSU intake (new):** flush filter in the left panel's outer face over the PSU vents, removable from outside
+
+**Feet / bottom plate:** each foot is bolted (M5) through the foot, the bottom plate and a printed spacer post into a T-nut in the front/rear bottom rails, so the weight goes into the frame. The same 4 bolts hold the removable bottom plate. The front-right foot sits at y 95 beside the filter drawer's path (centre of gravity stays inside the feet). Feet 30 × 40 mm.
+
+**Other:** front panel 36 mm deep (case 471 × 298 × 528 mm); top fans now z 447–472 (GPU cable headroom 42 mm); top cover no longer has mesh sheets.
+
+**To buy:** ~48 × 6 × 2 mm magnets (filters), ~12 drop-in T-nuts + M5 thumbscrews (front cassette 4, floor cassettes 4, radiator 4) plus 6 for the sled, 4 × M5 × 40 foot bolts, 28 silicone fan pins.

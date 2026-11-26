@@ -111,7 +111,7 @@ EXPECTED = {
     frozenset(("psu", "psu_cable_zone")),
 }
 
-NOT_PRINTED = ("acrylic_window", "filter_mesh", "front_filter_mesh", "top_filter_mesh_1", "top_filter_mesh_2")
+NOT_PRINTED = ("acrylic_window",)            # filters are printed lattices now
 # light-line inserts are printed in translucent PETG; standoff caps in neon green
 
 
@@ -241,7 +241,7 @@ def main():
         if max(s.X, s.Y) > BED:
             too_big.append(name)
         export_stl(flat, str(stl / f"{name}.stl"))
-    for name, part in {**coupon_inserts(), **coupon_sleeves(), **carriers.coupon_snaps()}.items():
+    for name, part in {**coupon_inserts(), **coupon_sleeves()}.items():
         export_stl(place_min(part, 0, 0, 0), str(stl / f"{name}.stl"))
     lines += [f"## Printed parts ({len(rows)})", "", "| Part | Print size (mm) |", "|---|---|"] + rows
     lines += ["", "Too big for the bed: " + (", ".join(too_big) if too_big else "none"), ""]
