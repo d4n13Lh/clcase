@@ -1,19 +1,23 @@
-"""Fan carriers: printed adapters that carry one fan each and mount to the
-2020 frame with M5 thumbscrews into drop-in T-nuts (no extra aluminium).
+"""Fan carriers: printed adapters (plain PETG) that carry one fan each and
+CLICK onto the 2020 frame: one end hooks in with a fixed tongue, the other
+end snaps an arrow latch into a slot when the carrier is swung shut. No
+tools, no metal parts; carriers stay slidable along their rail.
 
 Fans are fixed to a carrier on the bench (silicone anti-vibration pins or
-fan screws, 124.5 mm pattern for 140 mm fans); the carrier then goes into
-the case with one or two thumbscrews and can slide along its rail.
+fan screws, 124.5 mm pattern for 140 mm fans).
 
-  top (2)     left top rail (tongue in the inner-face slot) <-> right top rail
-              (thumbscrew), carrier top flush with the rail tops, fan hangs below
-  floor (2)   tongue slides into a printed groove track on the floor plate <->
-              right bottom rail (thumbscrew), fan stands on the carrier
-  front (3)   front fan post <-> right front post (thumbscrews), see shell
+  top (2)     tongue in the left top rail's inner-face slot; swing up, snaps
+              click into the right top rail's bottom-face slot
+  floor (2)   tongue in the printed groove on the floor plate; swing down,
+              snaps click into the right bottom rail's top-face slot
+  front (3)   tongue in the left front post's inner-face slot; swing forward,
+              snaps click into the right front post's rear-face slot
   radiator    two PETG-CF carriers in the left panel's hollow, bolted to the
               outer faces of the bottom-left and top-left rails; the radiator
               is the beam between them
 """
+
+from build123d import Plane, Polyline, Pos, Rot, extrude, make_face
 
 from . import params as P
 from .shell import FAN_YC, FLOOR_TOP_FAN_XC, H, S, W, box, cyl, one
@@ -38,6 +42,42 @@ TRACK_Z1 = 10.0              # track top
 GROOVE_Z = (4.0, 7.0)        # groove opening toward the fans
 GROOVE_D = 6.0               # groove depth into the track
 TONGUE_T = 2.4               # carrier tongue thickness (0.3 clearance each side)
+
+
+# arrow snap into a 2020 slot ----------------------------------------------
+SNAP_HEAD = 7.4              # head width (tune with coupon_snaps, then set here)
+SNAP_STEM = 5.4              # stem through the 6.2 mm opening
+SNAP_SLIT = 2.2              # gap between the two prongs
+SNAP_L = 18.0                # length along the groove
+SNAP_BOSS = 8.0              # boss depth behind the face (slit runs into it: long flexing prongs)
+SLOT_Y = W - S / 2           # slot centre of the right-hand members (y 270)
+SNAP_BOSS_W = 3.2            # boss half-width around the stem (keeps carriers <= 256 mm)
+TONGUE_D = 2.0               # fixed tongues reach this far into their slot (past the 1.8 mm lip)
+ARM_END = SLOT_Y + SNAP_BOSS_W
+
+
+def slot_snap(origin, orient, head=SNAP_HEAD):
+    """Arrow snap entering a slot at `origin` (slot centre on the face, start
+    of the snap along the groove). orient: 'up' (into a bottom face, groove
+    along x), 'down' (into a top face, groove along x), 'fwd' (toward -x into
+    a rear face, groove along z). Returns (solid incl. boss, relief cutter)."""
+    st, hd, g = SNAP_STEM / 2, head / 2, SNAP_SLIT / 2
+    lip = P.SLOT_LIP + 0.2
+    # cross-section (across the opening = local y, into the slot = local z)
+    pts = [(-st, -SNAP_BOSS), (-st, lip), (-hd, lip + 0.7), (-1.4, 5.0),
+           (1.4, 5.0), (hd, lip + 0.7), (st, lip), (st, -SNAP_BOSS)]
+    snap = extrude(Plane.YZ * make_face(Polyline(*pts, close=True)), amount=SNAP_L)
+    snap += box(0, -SNAP_BOSS_W, -SNAP_BOSS, SNAP_L, SNAP_BOSS_W, 0)          # boss on the carrier
+    cutter = box(-1, -g, -SNAP_BOSS + 1.5, SNAP_L + 1, g, 6)                    # slit: two prongs
+    tf = {"up": Rot(), "down": Rot(X=180), "fwd": Rot(Y=-90)}[orient]
+    return Pos(*origin) * (tf * snap), Pos(*origin) * (tf * cutter)
+
+
+def _add_snaps(p, origins, orient):
+    for o in origins:
+        sn, cut = slot_snap(o, orient)
+        p = (p + sn) - cut
+    return p
 
 
 def _fan_plate(x0, y0, y1, z0, z1):
@@ -70,11 +110,12 @@ def top_carrier(name, x0):
     zc = H - S / 2                                             # slot centre of the rails' inner faces
     # left: downturned tab with a tongue that slides into the left rail's inner-face slot
     p += box(x0 + 20, y0, zc - 8, x0 + FAN - 20, y0 + 3, TOP_Z1)
-    p += box(x0 + 20, y0 - 3.5, zc - 2.7, x0 + FAN - 20, y0, zc + 2.7)
-    # right: downturned tab, M5 thumbscrew into a drop-in T-nut
-    p += box(x0 + 20, y1 - 3, zc - 8, x0 + FAN - 20, y1, TOP_Z1)
-    for x in (x0 + 40, x0 + FAN - 40):
-        p -= cyl("y", (x, y1 - 1.5, zc), M5 / 2, 6)
+    p += box(x0 + 20, y0 - TONGUE_D, zc - 2.7, x0 + FAN - 20, y0, zc + 2.7)
+    # right: downturned beam + arm under the right top rail, snaps up into its bottom-face slot
+    zr = H - S                                                 # rail bottom face (450)
+    p += box(x0 + 20, y1 - 3, zr - 4, x0 + FAN - 20, y1, TOP_Z1)
+    p += box(x0 + 20, y1 - 3, zr - 4, x0 + FAN - 20, ARM_END, zr)
+    p = _add_snaps(p, [(x, SLOT_Y, zr) for x in (x0 + 31, x0 + FAN - 49)], "up")
     p = _stub_notch(p, x0, H - S - 12, H + 5)
     return one(name, p)
 
@@ -88,10 +129,10 @@ def floor_carrier(name, x0):
     zt = sum(GROOVE_Z) / 2
     p += box(x0 + 20, yt + 0.3, FLOOR_Z0, x0 + FAN - 20, yt + 1.9, zt + TONGUE_T / 2 + 2)
     p += box(x0 + 20, yt - GROOVE_D + 0.5, zt - TONGUE_T / 2, x0 + FAN - 20, yt + 0.3, zt + TONGUE_T / 2)
-    # right: upturned tab, M5 thumbscrew into the right rail's inner-face slot
-    p += box(x0 + 20, y1 - 3, FLOOR_Z0, x0 + FAN - 20, y1, S - 2)
-    for x in (x0 + 40, x0 + FAN - 40):
-        p -= cyl("y", (x, y1 - 1.5, S / 2), M5 / 2, 6)
+    # right: upturned beam + arm over the right bottom rail, snaps down into its top-face slot
+    p += box(x0 + 20, y1 - 3, FLOOR_Z0, x0 + FAN - 20, y1, S + 4)
+    p += box(x0 + 20, y1 - 3, S, x0 + FAN - 20, ARM_END, S + 4)
+    p = _add_snaps(p, [(x, SLOT_Y, S) for x in (x0 + 31, x0 + FAN - 49)], "down")
     p = _stub_notch(p, x0, -1, S + 2)
     return one(name, p)
 
@@ -103,6 +144,45 @@ def floor_track(x0, x1):
     rib -= box(x0 - 1, TRACK_Y[1] - GROOVE_D, GROOVE_Z[0], x1 + 1, TRACK_Y[1] + 1, GROOVE_Z[1])
     rib -= box(STUB[0], TRACK_Y[0] - 1, -1, STUB[1], P.TRAY_Y + 0.5, TRACK_Z1 + 1)   # gap for the tray-post stub
     return rib
+
+
+def front_carriers():
+    """Front fans: tongue into the left front post's inner-face slot, swing
+    forward, snaps click into the right front post's rear-face slot. The
+    plate reaches behind the right post (y 17.5..273.2, < 256 mm)."""
+    out = {}
+    x0, x1 = P.FRONT_FAN_POST_X - P.FAN_TILE_T, P.FRONT_FAN_POST_X       # x 20..23
+    edges = [S, 165, 305, H - S]
+    h = HOLE
+    for i in range(3):
+        z0, z1 = edges[i], edges[i + 1]
+        zc = S + 5 + i * FAN + FAN / 2
+        t = box(x0, S, z0, x1, ARM_END, z1)
+        t -= cyl("x", (x0 + 1.5, FAN_YC, zc), FAN / 2 - 4, 6)
+        for dy in (-h, h):
+            for dz in (-h, h):
+                t -= cyl("x", (x0 + 1.5, FAN_YC + dy, zc + dz), PIN / 2, 6)
+        t -= box(x0 - 1, S + 14, z0 + 14, x1 + 1, P.FAN_Y0 - 10, z1 - 14)   # lighten in front of the open zone
+        # left: tab along the left post's inner face with a tongue in its slot
+        t += box(3, S, z0 + 4, x0, S + 3, z1 - 4)
+        t += box(S / 2 - SNAP_STEM / 2, S - TONGUE_D, z0 + 10, S / 2 + SNAP_STEM / 2, S, z1 - 10)
+        # right: snaps forward into the right post's rear-face slot
+        t = _add_snaps(t, [(x0, SLOT_Y, z) for z in (z0 + 22, z1 - 40)], "fwd")
+        out.update(one(f"front_fan_carrier_{i+1}", t))
+    return out
+
+
+def coupon_snaps():
+    """Test piece: three snaps with head widths 7.0 / 7.4 / 7.8 on a strip;
+    try it on a 2020 offcut and set SNAP_HEAD to the one that clicks firmly."""
+    from build123d import Text
+    base = box(0, -6, -12, 3 * (SNAP_L + 8) + 4, 6, -SNAP_BOSS)
+    for i, hw in enumerate((7.0, 7.4, 7.8)):
+        sn, cut = slot_snap((4 + i * (SNAP_L + 8), 0, 0), "up", head=hw)
+        base = (base + sn) - cut
+        base -= Pos(4 + i * (SNAP_L + 8) + SNAP_L / 2, 0, -12.01) * extrude(Text(f"{hw:.1f}", font_size=4), amount=0.6)
+    base.label = "coupon_snaps"
+    return {"coupon_snaps": base}
 
 
 # radiator carriers --------------------------------------------------------
@@ -150,5 +230,6 @@ def fan_carriers():
     for i, x0 in enumerate(FAN_X0):
         out.update(top_carrier(f"top_fan_carrier_{i+1}", x0))
         out.update(floor_carrier(f"floor_fan_carrier_{i+1}", x0))
+    out.update(front_carriers())
     out.update(rad_carriers())
     return out

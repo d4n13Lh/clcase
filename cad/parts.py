@@ -28,14 +28,13 @@ def profile_2020(name: str, length: float, axis: str, at) -> Part:
     """Simplified 2020 slot-6 profile along `axis`, min corner at `at`."""
     s = P.PROFILE
     sec = Rectangle(s, s)
-    slot_w, slot_d = 6.2, 6.0
-    for dx, dy, w, h in [
-        (0, s / 2 - slot_d / 2, slot_w, slot_d),
-        (0, -s / 2 + slot_d / 2, slot_w, slot_d),
-        (s / 2 - slot_d / 2, 0, slot_d, slot_w),
-        (-s / 2 + slot_d / 2, 0, slot_d, slot_w),
-    ]:
-        sec -= Pos(dx, dy) * Rectangle(w, h)
+    # T-slot (slot 6, B-type): 6.2 mm opening through 1.8 mm lips, cavity
+    # behind (modelled 8.4 mm wide so the core stays joined; real ~11 mm)
+    op, lip, cav, depth = P.SLOT_OPEN, P.SLOT_LIP, P.SLOT_CAVITY_MODEL, P.SLOT_DEPTH
+    for ang in (0, 90, 180, 270):
+        r = Rot(Z=ang)
+        sec -= r * Pos(0, s / 2 - lip / 2) * Rectangle(op, lip + 0.02)
+        sec -= r * Pos(0, s / 2 - lip - (depth - lip) / 2) * Rectangle(cav, depth - lip)
     sec -= Circle(2.1)
     p = extrude(sec, amount=length)
     if axis == "x":

@@ -25,6 +25,10 @@ FLOOR_PLATE_T = 3.0     # floor fan plate, under the bottom rails
 
 # --- Aluminium frame (2020, slot 6 B-type) ---------------------------------
 PROFILE = 20.0
+SLOT_OPEN = 6.2         # 2020 slot 6 B-type: opening (measure your profile, suppliers vary)
+SLOT_LIP = 1.8          # lip thickness
+SLOT_DEPTH = 5.5        # face to slot bottom as modelled (keeps the core joined; real ~6)
+SLOT_CAVITY_MODEL = 8.4 # cavity width as modelled (real ~11 mm)
 COVER_T = 2.0           # printed sleeve / cover over any profile visible from inside
 FRAME_D = 430.0         # X
 FRAME_W = 280.0         # Y (+5 so the fan rows clear the post covers)

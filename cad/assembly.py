@@ -79,7 +79,7 @@ def printed_parts(frame):
     parts = {}
     parts.update(motherboard_tray())
     for builder in (exterior.floor_plate, exterior.floor_covers, exterior.base_skirt, exterior.filter_drawer,
-                    exterior.top_fan_plate, exterior.top_cover, shell.front_fan_tiles,
+                    exterior.top_fan_plate, exterior.top_cover,
                     exterior.front_panel, exterior.left_panel, exterior.window, exterior.rear_panel,
                     shell.psu_supports, shell.gpu_support):
         parts.update(builder())
@@ -241,7 +241,7 @@ def main():
         if max(s.X, s.Y) > BED:
             too_big.append(name)
         export_stl(flat, str(stl / f"{name}.stl"))
-    for name, part in {**coupon_inserts(), **coupon_sleeves()}.items():
+    for name, part in {**coupon_inserts(), **coupon_sleeves(), **carriers.coupon_snaps()}.items():
         export_stl(place_min(part, 0, 0, 0), str(stl / f"{name}.stl"))
     lines += [f"## Printed parts ({len(rows)})", "", "| Part | Print size (mm) |", "|---|---|"] + rows
     lines += ["", "Too big for the bed: " + (", ".join(too_big) if too_big else "none"), ""]

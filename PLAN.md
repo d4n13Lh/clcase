@@ -291,7 +291,7 @@ Every fan sits on a **printed carrier** (`cad/carriers.py`): fix the fan to the 
 - **Front (3):** carriers between post_front_fan and the right front post, 4 thumbscrews each.
 - **Radiator:** two **PETG-CF carriers** (5 mm, in the left panel's hollow, pockets in the panel) bolted with thumbscrews to the outer faces of the bottom-left and top-left rails; the radiator core is the beam between them and screws to them at its bottom and top fan positions. Openings over those fans keep the exhaust free. Radiator now sits directly against the frame's left face.
 - Top and floor plates are plain covers now (no fan screws). Top cover magnets: 10 pairs (seam rows only over the rear chamber, clear of the fan openings).
-- **To buy:** ~30 drop-in T-nuts M5 slot 6 (spring-loaded type, stay put in the slot), ~30 M5 thumbscrews (knurled, ~10 mm), 28 silicone fan pins. Radiator screw thread: confirm (be quiet! Silent Loop 2).
+- **To buy:** ~10 drop-in T-nuts M5 slot 6 (spring-loaded type) and ~10 M5 thumbscrews (sled + radiator; fan carriers click in), 28 silicone fan pins. Radiator screw thread: confirm (be quiet! Silent Loop 2).
 
 ## Motherboard sled (2026-11-25)
 
@@ -300,3 +300,15 @@ Every fan sits on a **printed carrier** (`cad/carriers.py`): fix the fan to the 
 - **Ribs** (3 mm, 12 mm deep) on the rear-chamber side between the posts stiffen the sled; only 3.5 mm deep where the PSU sits right behind it.
 - Two printed halves (split z 240) bonded permanently into one sled (tongue-and-groove + glue, to model in the fixings pass).
 - Frame: the floating front fan post was removed (front fan carriers span the two front corner posts); the front tray post is anchored by two 90 mm stubs from the left rails. Frame total 5.79 m; the build now checks that every member touches ≥ 2 others.
+
+## Click mechanism for the fan carriers (2026-11-26)
+
+- Fan carriers (top 2, floor 2, front 3) **click in, no tools, no metal**: one end hooks in with a fixed tongue, the carrier is swung shut and two printed **arrow snaps** click into a 2020 slot (prongs squeeze through the 6.2 mm opening, spring out behind the 1.8 mm lips). Pull firmly to remove. Radiator carriers keep thumbscrews.
+  - Top: tongue in the left top rail's inner-face slot -> swing up -> snaps into the right top rail's **bottom-face** slot.
+  - Floor: tongue in the floor-plate groove -> swing down -> snaps into the right bottom rail's **top-face** slot.
+  - Front: tongue in the left front post's inner-face slot -> swing forward -> snaps into the right front post's **rear-face** slot.
+- Carriers in **plain PETG** (flexes reliably; PETG-CF is brittle in thin flexures).
+- The 2020 profile model now has the real T-slot (opening, lips, cavity).
+- Top and front carriers are 255.7 mm long (bed 256): print them square to the bed edges.
+- **Before printing the carriers:** print `coupon_snaps` (head widths 7.0 / 7.4 / 7.8) in plain PETG, try it on a 2020 offcut, set `SNAP_HEAD` in `cad/carriers.py` to the one that clicks firmly and still pulls out by hand. Measure your profile's slot (suppliers vary) and adjust `SLOT_OPEN` / `SLOT_LIP` in `params.py`.
+- Parts to buy: drop-in T-nuts and M5 thumbscrews now only ~10 each (sled 6 + radiator 4); silicone fan pins unchanged.
