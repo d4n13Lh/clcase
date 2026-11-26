@@ -113,7 +113,7 @@ def classify(name):
         return "Case", "accent"
     if n.startswith(("foot_", "psu_pad")):
         return "Case", "tpu"
-    if n.startswith("mesh_inlay"):
+    if n.startswith(("mesh_inlay", "mesh_front")):
         return "Case", "mesh"
     if n.startswith(("motherboard", "io_shield")):
         return "Hardware", "pcb"
@@ -138,7 +138,7 @@ for cname in ("Case", "Carriers", "Hardware", "Frame", "Envelopes"):
 
 # Case sub-groups (child collections of "Case")
 CASE_MODULES = [
-    ("Front", ("front_cover", "mesh_cover_front", "mesh_inlay_front", "light_power")),
+    ("Front", ("front_cover", "mesh_cover_front", "mesh_front", "light_power")),
     ("Top", ("top_cover", "top_fan_plate", "mesh_inlay_top", "light_top")),
     ("Left panel", ("left_panel",)),
     ("Window", ("window_bezel", "acrylic", "standoff_cap", "light_window")),

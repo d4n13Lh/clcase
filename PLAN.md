@@ -325,3 +325,14 @@ Printed frame (8 mm rim, 3.6 mm, 2 cross ribs) + two crossed layers of 0.6 mm ba
 - **Feet:** each foot is **one solid printed block** (PETG-CF, 100 % infill), 30 × 40 mm at the floor, 26 × 36 mm above the bottom plate, straight up to the front/rear bottom rail; inset from the front/rear faces (bolt 8 mm from the block's outer end); M5 from below into a T-nut, head under a pressed-in TPU pad. The bottom plate and floor plate have block-sized cut-outs; the bottom plate rests on the blocks' 2 mm step (unscrew the feet to remove it). The rear-right block is notched in its top 5 mm around the rear floor fan's bracket (still 17 × 36 mm on the aluminium). Load path floor → pad → solid block → aluminium.
 - **Vents:** the slot fields on the top cover and the bottom plate share the same x range (38–392 mm); the 4 top/bottom mesh inlays are now 162 × 236 mm at matching positions.
 - **Sled:** now also screwed along its top edge into the top tray rail's front face (3 × M5), in addition to the bottom edge (3) and both posts (5).
+
+### Front: mesh printed into the front plate (2026-11-26)
+Replaces the 3 front mesh inlays and their pockets.
+- **Front plate** (`mesh_cover_front_1..6`, 10 mm, on the frame's front faces): the front **4 mm is the dust mesh over the whole face**, 6 mm solid behind it with Ø 132 openings over the 3 fans. Small solid pads only in front of the 4 edge magnets (12 × 7 mm at the corners) and round holes for the 12 screw heads and the switch window.
+- **Tile seams** at y 110 (left of the fan openings) and z 165 / 305 (between the fans): every fan opening lies whole in one tile. Each tile has ≥ 2 M5 screws, no glue. Tiles 110 or 170 × 140–165 mm.
+- **Fin cover tile seams** moved to z 165 / 305, on the hidden ribs (glue faces); y 140 stays (inside a blade).
+- **Fan brackets:** round Ø 128 opening, 4 mm corner chamfers, 1 mm chamfer on the outer top edges.
+
+**Printing the plate tiles (Orca / Bambu Studio):** load `mesh_cover_front_N.stl`, then add `mesh_cover_front_N_mesh_modifier.stl` to the same object as a **modifier** (it lands exactly on the mesh volume, z 0–4, mesh face on the bed). Modifier settings: wall loops 0, top shell layers 0, bottom shell layers 0, sparse infill pattern **gyroid or honeycomb**, density ~25–35 % (≈ 1.5–2 mm holes; lower = more airflow). The rest of the plate prints solid as usual.
+
+**Test first:** `coupon_mesh.stl` (64 × 64 × 4 mm) + `coupon_mesh_modifier.stl` (inner 60 × 60, same settings). Print one gyroid and one honeycomb at ~30 %, hold each in front of a running fan, pick the pattern/density.

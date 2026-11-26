@@ -21,10 +21,9 @@ fans, 105 mm for 120 fans); fans are fixed to the bracket at the bench.
                 the front-left post; radiator just inside the frame, fans on its
                 inner side; radiator screws through the bracket (left panel off)
 
-Mesh inlay: 139 x 146 x 3.6 mm frame with a printed two-layer bar mesh on
-its visible face (prints face down). Seven identical parts, 2-3 per side of
-the case (left and rear vents get none): 3 front (in the
-front cover's pockets, held by the fin cover), 2 top (on the top brackets,
+Mesh inlay: 162 x 236 x 3.6 mm frame with a printed two-layer bar mesh on
+its visible face (prints face down). Four identical parts (left and rear
+vents get none; the front mesh is printed with the front plate): 2 top (on the top brackets,
 pressed into rebates of the top plate by ribs under the top cover), 2 floor (on the bottom plate,
 inside a rim; they come out with the plate). No magnets.
 """
@@ -130,18 +129,15 @@ def bracket_footprints(kind, clear=0.3):
 
 # --- mesh inlays (2-3 per side, covering the side) ------------------------------
 # top / bottom: 4 identical, 162 x 236 (two side by side, gap at the centre seam
-# for the top-cover magnets); front: 3 identical, 250 x 146, stacked
+# for the top-cover magnets). The front mesh is part of the front plate (exterior.py).
 IN_T = 3.6
 IN_RIM = 8.0
 MESH_BAR, MESH_PITCH, MESH_LAYER = 0.6, 2.0, 1.0
 IN_POCKET = IN_T + 0.1
 TB_SIZE = (162.0, 236.0)                      # (along x, along y)
-FR_SIZE = (146.0, 250.0)                      # (along z, along y)
 TB_Y = (22.0, 258.0)                          # inside the top cover's rims / the flat bottom
 TOP_INLAY_X = [(38.0, 200.0), (230.0, 392.0)]         # = the vent field x 38..392, clear of the seam magnets (x 206 / 224)
 FLOOR_INLAY_X = TOP_INLAY_X                          # same positions as the top; clear of the feet
-FRONT_INLAY_Y = (15.0, 265.0)
-FRONT_INLAY_Z = [(4.0, 150.0), (164.0, 310.0), (324.0, 470.0)]   # bands between carry the fin-cover magnets
 
 
 def _inlay_frame(u_len, v_len):
@@ -191,9 +187,6 @@ def inlay_size(name):
 def inlay_placements():
     """(name, size (u, v), visible-face centre, u direction, normal into the frame side)."""
     out = []
-    yc = sum(FRONT_INLAY_Y) / 2
-    for i, (z0, z1) in enumerate(FRONT_INLAY_Z):                  # front cover pockets, visible face forward
-        out.append((f"mesh_inlay_front_{i+1}", FR_SIZE, (FRONT_COVER_X0, yc, (z0 + z1) / 2), (0, 0, 1), (1, 0, 0)))
     ty = sum(TB_Y) / 2
     for i, (x0, x1) in enumerate(TOP_INLAY_X):                    # in rebates of the top plate, visible face up
         out.append((f"mesh_inlay_top_{i+1}", TB_SIZE, ((x0 + x1) / 2, ty, H + P.TOP_PLATE_T - 0.1), (1, 0, 0), (0, 0, -1)))   # in a rebate of the top plate
@@ -223,5 +216,4 @@ def inlay_box(name_prefix, grow=0.0, t0=0.0, t1=IN_T):
     return res
 
 
-FRONT_COVER_X0 = P.FRONT_FAN_X0               # front plate x -10..0 (its front face)
 FLOOR_INLAY_Z = -17.0                         # top of the bottom plate (exterior.Z_BOT + 3)

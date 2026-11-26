@@ -403,16 +403,18 @@ def _top_strip(y0, y1):
 
 MAGNET = (10.2, 3.2)          # pocket for 10 × 3 mm N52 disc magnets (Ø, depth)
 COVER_BACK = X_F + FIN_DEPTH  # cover / fixed frame interface on the flat front
-# on the solid parts of the fixed frame (outside the fan opening), on the cover's back ribs
-# fin cover magnets: in the front cover's solid side borders and the bands
-# between the front mesh inlays; pads on the fin cover's hidden back ribs
 MAG_POS = []                  # no magnets on the plate's front face (no pads between the blades)
 # fin cover magnets on the front plate's top and bottom edges: 10 x 5 x 3 mm
 # blocks (10 along y, 5 across the 10 mm edge), pulling the cover's edge onto
-# the plate vertically. Only near the corners: the front mesh inlay pockets
-# reach the plate's top/bottom edges between y 15 and 265.
+# the plate vertically, near the corners (small solid pads in the mesh layer).
 EDGE_MAG = (10.2, 5.2, 3.2)   # pocket (along y, along x, depth)
 EDGE_MAG_Y = (7.5, 272.5)
+# dust mesh: the front 4 mm of the front plate, over its whole face, printed
+# with it (face down) as slicer infill: the STL is solid, a modifier STL over
+# the mesh volume sets 0 walls / 0 top+bottom layers / sparse infill
+FRONT_MESH_T = 4.0
+FRONT_SPLIT_Y = [110.0]       # plate seams: left of the fan openings (y 119..251)
+FRONT_SPLIT_Z = [165.0, 305.0]   # between the fan openings, on the fin cover ribs
 RIB_Z = (165.0, 305.0)                # hidden ribs at the back of the fins: between the front fans (openings end 161 / 301, start 169 / 309)
 BLIND_SKIN = 5.0              # back skin where the fins are blind
 COVER_FRAME = 4.0             # frame width at the front face
@@ -468,8 +470,8 @@ def _gabled_fill(z0, z1, t):
 
 
 def front_panel():
-    """Front = front cover (holds the 3 mesh inlays) on the frame's front
-    faces, plus an exchangeable fin cover held by magnets.
+    """Front = front plate (its front 4 mm is the dust mesh) on the frame's
+    front faces, plus an exchangeable fin cover held by magnets.
 
     The cover is the whole front skin of the hull (cover_zone), so it takes in
     the top facet, the bottom chamfer and the corner chamfers. Vertical fins
@@ -478,28 +480,36 @@ def front_panel():
     seams; the cover tiles are bonded into one piece."""
     out = {}
 
-    # front cover: 5 mm plate lying directly on the front faces of the frame
-    # (posts, front bar, front rails), no spacers. M5 button heads into the
-    # front-face slots (every tile >= 2, so the tiles need no glue). Pockets
-    # take the 3 mesh inlays from the front; the fin cover in front holds them.
-    from .brackets import IN_POCKET, inlay_box
-    fc = box(FRONT_IN, 0, 0, 0, W, H)                                         # the frame's front outline
-    for pk in inlay_box("mesh_inlay_front", grow=0.2, t0=-1.0, t1=IN_POCKET):
-        fc -= pk                                                               # inlay pocket
+    # front plate: 10 mm, lying directly on the front faces of the frame
+    # (posts, front bar, front rails), no spacers, the frame's front outline.
+    # M5 button heads into the front-face slots (every tile >= 2, so the tiles
+    # need no glue). Front 4 mm = dust mesh over the whole face; 6 mm solid
+    # behind it with openings over the fans.
+    fc = box(FRONT_IN, 0, 0, 0, W, H)
+    mesh = box(FRONT_IN, 0, 0, FRONT_IN + FRONT_MESH_T, W, H)
+    for y in EDGE_MAG_Y:                                                       # solid pads in front of the edge magnets
+        for z0, z1 in ((H - 7, H + 1), (-1, 7)):
+            mesh -= box(FRONT_IN - 1, y - 6, z0, FRONT_IN + FRONT_MESH_T + 1, y + 6, z1)
     from .brackets import FRONT_ZC
-    for zc in FRONT_ZC:                                                        # air openings only over the fans; solid behind the rest of the mesh
+    for zc in FRONT_ZC:                                                        # air openings over the fans
         fc -= cyl("x", (FRONT_IN / 2, FAN_YC, zc), P.FAN140 / 2 - 4, -FRONT_IN + 2)
     for y, z in FRONT_COVER_SCREWS:
         fc -= cyl("x", (FRONT_IN / 2, y, z), P.M5_CLEAR / 2, -FRONT_IN + 2)
-        fc -= cyl("x", (FRONT_IN + 3.35 - 0.01, y, z), 5.25, 6.7)               # button head (Ø 9.5) below the inlay pockets
+        hd = cyl("x", (FRONT_IN + 3.35 - 0.01, y, z), 5.25, 6.7)               # button head (Ø 9.5), reached through the mesh
+        fc -= hd
+        mesh -= hd
     for y, z in MAG_POS:                                                       # fin cover magnets (10 x 3, 1.8 mm behind)
         fc -= cyl("x", (FRONT_IN + MAGNET[1] / 2 - 0.01, y, z), MAGNET[0] / 2, MAGNET[1])
     for y in EDGE_MAG_Y:                                                       # magnets in the top / bottom edge
         for z0, z1 in ((H - EDGE_MAG[2], H + 0.01), (-0.01, EDGE_MAG[2])):
             fc -= box(FRONT_IN / 2 - EDGE_MAG[1] / 2, y - EDGE_MAG[0] / 2, z0, FRONT_IN / 2 + EDGE_MAG[1] / 2, y + EDGE_MAG[0] / 2, z1)
     yf = button_fin_y()
-    fc -= box(FRONT_IN - 1, yf - 4, BUTTON_Z[0] + 6, 1, yf + 4, BUTTON_Z[1] - 6)   # switch lever + LED window
-    out.update(split("mesh_cover_front", fc, ys=[140], zs=[160, 330]))
+    sw = box(FRONT_IN - 1, yf - 4, BUTTON_Z[0] + 6, 1, yf + 4, BUTTON_Z[1] - 6)   # switch lever + LED window
+    fc -= sw
+    mesh -= sw
+    fc -= mesh
+    out.update(split("mesh_cover_front", fc, ys=FRONT_SPLIT_Y, zs=FRONT_SPLIT_Z))
+    out.update(split("mesh_front", mesh, ys=FRONT_SPLIT_Y, zs=FRONT_SPLIT_Z, color=MESH))   # printed with its plate tile (slicer infill)
 
     # exchangeable fin cover: solid frame around the edge, fins inset inside it
     cover = cover_zone()
@@ -551,7 +561,7 @@ def front_panel():
     cover += yz_prism(ISLAND_W, zb1 - zb0, ISLAND_CH, xf + ISLAND_RECESS, COVER_BACK)
     cover -= yz_prism(PLUNGER_W + 0.6, PLUNGER_H + 0.6, PLUNGER_CH, xf - 1, COVER_BACK + 1)          # guide
     cover -= yz_prism(PLUNGER_W + 4.6, PLUNGER_H + 4.6, PLUNGER_CH, COVER_BACK - 4, COVER_BACK + 1)  # flange pocket
-    out.update(split("front_cover", cover, ys=[140], zs=[160, 330]))
+    out.update(split("front_cover", cover, ys=[140], zs=FRONT_SPLIT_Z))   # y 140 runs inside a blade, z on the ribs
     plunger = yz_prism(PLUNGER_W, PLUNGER_H, PLUNGER_CH, xf, COVER_BACK - 2)   # flush with the fin fronts, proud of the recessed island
     plunger += yz_prism(PLUNGER_W + 4, PLUNGER_H + 4, PLUNGER_CH, COVER_BACK - 3.8, COVER_BACK - 2)   # stop flange
     out.update(light("light_power_button", plunger))                           # translucent: glows from the LED behind

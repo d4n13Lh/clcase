@@ -238,6 +238,21 @@ def main():
     for name, part in sorted(printed.items()):
         if name in NOT_PRINTED:
             continue
+        if name.startswith("mesh_front"):                 # printed with its mesh_cover_front tile
+            continue
+        if name.startswith("mesh_cover_front"):           # tile incl. the mesh volume, mesh face on the bed
+            slab = printed[name.replace("mesh_cover_front", "mesh_front")]
+            whole = Rot(Y=-90) * (part + slab)
+            mn = whole.bounding_box().min
+            shift = Pos(-mn.X, -mn.Y, -mn.Z)
+            flat = shift * whole
+            export_stl(shift * (Rot(Y=-90) * slab), str(stl / f"{name}_mesh_modifier.stl"))
+            s = flat.bounding_box().size
+            rows.append(f"| {name} (+ mesh modifier) | {s.X:.0f} × {s.Y:.0f} × {s.Z:.0f} |")
+            if max(s.X, s.Y) > BED:
+                too_big.append(name)
+            export_stl(flat, str(stl / f"{name}.stl"))
+            continue
         if name.startswith("mesh_inlay"):                 # full printed mesh only in the STL
             size = brackets.inlay_size(name)
             if size not in inlay_prints:
@@ -249,6 +264,10 @@ def main():
         if max(s.X, s.Y) > BED:
             too_big.append(name)
         export_stl(flat, str(stl / f"{name}.stl"))
+    from build123d import Box
+    from build123d import Align
+    export_stl(Box(64, 64, exterior.FRONT_MESH_T, align=(Align.MIN,) * 3), str(stl / "coupon_mesh.stl"))   # mesh test: 2 mm solid rim
+    export_stl(Pos(2, 2, 0) * Box(60, 60, exterior.FRONT_MESH_T, align=(Align.MIN,) * 3), str(stl / "coupon_mesh_modifier.stl"))
     for name, part in {**coupon_inserts(), **coupon_sleeves()}.items():
         export_stl(place_min(part, 0, 0, 0), str(stl / f"{name}.stl"))
     lines += [f"## Printed parts ({len(rows)})", "", "| Part | Print size (mm) |", "|---|---|"] + rows
