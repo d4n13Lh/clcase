@@ -57,9 +57,9 @@ def components():
     for i in range(3):
         _fan(c, f"rad_fan_{i+1}", 120, P.FAN120_T, "y", (P.RAD_X0, brackets.RAD_FAN_Y0, P.RAD_Z0 + i * pitch))
 
-    c["psu"] = block("psu", (P.PSU_L, P.PSU_H, P.PSU_W), (P.PSU_REAR_X - P.PSU_L, P.PROFILE, P.PROFILE), DARK)
+    c["psu"] = block("psu", (P.PSU_L, P.PSU_H, P.PSU_W), (P.PSU_REAR_X - P.PSU_L, P.PSU_Y0, P.PROFILE), DARK)
     c["psu_cable_zone"] = block("psu_cable_zone", (P.PSU_CABLE_CLEAR, P.PSU_H - 20, P.PSU_W),
-                                (P.PSU_REAR_X - P.PSU_L - P.PSU_CABLE_CLEAR, P.PROFILE, P.PROFILE), ZONE + (0.25,))
+                                (P.PSU_REAR_X - P.PSU_L - P.PSU_CABLE_CLEAR, P.PSU_Y0, P.PROFILE), ZONE + (0.25,))
 
     for i in range(3):
         _fan(c, f"front_fan_{i+1}", P.FAN140, P.FAN140_T, "x",

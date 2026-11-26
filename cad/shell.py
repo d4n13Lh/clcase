@@ -232,12 +232,14 @@ def radiator_frame():
 
 
 def psu_supports():
-    x0 = D - P.PSU_L + 5
-    cradle = box(x0, S, 0, D - S - 5, P.TRAY_Y - S - 3.5, S - 2)       # clear of the floor brackets' slide-in flanges (y 87.5..90); PSU's front edge rests on the bottom tray rail
-    cradle -= box(x0 + 6, S + 6, -1, D - S - 11, P.TRAY_Y - S - 6.5, S - 6)
+    x0 = P.PSU_REAR_X - P.PSU_L + 5
+    x1 = min(D - S - 5, P.PSU_REAR_X - 5)
+    cradle = box(x0, S, 0, x1, P.TRAY_Y - S - 3.5, S - 2)       # clear of the floor brackets' slide-in flanges (y 87.5..90); PSU's front edge rests on the bottom tray rail
+    cradle -= box(x0 + 6, S + 6, -1, x1 - 6, P.TRAY_Y - S - 6.5, S - 6)
     out = one("psu_cradle", cradle)
-    out.update(one("psu_pad_bottom", box(x0, S + 10, S - 2, D - S - 5, P.TRAY_Y - S - 4, S), TPU))
-    out.update(one("psu_pad_top", box(D - P.PSU_L + 10, S + 10, S + P.PSU_W, D - 10, S + P.PSU_H - 10, P.PSU_RAIL_Z), TPU))
+    out.update(one("psu_pad_bottom", box(x0, S + 10, S - 2, x1, P.TRAY_Y - S - 4, S), TPU))
+    if P.PSU_MOUNT == "flush":                                         # inset: the PSU ends in front of the PSU rail
+        out.update(one("psu_pad_top", box(D - P.PSU_L + 10, S + 10, S + P.PSU_W, D - 10, S + P.PSU_H - 10, P.PSU_RAIL_Z), TPU))
     return out
 
 

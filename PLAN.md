@@ -363,3 +363,11 @@ Replaces the 3 front mesh inlays and their pockets.
 - **Rear panel:** seam moved to y 112 (10 mm of panel left of the I/O opening for the shield flange), left column split at z 340 above the bracket → 4 tiles + the bracket; tiles come off without releasing the PSU.
 - **PSU in/out from the rear:** panel tile(s) off, 6 M5 out, PSU + bracket slide out; bracket to PSU at the bench.
 - Prints rear face down (countersinks as 45° cones).
+
+### PSU mount option: inset (2026-11-26, under evaluation)
+Switch: `PSU_MOUNT=inset uv run python -m cad.assembly` (default `flush` = the bracket above).
+- **PSU** 30 mm forward and 15 mm toward the left panel: x 225–400, fan side at y 5 → **19 mm cable gap** to the tray (flush: 4 mm); the sled ribs behind it go back to full depth.
+- **`psu_plate`** (8 mm): on the PSU's rear face with all 4 × 6-32, screwed at the bench; 3 × M3 heat-set inserts. PSU + plate slide in from the left (left panel off), resting on the cradle and the bottom-left rail.
+- **`psu_trim`**: from the rear, flange flush in the rear panel on the same 6 × M5 grid; a recess tunnel ~27 mm deep (opening 69 × 142 mm) forward to the plate hides the post and the rails; 3 × M3 × 30 countersunk through bosses in the tunnel corners into the plate. Prints flange down, no supports.
+- Out: trim off (6 × M5 + 3 × M3) and left panel off, slide the PSU + plate out sideways.
+- The fan-side 15 mm of the PSU's rear grille sits behind the rear post. The 35 mm connector clearance in front of the PSU touches the radiator brackets' hooks by ~2.5 mm at the bottom.
