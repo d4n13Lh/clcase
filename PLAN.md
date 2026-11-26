@@ -318,7 +318,7 @@ Printed frame (8 mm rim, 3.6 mm, 2 cross ribs) + two crossed layers of 0.6 mm ba
 
 **Other:** filter drawer removed (bottom inlays replace it); PSU's front edge rests on the bottom tray rail (cradle narrowed); sled bottom edge reaches down in front of the bottom tray rail with 3 M5 into its front face (rear foot gone); printed covers hide the new aluminium in the window view (top tray rail front zone, left bar sides; each 2 × M5); feet back to 4 corners (x 10 / 420, y 43 / 237), bolted through the bottom plate into the rails. Case 465 × 298 × 528 mm.
 
-**To buy:** +1.6 m 2020 (4 members), drop-in T-nuts + M5 button heads: brackets 20, front cover 8, sled 9, covers 10, top plate/floor plate as before; 28 silicone pins or fan screws; no filter magnets.
+**To buy:** 8 steel dowel pins Ø3 × 16 mm (front plate seams); +1.6 m 2020 (4 members), drop-in T-nuts + M5 button heads: brackets 20, front cover 8, sled 9, covers 10, top plate/floor plate as before; 28 silicone pins or fan screws; no filter magnets.
 
 ### Brackets internal, feet into the frame (2026-11-26)
 - The brackets are internal parts again: **continuous 10 mm top plate** over the top brackets (pockets underneath, openings only over the fans, rebates for the inlays) and **continuous 10 mm floor plate** under the floor brackets (pockets on its upper side, inside the skirt). Case height 533 mm.
@@ -329,10 +329,14 @@ Printed frame (8 mm rim, 3.6 mm, 2 cross ribs) + two crossed layers of 0.6 mm ba
 ### Front: mesh printed into the front plate (2026-11-26)
 Replaces the 3 front mesh inlays and their pockets.
 - **Front plate** (`mesh_cover_front_1..6`, 10 mm, on the frame's front faces): the front **4 mm is the dust mesh over the whole face**, 6 mm solid behind it with Ø 132 openings over the 3 fans. Small solid pads only in front of the 4 edge magnets (12 × 7 mm at the corners) and round holes for the 12 screw heads and the switch window.
-- **Tile seams** at y 110 (left of the fan openings) and z 165 / 305 (between the fans): every fan opening lies whole in one tile. Each tile has ≥ 2 M5 screws, no glue. Tiles 110 or 170 × 140–165 mm.
+- **Tile seams** at y 100 and z 165 / 305 (between the fans): every fan opening lies whole in one tile. Tiles 100 or 180 × 140–165 mm, no glue.
+  - **y 100** is the centre of the vertical front bar: both tiles rest on it, and its 3 M5 screws (z 60 / 245 / 410) have half a counterbore in each tile, so each head clamps both edges. Every tile has ≥ 2 screws.
+  - **z 165 / 305:** 2 steel dowels Ø3 × 16 mm per seam (y 30 / 75 left, y 120 / 262 right; 8 in total) in the 6 mm solid back layer, 8 mm into each tile; teardrop holes (point to the back) so they print face down without a bridge. They keep the edges in plane.
+  - **Assembly bottom up:** screw the bottom tile, slide the next one down along the frame onto its dowels, screw it; removal top first.
+  - Counterbore step stays a flat ring (≈ 2.5 mm bridge, fine on the X1C): the screw head bears on it, so no 45° cone there.
 - **Fin cover tile seams** moved to z 165 / 305, on the hidden ribs (glue faces); y 140 stays (inside a blade).
 - **Fan brackets:** round Ø 128 opening, 4 mm corner chamfers, 1 mm chamfer on the outer top edges.
 
-**Printing the plate tiles (Orca / Bambu Studio):** load `mesh_cover_front_N.stl`, then add `mesh_cover_front_N_mesh_modifier.stl` to the same object as a **modifier** (it lands exactly on the mesh volume, z 0–4, mesh face on the bed). Modifier settings: wall loops 0, top shell layers 0, bottom shell layers 0, sparse infill pattern **gyroid or honeycomb**, density ~25–35 % (≈ 1.5–2 mm holes; lower = more airflow). The rest of the plate prints solid as usual.
+**Printing the plate tiles (Orca / Bambu Studio):** load `mesh_cover_front_N.stl`, then add `mesh_cover_front_N_mesh_modifier.stl` to the same object as a **modifier** (it lands exactly on the mesh volume, z 0–4, mesh face on the bed). Modifier settings: wall loops 1, top shell layers 0, bottom shell layers 0, sparse infill pattern **gyroid or honeycomb**, density ~25–35 % (≈ 1.5–2 mm holes; lower = more airflow). The rest of the plate prints solid as usual.
 
 **Test first:** `coupon_mesh.stl` (64 × 64 × 4 mm) + `coupon_mesh_modifier.stl` (inner 60 × 60, same settings). Print one gyroid and one honeycomb at ~30 %, hold each in front of a running fan, pick the pattern/density.

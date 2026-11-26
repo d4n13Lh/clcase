@@ -413,8 +413,11 @@ EDGE_MAG_Y = (7.5, 272.5)
 # with it (face down) as slicer infill: the STL is solid, a modifier STL over
 # the mesh volume sets 0 walls / 0 top+bottom layers / sparse infill
 FRONT_MESH_T = 4.0
-FRONT_SPLIT_Y = [110.0]       # plate seams: left of the fan openings (y 119..251)
+FRONT_SPLIT_Y = [100.0]       # plate seam on the front bar's centre (left of the fan openings y 119..251): its 3 screws clamp both tiles
 FRONT_SPLIT_Z = [165.0, 305.0]   # between the fan openings, on the fin cover ribs
+# steel dowels Ø3 x 16 across the plate's z seams (in the 6 mm solid back layer)
+DOWEL_D, DOWEL_L, DOWEL_X = 3.0, 16.0, -3.0
+FRONT_DOWELS = [(y, z) for z in FRONT_SPLIT_Z for y in (30.0, 75.0, 120.0, 262.0)]
 SEAM_GROOVE = 1.0             # 90° V-groove (2 wide, 1 deep) across the fin cover at its z seams
 
 
@@ -519,6 +522,14 @@ def front_panel():
     sw = box(FRONT_IN - 1, yf - 4, BUTTON_Z[0] + 6, 1, yf + 4, BUTTON_Z[1] - 6)   # switch lever + LED window
     fc -= sw
     mesh -= sw
+    for y, z in FRONT_DOWELS:                                                  # teardrop holes (tip to the back = up in the print)
+        r = DOWEL_D / 2 + 0.05
+        k = r / 2 ** 0.5
+        hole = cyl("z", (DOWEL_X, y, z), r, DOWEL_L + 1)
+        tip = make_face(Polyline((DOWEL_X, y - k, 0), (DOWEL_X + k, y - k, 0), (DOWEL_X + r * 2 ** 0.5, y, 0),
+                                 (DOWEL_X + k, y + k, 0), (DOWEL_X, y + k, 0), close=True))
+        hole += Pos(0, 0, z - (DOWEL_L + 1) / 2) * extrude(tip, amount=DOWEL_L + 1)
+        fc -= hole
     fc -= mesh
     out.update(split("mesh_cover_front", fc, ys=FRONT_SPLIT_Y, zs=FRONT_SPLIT_Z))
     out.update(split("mesh_front", mesh, ys=FRONT_SPLIT_Y, zs=FRONT_SPLIT_Z, color=MESH))   # printed with its plate tile (slicer infill)
