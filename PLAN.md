@@ -303,12 +303,12 @@ Every fan sits on a **printed carrier** (`cad/carriers.py`): fix the fan to the 
 
 ## Click mechanism for the fan carriers (2026-11-26)
 
-- Fan carriers (top 2, floor 2, front 3) **click in, no tools, no metal**: one end hooks in with a fixed tongue, the carrier is swung shut and two printed **arrow snaps** click into a 2020 slot (prongs squeeze through the 6.2 mm opening, spring out behind the 1.8 mm lips). Pull firmly to remove. Radiator carriers keep thumbscrews.
+- Fan carriers (top 2, floor 2, front 3) **click in, no tools, no metal**: one end hooks in with a fixed tongue, the carrier is swung shut and two printed **press-to-release latches** click into a 2020 slot: a hook on a 14 mm flexing beam catches behind the slot lip (undercut holding face: pulling only locks it harder); stop blocks beside each latch rest on the rail face. **To remove:** press each latch's finger pad ~1.5 mm toward the window side (reach in from the fan side), the hook clears the lip and the carrier swings free. Radiator carriers keep thumbscrews.
   - Top: tongue in the left top rail's inner-face slot -> swing up -> snaps into the right top rail's **bottom-face** slot.
   - Floor: tongue in the floor-plate groove -> swing down -> snaps into the right bottom rail's **top-face** slot.
   - Front: tongue in the left front post's inner-face slot -> swing forward -> snaps into the right front post's **rear-face** slot.
 - Carriers in **plain PETG** (flexes reliably; PETG-CF is brittle in thin flexures).
 - The 2020 profile model now has the real T-slot (opening, lips, cavity).
-- Top and front carriers are 255.7 mm long (bed 256): print them square to the bed edges.
-- **Before printing the carriers:** print `coupon_snaps` (head widths 7.0 / 7.4 / 7.8) in plain PETG, try it on a 2020 offcut, set `SNAP_HEAD` in `cad/carriers.py` to the one that clicks firmly and still pulls out by hand. Measure your profile's slot (suppliers vary) and adjust `SLOT_OPEN` / `SLOT_LIP` in `params.py`.
+- Top and front carriers are just under 256 mm long (bed 256): print them square to the bed edges. Floor cover stops 3.5 mm short of the right rail so the floor latches have room; they are visible at the bottom right of the window.
+- **Before printing the carriers:** print `coupon_snaps` (three latches, hook reach 3.7 / 4.0 / 4.3 mm) in plain PETG, try it on a 2020 offcut, set `LATCH_BARB` in `cad/carriers.py` to the one that holds firmly and releases cleanly with the pad. Measure your profile's slot (suppliers vary) and adjust `SLOT_OPEN` / `SLOT_LIP` in `params.py`.
 - Parts to buy: drop-in T-nuts and M5 thumbscrews now only ~10 each (sled 6 + radiator 4); silicone fan pins unchanged.

@@ -445,7 +445,7 @@ def floor_covers():
     """Visible inner floor: open over the floor fans (fully exposed); the
     remaining strips keep the bottom rails hidden."""
     z0, z1 = P.MAIN_FLOOR_Z - 2, P.MAIN_FLOOR_Z                          # above the floor fans on their carriers
-    main = box(P.FRONT_FAN_POST_X, P.FAN_Y0, z0, D - S, W - S, z1)                   # covers the front bottom rail too
+    main = box(P.FRONT_FAN_POST_X, P.FAN_Y0, z0, D - S, W - S - 3.5, z1)             # stops short of the floor carriers' latch webs
     for xc in FLOOR_TOP_FAN_XC:
         main -= cyl("z", (xc, FAN_YC, (z0 + z1) / 2), 68, 10)          # fans fully exposed
     out = split("floor_cover", main, xs=[228])
