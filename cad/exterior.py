@@ -626,7 +626,7 @@ def left_panel():
     for fp in bracket_footprints("rad", clear=0.5):                          # the radiator brackets sit in the hollow
         p -= fp
     p -= slant_vents([(P.RAD_X0 + 6, P.RAD_Z0 + 8, P.RAD_X0 + P.RAD_W - 6, P.RAD_Z0 + P.RAD_L - 8),   # radiator exhaust
-                      (P.PSU_REAR_X - P.PSU_L + 8, S + 6, min(D - S - 5, P.PSU_REAR_X - 5), S + P.PSU_W - 6)],   # PSU intake
+                      (D - P.PSU_L + 8, S + 6, D - S - 5, S + P.PSU_W - 6)],                         # PSU intake
                      Y_L - 2, 1, axis="y", seams_u=[LEFT_SEAM[0]], seams_v=[LEFT_SEAM[1]])
     for x in (60, 370):
         p -= cyl("y", (x, Y_L / 2, H - 12), 2.75, 10)
@@ -695,13 +695,13 @@ def rear_panel():
     for i, part in enumerate(tiles):
         part.label = f"rear_panel_{i + 1}"
         out[part.label] = part
-    out.update(psu_bracket() if P.PSU_MOUNT == "flush" else psu_inset())
+    out.update(psu_bracket())
     return out
 
 
 def psu_holes():
     """ATX hole centres in design (y, z) on the PSU's rear face."""
-    return [(P.PSU_Y0 + v, S + P.PSU_W - u) for u, v in [(u, P.PSU_H - y) for u, y in PSU_HOLES_UV]]
+    return [(S + v, S + P.PSU_W - u) for u, v in [(u, P.PSU_H - y) for u, y in PSU_HOLES_UV]]
 
 
 def psu_bracket():
@@ -721,52 +721,3 @@ def psu_bracket():
         b -= cyl("x", (D, y, z), P.M5_CLEAR / 2, 14)
         b -= Pos(X_R + 0.01, y, z) * (Rot(Y=-90) * Cone(5.1, P.M5_CLEAR / 2, 2.4, align=(Align.CENTER, Align.CENTER, Align.MIN)))
     return one("psu_bracket", b)
-
-
-# inset option: tunnel opening and trim-to-plate screws (y, z)
-PSU_TUNNEL = (S + 3, S + 3, 92.0, 165.0)          # opening y0, z0, y1, z1 (walls: post side 3, bottom 3, right 4, top 7)
-PSU_TRIM_SCREWS = [(27.0, 161.0), (88.0, 161.0), (27.0, 27.0)]   # M3 from the rear into inserts in the PSU plate
-PSU_PLATE_T = 8.0
-
-
-def psu_inset():
-    """Inset option, 2 parts:
-    psu_plate  8 mm, on the PSU's rear face (4 x 6-32, screwed at the bench);
-               3 M3 heat-set inserts. PSU + plate slide in from the left.
-    psu_trim   from the rear: flange flush in the rear panel (6 x M5 grid into
-               the frame, as the flush bracket) + a recess tunnel forward to the
-               plate (hides the post and rails), 3 x M3 through bosses into the
-               plate. Prints flange down, no supports."""
-    xp0, xp1 = P.PSU_REAR_X, P.PSU_REAR_X + PSU_PLATE_T
-    y0, y1 = P.PSU_Y0, P.PSU_Y0 + P.PSU_H
-    z0, z1 = S, S + P.PSU_W
-    ty0, tz0, ty1, tz1 = PSU_TUNNEL
-    # plate: the PSU's outline, opening with pads around the PSU screws and the inserts
-    plate = box(xp0, y0, z0, xp1, y1, z1)
-    opening = box(xp0 - 1, y0 + 4, z0 + 4, xp1 + 1, y1 - 4, z1 - 4)
-    for y, z in psu_holes() + PSU_TRIM_SCREWS:
-        opening -= box(xp0 - 2, y - 6, z - 6, xp1 + 2, y + 6, z + 6)
-    plate -= opening
-    for y, z in psu_holes():
-        plate -= cyl("x", (xp0 + PSU_PLATE_T / 2, y, z), 1.85, PSU_PLATE_T + 2)
-        plate -= Pos(xp1 + 0.01, y, z) * (Rot(Y=-90) * Cone(3.6, 1.85, 1.76, align=(Align.CENTER, Align.CENTER, Align.MIN)))
-    for y, z in PSU_TRIM_SCREWS:
-        plate -= cyl("x", (xp1 - 3, y, z), 2.0, 6.02)                                     # M3 insert, 6 deep from the rear
-    out = one("psu_plate", plate)
-    # trim: flange (same outline as the flush bracket) + tunnel walls + bosses
-    xt = xp1 + 0.5
-    t = clip(box(D, Y_L - 1, -P.FLOOR_PLATE_T, X_R, REAR_SEAM[0], REAR_LEFT_Z[0]))
-    t += box(xt, S, S, D + 0.01, ty1 + 4, P.PSU_RAIL_Z)                                   # tunnel block
-    t += box(P.TRAY_POST_REAR_X + S, 25.0, P.PSU_RAIL_Z + 1, D + 0.01, 105.0, P.PSU_RAIL_Z + S - 1)   # boss onto the PSU rail
-    hole = box(xt - 1, ty0, tz0, X_R + 1, ty1, tz1)
-    for y, z in PSU_TRIM_SCREWS:
-        hole -= box(xt - 2, y - 4, z - 4, X_R + 2, y + 4, z + 4)                          # screw bosses in the tunnel corners
-    t -= hole
-    for y, z in PSU_TRIM_SCREWS:
-        t -= cyl("x", (D, y, z), 1.7, 2 * (X_R - xt) + 2)
-        t -= Pos(X_R + 0.01, y, z) * (Rot(Y=-90) * Cone(3.1, 1.7, 1.5, align=(Align.CENTER, Align.CENTER, Align.MIN)))
-    for y, z in PSU_BR_SCREWS:
-        t -= cyl("x", (D, y, z), P.M5_CLEAR / 2, 14)
-        t -= Pos(X_R + 0.01, y, z) * (Rot(Y=-90) * Cone(5.1, P.M5_CLEAR / 2, 2.4, align=(Align.CENTER, Align.CENTER, Align.MIN)))
-    out.update(one("psu_trim", t))
-    return out

@@ -104,15 +104,7 @@ PSU_L = 175.0           # along X
 PSU_W = 150.0           # along Z (standing on its side)
 PSU_H = 86.0            # along Y, fan faces the left panel
 PSU_CABLE_CLEAR = 35.0  # modular connectors in front of the PSU
-# PSU mounting option (env PSU_MOUNT):
-#   "flush": rear face flush with the frame rear, one printed bracket in the rear panel
-#   "inset": 30 mm forward and 15 mm toward the left panel (19 mm cable gap to the
-#            tray); PSU plate screwed on at the bench, slid in from the left,
-#            locked from the rear by a trim with a recess tunnel
-import os as _os
-PSU_MOUNT = _os.environ.get("PSU_MOUNT", "flush")
-PSU_REAR_X = 430.0 if PSU_MOUNT == "flush" else 400.0
-PSU_Y0 = PROFILE if PSU_MOUNT == "flush" else 5.0     # fan side (faces the left panel)
+PSU_REAR_X = 430.0      # PSU rear face flush with the frame rear; rear tray post starts above it
 PSU_RAIL_Z = 172.0      # short 2020 member above the PSU (y 20..110): PSU top stop + tray post base
 
 # --- Fans -------------------------------------------------------------------

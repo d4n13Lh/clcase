@@ -142,7 +142,7 @@ CASE_MODULES = [
     ("Top", ("top_cover", "top_fan_plate", "mesh_inlay_top", "light_top")),
     ("Left panel", ("left_panel",)),
     ("Window", ("window_bezel", "acrylic", "standoff_cap", "light_window")),
-    ("Rear panel", ("rear_panel", "psu_bracket", "psu_trim")),
+    ("Rear panel", ("rear_panel", "psu_bracket")),
     ("Base", ("base_skirt", "bottom_plate", "foot_", "floor_plate", "floor_cover", "mesh_inlay_floor")),
     ("Sled", ("tray_",)),
     ("Interior", ("sleeve_", "psu_", "gpu_support", "cover_top_tray", "cover_left_bar")),

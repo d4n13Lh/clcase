@@ -30,8 +30,7 @@ _BOARD_TOP = P.BOARD_Z0 + P.BOARD_L
 SLED_FIX = [(P.TRAY_POST_FRONT_X + 10, P.MAIN_FLOOR_Z + 12),
             (P.TRAY_POST_FRONT_X + 10, _BOARD_TOP + 25), (P.TRAY_POST_FRONT_X + 10, P.FRAME_H - P.PROFILE - 15),
             (P.TRAY_POST_REAR_X + 10, _BOARD_TOP + 25), (P.TRAY_POST_REAR_X + 10, P.FRAME_H - P.PROFILE - 15)]
-RIB_D = 12.0                                   # rib depth; shallow where the PSU sits close behind the sled
-RIB_D_PSU = min(RIB_D, P.TRAY_Y - P.PSU_Y0 - P.PSU_H - 0.5)
+RIB_D, RIB_D_PSU = 12.0, 3.5                   # rib depth; shallow where the PSU sits behind the sled
 PSU_X0 = P.PSU_REAR_X - P.PSU_L - 2
 PSU_Z1 = P.PROFILE + P.PSU_W + 4
 _RX0, _RX1 = P.TRAY_POST_FRONT_X + P.PROFILE + 2, P.TRAY_POST_REAR_X - 2
