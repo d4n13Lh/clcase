@@ -154,7 +154,7 @@ TOP_SLOT_X = VENT_X
 TOP_SEAM_BAND = 18.0              # solid stripe across the middle carries the seam magnets
 LEFT_SEAM = (D / 2, 245.0)        # x, z
 _BOARD_Y = P.TRAY_Y + P.TRAY_T + P.STANDOFF + P.BOARD_T
-REAR_SEAM = (_BOARD_Y - 1, 235.0)  # y = the I/O opening's left edge; z (right column)
+REAR_SEAM = (_BOARD_Y - 11, 235.0)  # y: 10 mm of panel left of the I/O opening (room for the shield's flange); z (right column)
 REAR_LEFT_Z = (197.0, 340.0)       # left column: top of the PSU bracket, panel seam above it
 # PSU bracket (printed, 5 mm, flush in the rear panel): ATX holes (No. 6-32) per
 # the ATX12V PSU design guide, rear view with the fan side up, from its

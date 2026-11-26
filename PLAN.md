@@ -357,9 +357,9 @@ Replaces the 3 front mesh inlays and their pockets.
 - Mounting is unchanged: fan onto the bracket at the bench, set it on the rear faces, slide 2 mm toward the front bar, tighten the M5 at the post.
 
 ### PSU bracket (2026-11-26)
-- **Printed bracket** (`psu_bracket`, PETG-CF, 5 mm) flush in the rear panel's lower corner on the left-panel side (x 430–435, y −10..122, z −3..197); replaces the steel-bracket placeholder.
+- **Printed bracket** (`psu_bracket`, PETG-CF, 5 mm) flush in the rear panel's lower corner on the left-panel side (x 430–435, y −10..112, z −3..197); replaces the steel-bracket placeholder.
 - **PSU:** 4 × No. 6-32 countersunk, standard ATX positions (ATX12V design guide, Fig. 4: rear view fan side up, from bottom-left (6, 80), (144, 80), (6, 16), (120, 6)). Installed fan to the left panel, so the AC inlet is low. Opening with 4 mm margin plus solid pads around the screws.
 - **Frame:** 6 × M5 countersunk on a 2 × 3 grid: rows z 10 (rear bottom rail) / z 182 (PSU rail, via a 2 mm boss to its rear face at x 428.2), columns y 10 (rear-left post) / 55 / 100.
-- **Rear panel:** seam moved to y 122 (I/O opening edge), left column split at z 340 above the bracket → 4 tiles + the bracket; tiles come off without releasing the PSU.
+- **Rear panel:** seam moved to y 112 (10 mm of panel left of the I/O opening for the shield flange), left column split at z 340 above the bracket → 4 tiles + the bracket; tiles come off without releasing the PSU.
 - **PSU in/out from the rear:** panel tile(s) off, 6 M5 out, PSU + bracket slide out; bracket to PSU at the bench.
 - Prints rear face down (countersinks as 45° cones).
