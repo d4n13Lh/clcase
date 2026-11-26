@@ -46,7 +46,7 @@ BUTTON_Z = (400.0, 446.0)                   # island height
 ISLAND_W, ISLAND_CH = 14.0, 3.5             # slim chamfered bar around the fin
 PLUNGER_W, PLUNGER_H, PLUNGER_CH = 5.4, 30.0, 1.5
 BUTTON_TRAVEL = 1.5
-ISLAND_RECESS = 2.5                         # island face sits this far behind the fin fronts; the plunger is flush with the fins
+ISLAND_RECESS = 0.0                         # island flush with the fin fronts and the frame (flat front, prints flat); plunger flush too
 
 
 
