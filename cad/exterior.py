@@ -216,29 +216,43 @@ def fan_hole_xy(xc, yc, pattern=P.FAN140_HOLES):
     return [(xc + dx, yc + dy) for dx in (-h, h) for dy in (-h, h)]
 
 
+FLOOR_T = 10.0                # continuous floor plate z -10..0 (inside the skirt)
+
+
 def floor_plate():
-    """Bolted from below into the bottom rails (M5 + T-nuts). Cut out where
-    the floor fan brackets lie (under the bottom rails)."""
+    """Continuous floor plate under the bottom rails, bolted from below (M5,
+    heads in counterbores). Pockets on its upper side take the floor fan
+    brackets; openings only under the fans; clearance holes for the foot
+    pillars (the feet bear on the rails directly)."""
     from .brackets import bracket_footprints
-    t = P.FLOOR_PLATE_T
+    t = FLOOR_T
     p = box(0, 0, -t, D, W, 0)
     fps = bracket_footprints("floor")
     for fp in fps:
         p -= fp
-    def under_bracket(x, y):
+    for xc in FLOOR_TOP_FAN_XC:
+        p -= cyl("z", (xc, FAN_YC, -t / 2), P.FAN140 / 2 - 4, t + 2)
+    def near_bracket(x, y):
         return any(f.bounding_box().min.X - 6 < x < f.bounding_box().max.X + 6 and
                    f.bounding_box().min.Y - 6 < y < f.bounding_box().max.Y + 6 for f in fps)
     for x, y in RAIL_BOLTS:
-        if under_bracket(x, y) or any(abs(x - fx) < 15 and abs(y - fy) < 15 for fx, fy in FOOT_XY):
+        if near_bracket(x, y) or any(abs(x - fx) < 20 and abs(y - fy) < 20 for fx, fy in FOOT_XY):
             continue
         p -= cyl("z", (x, y, -t / 2), P.M5_CLEAR / 2, t + 2)
-    for x, y in FOOT_XY:                                                     # foot bolts pass through into the rails
-        p -= cyl("z", (x, y, -t / 2), P.M5_CLEAR / 2, t + 2)
+        p -= cyl("z", (x, y, -t + 1.5 - 0.01), 5.3, 3.0)                    # head from below
+    for x, y in FOOT_XY:
+        p -= cyl("z", (x, y, -t / 2), FOOT_PILLAR_R + 0.4, t + 2)
+    # stay inside the skirt wall where the bottom chamfers come in
+    band = clip(box(X_F - 1, Y_L - 1, -t - 0.5, X_R + 1, Y_R + 1, -P.FLOOR_PLATE_T))
+    ends = [f for f in band.faces() if abs(f.normal_at().Z) > 0.99]
+    p -= offset(band, amount=-3.5, openings=ends)
     return split("floor_plate", clip(p), xs=PLATE_SEAMS_X, ys=[140])
 
 
 # feet: centred under the front (x 10) and rear (x 420) bottom rails' slots
 FOOT_X, FOOT_Y = 30.0, 40.0   # 30 in x keeps the rear feet within the flat rear face
+FOOT_PILLAR_R = 8.0           # solid pillar from the foot base up to the rail
+FOOT_PAD_T = 3.0              # TPU pad pressed into the base
 FOOT_XY = [(S / 2, 43.0), (S / 2, 237.0), (D - S / 2, 43.0), (D - S / 2, 237.0)]
 
 
@@ -270,41 +284,51 @@ def base_skirt():
     fx0, fx1 = FOOT_XY[0][0] + FOOT_X / 2 + edge, FOOT_XY[2][0] - FOOT_X / 2 - edge
     plate -= slant_vents([(fx0, yl + edge, fx1, yr - edge)], Z_BOT - 1, Z_BOT + bt + 1, axis="z", h=36.0, pitch_v=43.0,
                          seams_u=[BOTTOM_SEAM_X])
-    for x, y in FOOT_XY:
-        plate += cyl("z", (x, y, (Z_BOT + bt + -P.FLOOR_PLATE_T) / 2), 7.0, -P.FLOOR_PLATE_T - Z_BOT - bt)   # spacer post
-        plate -= cyl("z", (x, y, (Z_BOT - P.FLOOR_PLATE_T) / 2), P.M5_CLEAR / 2, 40)
-    from .brackets import inlay_box
-    for outer, inner in zip(inlay_box("mesh_inlay_floor", grow=2.3, t0=0, t1=2.0), inlay_box("mesh_inlay_floor", grow=0.3, t0=-1, t1=3.0)):
-        plate += outer - inner                                                 # rim locating the floor mesh inlays
+    for x, y in FOOT_XY:                                                   # foot pillars pass through
+        plate -= cyl("z", (x, y, Z_BOT + bt / 2), FOOT_PILLAR_R + 0.4, bt + 2)
     parts.update(split("bottom_plate", plate, xs=[BOTTOM_SEAM_X]))
 
+    # feet: one solid printed part each (PETG-CF, 100 % infill): base under the
+    # bottom plate + pillar straight up to the rail; M5 x 40 from below into a
+    # T-nut in the rail; TPU pad pressed into the base covers the bolt head.
+    # Load path: floor -> pad -> solid foot -> aluminium. The bottom plate rests
+    # on the foot bases (unscrew the feet to take it off).
     for i, (x, y) in enumerate(FOOT_XY):
         foot = box(x - FOOT_X / 2, y - FOOT_Y / 2, -P.FEET_H, x + FOOT_X / 2, y + FOOT_Y / 2, Z_BOT)
-        foot = chamfer([e for e in foot.edges() if abs(e.center().Z + P.FEET_H) < 0.01], length=5)
-        foot -= cyl("z", (x, y, -P.FEET_H + 3), 5.0, 6.2)                       # counterbore for the bolt head
-        foot -= cyl("z", (x, y, (Z_BOT - P.FEET_H) / 2), P.M5_CLEAR / 2, 40)
-        parts.update(one(f"foot_{i+1}", foot, TPU))
+        foot = chamfer([e for e in foot.edges() if abs(e.center().Z + P.FEET_H) < 0.01], length=4)
+        foot += cyl("z", (x, y, Z_BOT / 2), FOOT_PILLAR_R, -Z_BOT)
+        foot -= cyl("z", (x, y, (Z_BOT - P.FEET_H) / 2), P.M5_CLEAR / 2, 60)
+        foot -= cyl("z", (x, y, -P.FEET_H + FOOT_PAD_T + 3), 5.0, 6.0)          # bolt head
+        pad = box(x - FOOT_X / 2 + 4, y - FOOT_Y / 2 + 4, -P.FEET_H, x + FOOT_X / 2 - 4, y + FOOT_Y / 2 - 4, -P.FEET_H + FOOT_PAD_T)
+        foot -= pad
+        parts.update(one(f"foot_{i+1}", foot))
+        parts.update(one(f"foot_pad_{i+1}", pad, TPU))
     return parts
 
 
 # --- Top -----------------------------------------------------------------
 
 def top_fan_plate():
-    """Fixed, bolted onto the top rails (M5 heads in 3 mm counterbores). Cut
-    out where the top fan brackets lie (on the rails, flush with this plate)."""
-    from .brackets import bracket_footprints
+    """Continuous top plate on the top rails (10 mm), bolted (M5 heads in
+    counterbores). Pockets underneath take the top fan brackets, openings
+    only over the fans, rebates on top take the two top mesh inlays."""
+    from .brackets import IN_POCKET, bracket_footprints, inlay_box
     t = P.TOP_PLATE_T
     top = H + t
     p = box(0, 0, H, D, W, top)
     fps = bracket_footprints("top")
     for fp in fps:
-        p -= fp
+        p -= fp & box(-1000, -1000, -1000, 1000, 1000, H + 5.3)               # pocket only up to 0.3 above the bracket
+    for xc in FLOOR_TOP_FAN_XC:
+        p -= cyl("z", (xc, FAN_YC, H + t / 2), P.FAN140 / 2 - 4, t + 2)
+    for rb in inlay_box("mesh_inlay_top", grow=0.2, t0=-1.0, t1=IN_POCKET - 0.1):
+        p -= rb                                                              # inlay rebates
     for x, y in RAIL_BOLTS:
         if any(f.bounding_box().min.X - 6 < x < f.bounding_box().max.X + 6 and
                f.bounding_box().min.Y - 6 < y < f.bounding_box().max.Y + 6 for f in fps):
             continue
         p -= cyl("z", (x, y, H + t / 2), P.M5_CLEAR / 2, t + 2)
-        p -= cyl("z", (x, y, top - 1.5 + 0.01), 5.3, 3.0)                   # M5 button head Ø 9.5
+        p -= cyl("z", (x, y, top - 3.5 + 0.01), 5.3, 7.0)                   # head 7 mm deep: below the inlay rebates
     for x, y in TOP_MAGS:
         p -= cyl("z", (x, y, top - TOP_MAG_PLATE[1] / 2 + 0.01), TOP_MAG_PLATE[0] / 2, TOP_MAG_PLATE[1])
     return split("top_fan_plate", clip(p), xs=PLATE_SEAMS_X, ys=[110])
@@ -330,16 +354,12 @@ def top_cover():
     for x, y in TOP_MAGS:
         p += cyl("z", (x, y, (Z_PLATE + Z_TOP - skin) / 2 + 0.5), 6.5, Z_TOP - skin - Z_PLATE + 1)
         p -= cyl("z", (x, y, Z_PLATE + TOP_MAG_COVER[1] / 2 - 0.01), TOP_MAG_COVER[0] / 2, TOP_MAG_COVER[1])
-    # ribs under the skin: a fence locates each top mesh inlay, an inner ring
-    # presses its rim down onto the bracket
+    # press ribs under the skin hold the top mesh inlays down in their rebates
     from .brackets import IN_RIM, inlay_box
     zs_ = Z_TOP - skin
-    for fen_o, fen_i, pr_o, pr_i in zip(inlay_box("mesh_inlay_top", grow=1.8, t0=-20, t1=3.3),
-                                        inlay_box("mesh_inlay_top", grow=0.3, t0=-21, t1=4.0),
-                                        inlay_box("mesh_inlay_top", grow=0.3, t0=-20, t1=-0.2),
-                                        inlay_box("mesh_inlay_top", grow=-(IN_RIM - 1.0), t0=-21, t1=0.5)):
-        p += clip((fen_o - fen_i) & box(-1000, -1000, Z_PLATE + 0.3, 1000, 1000, zs_ + 0.5))
-        p += clip((pr_o - pr_i) & box(-1000, -1000, Z_PLATE, 1000, 1000, zs_ + 0.5))
+    for pr_o, pr_i in zip(inlay_box("mesh_inlay_top", grow=-0.5, t0=-40, t1=0.05),
+                          inlay_box("mesh_inlay_top", grow=-(IN_RIM - 1.0), t0=-41, t1=1.0)):
+        p += clip((pr_o - pr_i) & box(-1000, -1000, Z_PLATE - 0.09, 1000, 1000, zs_ + 0.5))   # just touches the inlay (top at -0.1)
     # light line along the window-side edge of the flat top
     line = box(40, fy1 - 9, Z_TOP - 3, 400, fy1 - 5, Z_TOP + 1)
     p -= line

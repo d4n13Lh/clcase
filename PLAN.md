@@ -299,8 +299,8 @@ Still open, in priority order:
 ### Assembly, per location
 | Fans | Bracket lies on / held by | Located by | In and out |
 |---|---|---|---|
-| Top 2 × 140 | top faces of the rails, flush with the top plate; slides in at the tray rail, screwed at the right top rail | tongue in the tray rail's slot | magnetic top cover off, lift the top mesh inlay, unscrew 1, slide back, lift bracket + fan out |
-| Floor 2 × 140 | under the bottom faces; slides in at the tray rail, screwed at the right bottom rail | tongue in the tray rail's slot | tip the case, undo the 4 foot bolts (bottom plate + feet + floor inlays come off), unscrew 1, slide, bracket + fan drop out |
+| Top 2 × 140 | top faces of the rails, in pockets under the continuous 10 mm top plate; slides in at the tray rail, screwed at the right top rail | tongue in the tray rail's slot | magnetic top cover off, unscrew the top plate, unscrew 1, slide back, lift bracket + fan out |
+| Floor 2 × 140 | under the bottom faces, in pockets on top of the continuous 10 mm floor plate; slides in at the tray rail, screwed at the right bottom rail | tongue in the tray rail's slot | tip the case, unscrew the 4 feet (bottom plate + floor inlays come off), unscrew the floor plate, unscrew 1, slide, bracket + fan drop out |
 | Front 3 × 140 | rear faces; slides in at the front bar, screwed at the right front post; fan behind it (x 25–50) | tongue in the front bar's slot | from inside (window side): unscrew 1 near the window, slide, take bracket + fan out |
 | Radiator 3 × 120 | OUTER faces of the front-left post + left bar (in the left panel's hollow); slides in at the left bar, screwed at the front-left post; radiator just inside the frame (y 0–27), fans on its inner face; radiator screws through the bracket | tongue in the left bar's rear-face slot | left panel off: unscrew 3, slide, the radiator + fans come out sideways as one unit (tubes stay on the pump) |
 
@@ -310,7 +310,7 @@ Fans attach to the bracket with self-tapping fan screws or silicone pins; radiat
 Printed frame (8 mm rim, 3.6 mm, 2 cross ribs) + two crossed layers of 0.6 mm bars, 2 mm pitch (1.4 mm openings), printed face down. No magnets: each sits in a pocket or rim and the cover over it holds it.
 | Side | Inlays | Located by | Held by |
 |---|---|---|---|
-| Top | 2 × 181 × 236 (side by side, gap at the seam for the top cover magnets) | fence ribs under the top cover | the top cover's press ribs push them onto the top plate / brackets |
+| Top | 2 × 181 × 236 (side by side, gap at the seam for the top cover magnets) | rebates in the top plate | press ribs under the top cover |
 | Bottom | 2 × 181 × 236 (same part as top) | 2 mm rim on the bottom plate | gravity; they come off with the bottom plate |
 | Front | 3 × 250 × 146 | pockets in the front cover | the fin cover in front |
 
@@ -319,3 +319,8 @@ Printed frame (8 mm rim, 3.6 mm, 2 cross ribs) + two crossed layers of 0.6 mm ba
 **Other:** filter drawer removed (bottom inlays replace it); PSU's front edge rests on the bottom tray rail (cradle narrowed); sled bottom edge reaches down in front of the bottom tray rail with 3 M5 into its front face (rear foot gone); printed covers hide the new aluminium in the window view (top tray rail front zone, left bar sides; each 2 × M5); feet back to 4 corners (x 10 / 420, y 43 / 237), bolted through the bottom plate into the rails. Case 465 × 298 × 528 mm.
 
 **To buy:** +1.6 m 2020 (4 members), drop-in T-nuts + M5 button heads: brackets 20, front cover 8, sled 9, covers 10, top plate/floor plate as before; 28 silicone pins or fan screws; no filter magnets.
+
+### Brackets internal, feet into the frame (2026-11-26)
+- The brackets are internal parts again: **continuous 10 mm top plate** over the top brackets (pockets underneath, openings only over the fans, rebates for the inlays) and **continuous 10 mm floor plate** under the floor brackets (pockets on its upper side, inside the skirt). Case height 533 mm.
+- **Feet:** each foot is **one solid printed part** (PETG-CF, 100 % infill): base + 16 mm pillar straight up to the front/rear bottom rail, M5 × 40 from below into a T-nut; TPU pad pressed into the base. Load path floor → pad → solid foot → aluminium; floor and bottom plates only have clearance holes. The bottom plate rests on the foot bases (unscrew the feet to remove it).
+- **Sled:** now also screwed along its top edge into the top tray rail's front face (3 × M5), in addition to the bottom edge (3) and both posts (5).

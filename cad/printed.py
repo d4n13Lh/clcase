@@ -51,11 +51,12 @@ def motherboard_tray():
     The board is fitted to the sled at the desk; the sled then goes into the
     case with 6 M5 thumbscrews into drop-in T-nuts, all outside the board's
     footprint: front tray post (1 below, 2 above the board), rear tray post
-    (2 above the board), and 3 screws along the bottom edge into the bottom
-    tray rail's front face. Ribs on the rear-chamber side stiffen
+    (2 above the board), and 3 screws each along the bottom and top edges into
+    the front faces of the bottom / top tray rails. Ribs on the rear-chamber side stiffen
     the sled between the posts (shallow where the PSU sits behind it).
     """
     y0, t = P.TRAY_Y, P.TRAY_T
+    t_ = t
     x0, x1 = P.TRAY_X0, P.FRAME_D
     z_lo, z_hi, zs = P.MAIN_FLOOR_Z, P.FRAME_H - P.PROFILE, P.TRAY_SPLIT_Z
     post_xs = (P.TRAY_POST_FRONT_X + 10, P.TRAY_POST_REAR_X + 10)
@@ -92,6 +93,11 @@ def motherboard_tray():
         # M3 inserts along the front edge for the grommet strip flange
         for z in (za + 25, (za + zb) / 2, zb - 25):
             tile -= Pos(x0 + 5, y0 - 1, z) * Rot(X=-90) * Cylinder(P.INSERT_M3_D / 2, P.INSERT_M3_L + 1, align=(Align.CENTER, Align.CENTER, Align.MIN))
+        if name == "tray_upper":
+            top = Pos(x0, y0, zb - 1) * Box(SLED_BOTTOM_X1 - x0, t_, P.FRAME_H - zb + 1, align=MIN3)
+            for sx in SLED_BOTTOM_SCREWS:
+                top -= Pos(sx, y0 - 1, P.FRAME_H - P.PROFILE / 2) * Rot(X=-90) * Cylinder(M5_CLEAR / 2, t_ + 2, align=(Align.CENTER, Align.CENTER, Align.MIN))
+            tile += top
         if name == "tray_lower":
             skirt = Pos(x0, y0, SLED_BOTTOM_Z) * Box(SLED_BOTTOM_X1 - x0, t, za - SLED_BOTTOM_Z + 1, align=MIN3)
             for sx in SLED_BOTTOM_SCREWS:

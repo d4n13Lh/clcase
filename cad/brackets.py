@@ -8,10 +8,12 @@ drop-in T-nut, head in a counterbore, slotted hole for the 2 mm slide). So
 only the reachable end needs a tool. Both fan patterns (124.5 mm for 140
 fans, 105 mm for 120 fans); fans are fixed to the bracket at the bench.
 
-  top (2)       on the top faces of the rails: slides in at the tray rail,
-                screwed at the right top rail; fan below (top cover off)
-  floor (2)     under the bottom faces: slides in at the tray rail, screwed at
-                the right bottom rail; fan above (tip the case, bottom plate off)
+  top (2)       on the top faces of the rails, in pockets under the continuous
+                top plate: slides in at the tray rail, screwed at the right top
+                rail; fan below (top cover + top plate off)
+  floor (2)     under the bottom faces, in pockets on top of the continuous
+                floor plate: slides in at the tray rail, screwed at the right
+                bottom rail; fan above (tip the case, bottom plate + floor plate off)
   front (3)     on the rear faces: slides in at the front bar, screwed at the
                 right front post; fan behind (from the window side)
   radiator (3)  on the OUTER faces of the front-left post and the left bar (in
@@ -23,7 +25,7 @@ Mesh inlay: 139 x 146 x 3.6 mm frame with a printed two-layer bar mesh on
 its visible face (prints face down). Seven identical parts, 2-3 per side of
 the case (left and rear vents get none): 3 front (in the
 front cover's pockets, held by the fin cover), 2 top (on the top brackets,
-pressed down by ribs under the top cover), 2 floor (on the bottom plate,
+pressed into rebates of the top plate by ribs under the top cover), 2 floor (on the bottom plate,
 inside a rim; they come out with the plate). No magnets.
 """
 
@@ -190,8 +192,8 @@ def inlay_placements():
     for i, (z0, z1) in enumerate(FRONT_INLAY_Z):                  # front cover pockets, visible face forward
         out.append((f"mesh_inlay_front_{i+1}", FR_SIZE, (FRONT_COVER_X0, yc, (z0 + z1) / 2), (0, 0, 1), (1, 0, 0)))
     ty = sum(TB_Y) / 2
-    for i, (x0, x1) in enumerate(TOP_INLAY_X):                    # on the top plate / brackets, visible face up
-        out.append((f"mesh_inlay_top_{i+1}", TB_SIZE, ((x0 + x1) / 2, ty, H + BR_T + IN_T), (1, 0, 0), (0, 0, -1)))
+    for i, (x0, x1) in enumerate(TOP_INLAY_X):                    # in rebates of the top plate, visible face up
+        out.append((f"mesh_inlay_top_{i+1}", TB_SIZE, ((x0 + x1) / 2, ty, H + P.TOP_PLATE_T - 0.1), (1, 0, 0), (0, 0, -1)))   # in a rebate of the top plate
     for i, (x0, x1) in enumerate(FLOOR_INLAY_X):                  # on the bottom plate, visible face down
         out.append((f"mesh_inlay_floor_{i+1}", TB_SIZE, ((x0 + x1) / 2, ty, FLOOR_INLAY_Z), (1, 0, 0), (0, 0, 1)))
     return out

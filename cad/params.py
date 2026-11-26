@@ -18,7 +18,7 @@ PANEL_WINDOW = 8.0      # window side: printed bezel with a rebate for 4 mm acry
 ACRYLIC_T = 4.0
 PANEL_FRONT = 30.0      # 25 mm fin cover + 5 mm front cover (holds the mesh inlays) on the frame's front faces
 PANEL_REAR = 5.0        # flat rear panel behind the frame
-TOP_PLATE_T = 5.0       # top fan plate on the top rails; 5 mm so fan-screw and M5 heads sit in counterbores under the mesh
+TOP_PLATE_T = 10.0      # continuous top plate on the top rails: pockets underneath for the fan brackets, rebates on top for the mesh inlays
 TOP_COVER_T = 18.0      # magnetic top cover (hollow) with fins, handle pocket and front I/O
 PANEL_TOP = TOP_PLATE_T + TOP_COVER_T
 FLOOR_PLATE_T = 3.0     # floor fan plate, under the bottom rails
@@ -36,7 +36,7 @@ FRAME_H = 470.0         # Z
 
 CASE_D = PANEL_FRONT + FRAME_D + PANEL_REAR      # 465
 CASE_W = PANEL_SIDE + FRAME_W + PANEL_WINDOW     # 298
-CASE_H = FEET_H + FRAME_H + PANEL_TOP            # 528
+CASE_H = FEET_H + FRAME_H + PANEL_TOP            # 533
 
 # --- Chambers (Y) -----------------------------------------------------------
 TRAY_Y = 110.0          # left face of the motherboard tray
