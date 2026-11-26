@@ -424,6 +424,34 @@ FRONT_COVER_SCREWS = [(S / 2, 60.0), (S / 2, 410.0), (P.TRAY_Y - S / 2, 60.0), (
                       (W - S / 2, 60.0), (W - S / 2, 410.0), (FAN_YC, S / 2), (FAN_YC, H - S / 2)]
 
 
+RIB_T = 5.0                   # rib / magnet pad thickness at the middle of a fin gap (10 x 3 magnet: 1.8 mm behind)
+
+
+def _fin_gaps():
+    """(y0, y1) of the gaps between the blades (same layout as fins())."""
+    y0, y1 = Y_L + COVER_FRAME, Y_R - COVER_FRAME
+    pitch = FIN_SLOT + FIN_T
+    n = int((y1 - y0 - FIN_SLOT) // pitch) + 1
+    start = y0 + (y1 - y0 - FIN_SLOT - (n - 1) * pitch) / 2
+    return [(start + i * pitch, start + i * pitch + FIN_SLOT) for i in range(n)]
+
+
+def _gabled_fill(z0, z1, t):
+    """Solid at the back of the fin cover between z0 and z1: t thick at the
+    middle of each gap, its front face rising at 45° to the blades on both
+    sides, so it prints face down without bridging."""
+    tool = None
+    xb = COVER_BACK + 3
+    for g0, g1 in _fin_gaps():
+        g0, g1 = g0 - 0.5, g1 + 0.5                           # overlap into the blades
+        half = (g1 - g0) / 2
+        pts = [(xb, g0, z0), (xb, g1, z0), (COVER_BACK - t - half, g1, z0),
+               (COVER_BACK - t, g0 + half, z0), (COVER_BACK - t - half, g0, z0)]
+        prism = extrude(make_face(Polyline(*pts, close=True)), amount=z1 - z0, dir=(0, 0, 1))
+        tool = prism if tool is None else tool + prism
+    return tool
+
+
 def front_panel():
     """Front = front cover (holds the 3 mesh inlays) on the frame's front
     faces, plus an exchangeable fin cover held by magnets.
@@ -472,10 +500,13 @@ def front_panel():
     # every gap is open to the back: the dark fixed frame (solid) or the dust
     # mesh (over the fans) shows evenly behind all blades
     slots_ = field & inner
-    for zr in RIB_Z:                                          # hidden ribs tie the blades at the back
-        slots_ -= box(COVER_BACK - 5, Y_L - 30, zr - 3, COVER_BACK + 3, Y_R + 30, zr + 3)
-    for y, z in MAG_POS:                                      # magnet pads on the ribs
-        slots_ -= box(COVER_BACK - 6, y - 7, z - 7, COVER_BACK + 3, y + 7, z + 7)
+    # hidden ribs tie the blades at the back; magnet pads on the ribs. The
+    # cover prints face down, so their undersides are 45° gables growing out
+    # of the blades (no bridges across the gaps)
+    for zr in RIB_Z:
+        slots_ -= _gabled_fill(zr - 3, zr + 3, RIB_T)
+    for y, z in MAG_POS:
+        slots_ -= _gabled_fill(z - 7, z + 7, RIB_T) & box(COVER_BACK - 30, y - 7, z - 7, COVER_BACK + 3, y + 7, z + 7)
     cover -= slots_
     if FIN_INSET > 0:
         cover -= inner & box(X_F - 1, Y_L - 1, Z_BOT - 1, X_F + FIN_INSET, Y_R + 1, Z_TOP + 1)   # blades behind the frame face
