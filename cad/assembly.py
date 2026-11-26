@@ -13,7 +13,7 @@ from pathlib import Path
 from build123d import Compound, Plane, Pos, Rot, export_gltf, export_step, export_stl, mirror
 
 from . import params as P
-from . import brackets, exterior, meshpanel, shell
+from . import brackets, exterior, shell
 from .frame import build_frame
 from .parts import block, fan, fan_ring, place_min
 from .printed import coupon_inserts, coupon_sleeves, motherboard_tray
@@ -84,42 +84,10 @@ def printed_parts(frame):
                     shell.psu_supports, shell.gpu_support):
         parts.update(builder())
     parts.update(brackets.brackets())
-    parts.update(meshpanel.panels())
+    parts.update(brackets.inlays())
     parts.update(shell.rail_covers())
     parts.update(shell.sleeves(frame))
     return parts
-
-
-def mesh_coverage():
-    """Every intake slot (top, bottom, PSU) and every front fan opening must lie
-    inside the open mesh area of a panel on its cover."""
-    from build123d import Box
-    out = []
-
-    def inside(bb, area):
-        return (bb.min.X >= area.min.X - 0.01 and bb.max.X <= area.max.X + 0.01 and bb.min.Y >= area.min.Y - 0.01
-                and bb.max.Y <= area.max.Y + 0.01 and bb.min.Z >= area.min.Z - 0.01 and bb.max.Z <= area.max.Z + 0.01)
-
-    groups = {
-        "top cover": (exterior.top_slots(), ["mesh_panel_top_1", "mesh_panel_top_2"]),
-        "bottom plate": (exterior.bottom_slots(), ["mesh_panel_bottom_1", "mesh_panel_bottom_2"]),
-        "left panel (PSU)": (exterior.psu_slots(), ["mesh_panel_psu"]),
-    }
-    for label, (tool, names) in groups.items():
-        areas = [meshpanel.mesh_area_world(n).bounding_box() for n in names]
-        solids = tool.solids()
-        bad = [s for s in solids if not any(inside(s.bounding_box(), a) for a in areas)]
-        out.append(f"- {label}: {len(solids) - len(bad)}/{len(solids)} slots behind mesh")
-    areas = [meshpanel.mesh_area_world(n).bounding_box() for n, *_ in meshpanel.placements() if "front" in n]
-    from .brackets import FRONT_ZC
-    ok = 0
-    for zc in FRONT_ZC:
-        r = P.FAN140 / 2 - 4
-        if any(inside(exterior.box(-6, shell.FAN_YC - r, zc - r, -5, shell.FAN_YC + r, zc + r).bounding_box(), a) for a in areas):
-            ok += 1
-    out.append(f"- front: {ok}/{len(FRONT_ZC)} fan openings behind mesh")
-    out.append("- skirt side slots: none (removed)")
-    return out
 
 
 def bbox_overlap(a, b):
@@ -259,7 +227,6 @@ def main():
     lines += ["## Collisions", ""] + (hits or ["None."]) + [""]
     lines += ["## Outside the hull", ""] + (outside or ["None."]) + [""]
     lines += ["## Frame members touching fewer than 2 others", ""] + (floating or ["None."]) + [""]
-    lines += ["## Mesh coverage (intakes)", ""] + mesh_coverage() + [""]
 
     # print files
     stl = OUT / "stl"
@@ -267,15 +234,15 @@ def main():
     for old in stl.glob("*.stl"):
         old.unlink()
     rows, too_big = [], []
-    panel_prints = {}
+    inlay_prints = {}
     for name, part in sorted(printed.items()):
         if name in NOT_PRINTED:
             continue
-        if name.startswith("mesh_panel"):                 # full printed mesh only in the STL
-            kind = meshpanel.kind_of(name)
-            if kind not in panel_prints:
-                panel_prints[kind] = meshpanel.panel_print(kind)
-            part = panel_prints[kind]
+        if name.startswith("mesh_inlay"):                 # full printed mesh only in the STL
+            size = brackets.inlay_size(name)
+            if size not in inlay_prints:
+                inlay_prints[size] = brackets.mesh_inlay_print(*size)
+            part = inlay_prints[size]
         flat = print_orientation(part)
         s = flat.bounding_box().size
         rows.append(f"| {name} | {s.X:.0f} × {s.Y:.0f} × {s.Z:.0f} |")

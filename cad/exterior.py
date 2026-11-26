@@ -136,23 +136,12 @@ TOP_SEAM_X = (X_F + FIN_DEPTH + X_R) / 2   # top cover (behind the fin cover): o
 # magnetic top cover: 10 magnet pairs in solid bands (front edge, both sides of the seam, rear edge)
 # front and rear edge rows; seam rows only over the rear chamber (the fan
 # openings are under the seam on the main-chamber side)
-# seam rows sit beside the mesh panels' slide-out path (y 33.5..246.5)
-TOP_MAGS = ([(7.0, y) for y in (60.0, 140.0, 220.0)] + [(X_R - 11.0, y) for y in (60.0, 140.0, 220.0)]
-            + [(TOP_SEAM_X + dx, y) for dx in (-9.0, 9.0) for y in (23.0, 253.5)])
+TOP_MAGS = ([(9.0, y) for y in (60.0, 140.0, 220.0)] + [(X_R - 11.0, y) for y in (60.0, 140.0, 220.0)]
+            + [(TOP_SEAM_X + dx, y) for dx in (-9.0, 9.0) for y in (60.0, 140.0, 220.0)])   # outside the top mesh inlays
 TOP_MAG_COVER = (10.2, 3.2)       # 10 × 3 mm magnets in bosses under the cover
 TOP_MAG_PLATE = (10.2, 2.2)       # 10 × 2 mm magnets in the 3 mm top fan plate
-VENT_X = (38.0, 391.0)            # slot fields on the top cover AND the bottom plate (same range; clear of the feet)
+VENT_X = (38.0, 392.0)            # slot fields on the top cover AND the bottom plate (same range; clear of the feet)
 TOP_SLOT_X = VENT_X
-# mesh panels (cad/meshpanel.py) sit behind the slot fields of the covers
-MESH_YC = 140.0                   # panel centre (top cover and bottom plate)
-MESH_Y = (42.0, 238.0)            # slot rows across y: 5 rows of 36 at 40 pitch, inside the panels' mesh (41.5..238.5)
-TOP_SKIN = 4.0                    # top cover skin
-TOP_CAVITY_X = (16.0, 414.0)      # hollow of the top cover: end walls carry the panels' screw inserts
-TOP_PANEL_X = (111.0, 319.0)      # panel A centres: x 16.5..205.5 and 224.5..413.5 (slide out through the seam face)
-BOTTOM_T = 3.0                    # bottom plate
-BOTTOM_PANEL_X = (121.0, 304.5)   # panel B x 32..210 (clear of the front feet), panel A x 210..399 (rear feet from 400)
-PSU_PANEL_C = (325.5, -7.0, 101.0)  # panel D in the left panel's hollow (x 251.5..399.5, z 31..171)
-PSU_SLOTS = (260.0, 35.5, 391.0, 166.5)  # inside panel D's mesh area
 TOP_SEAM_BAND = 18.0              # solid stripe across the middle carries the seam magnets
 LEFT_SEAM = (D / 2, 245.0)        # x, z
 REAR_SEAM = (140.0, 235.0)        # y, z
@@ -280,21 +269,6 @@ def foot_body_box(x, y, z0, z1, grow=0.0):
     return box(cx - FOOT_BODY[0] / 2 - grow, cy - FOOT_BODY[1] / 2 - grow, z0, cx + FOOT_BODY[0] / 2 + grow, cy + FOOT_BODY[1] / 2 + grow, z1)
 
 
-def bottom_slots():
-    """Slot tool of the bottom plate (also used by the mesh coverage check)."""
-    return slant_vents([(VENT_X[0], MESH_Y[0], VENT_X[1], MESH_Y[1])], Z_BOT - 1, Z_BOT + BOTTOM_T + 1, axis="z",
-                       h=36.0, pitch_v=40.0, seams_u=[BOTTOM_SEAM_X])
-
-
-def top_slots():
-    return slant_vents([(TOP_SLOT_X[0], MESH_Y[0], TOP_SLOT_X[1], MESH_Y[1])], Z_PLATE - 1, Z_TOP + 1, axis="z",
-                       h=36.0, pitch_v=40.0, seams_u=[TOP_SEAM_X], band=TOP_SEAM_BAND)
-
-
-def psu_slots():
-    return slant_vents([PSU_SLOTS], Y_L - 2, 1, axis="y", seams_u=[LEFT_SEAM[0]], seams_v=[LEFT_SEAM[1]])
-
-
 def base_skirt():
     """Thin wall following the hull's bottom facets, closed underneath by a
     removable slotted bottom plate; the floor fans breathe through its slots
@@ -304,9 +278,11 @@ def base_skirt():
     faces = slab.faces()
     ends = [f for f in faces if abs(f.normal_at().Z) > 0.99]
     ring = offset(slab, amount=-t, openings=ends)
-    # no side slots: they would let air reach the floor fans past the mesh;
-    # the floor fans breathe through the 15 mm gap under the skirt and the
-    # bottom plate's slots (+ its mesh panels)
+    # side inlets: small slanted slots (same style as the other vents, scaled to
+    # the 15 mm band), kept above the bottom plate
+    side_free = [(a, Z_BOT + 5, b, z1 - 2) for a, b in ((60, 190), (260, 400))]
+    for y0, y1 in ((Y_L - 5, Y_L + 30), (Y_R - 30, Y_R + 5)):
+        ring -= slant_vents(side_free, y0, y1, axis="y", w=5.0, h=9.0, slant=4.0, pitch_u=10.0, pitch_v=12.0)
     from .brackets import bracket_footprints
     for fp in bracket_footprints("floor", clear=0.5):                  # the floor brackets' ends pass over the skirt edge
         ring -= fp
@@ -315,23 +291,14 @@ def base_skirt():
     # bottom plate (removable): held by the 4 foot bolts. Each foot bolt (M5)
     # runs through the foot, the plate and a printed spacer post into a T-nut in
     # the bottom rails, so the weight goes into the frame, not the plastic.
-    bt = BOTTOM_T
+    edge, bt = 6.0, 3.0
+    yl, yr = Y_L + CH_BL, Y_R - CH_BR                 # flat bottom face between the bottom chamfers
     plate = clip(box(X_F - 1, Y_L - 1, Z_BOT, X_R + 1, Y_R + 1, Z_BOT + bt)) - ring
-    plate -= bottom_slots()
+    fx0, fx1 = VENT_X
+    plate -= slant_vents([(fx0, yl + edge, fx1, yr - edge)], Z_BOT - 1, Z_BOT + bt + 1, axis="z", h=36.0, pitch_v=43.0,
+                         seams_u=[BOTTOM_SEAM_X])
     for x, y in FOOT_XY:                                                   # the feet pass through; the plate rests on their step
         plate -= foot_body_box(x, y, Z_BOT - 1, Z_BOT + bt + 1, grow=0.4)
-    # mesh panels: dovetail rails along both long edges up to the seam (the
-    # panel slides out through the seam edge); M3 countersunk from below into
-    # the insert in the panel's end block
-    from . import meshpanel as M
-    for name in ("mesh_panel_bottom_1", "mesh_panel_bottom_2"):
-        k = M.kind_of(name)
-        hu, hv = M.SPECS[k]["u"] / 2, M.SPECS[k]["v"] / 2
-        for e in ("+v", "-v"):
-            plate += M.placed(name, M.dovetail(k, e, -hu, hu))
-        bx = -hu + M.BLOCK[0] / 2
-        plate -= M.placed(name, cyl("z", (bx, 6.0, -bt / 2), 1.7, bt + 2))
-        plate -= M.placed(name, cyl("z", (bx, 6.0, -bt + 0.9 - 0.01), 3.2, 1.8))   # countersink in the outer face
     parts.update(split("bottom_plate", plate, xs=[BOTTOM_SEAM_X]))
 
     # feet: one solid printed block each (PETG-CF, 100 % infill), from the floor
@@ -361,8 +328,8 @@ def base_skirt():
 def top_fan_plate():
     """Continuous top plate on the top rails (10 mm), bolted (M5 heads in
     counterbores). Pockets underneath take the top fan brackets, openings
-    only over the fans."""
-    from .brackets import bracket_footprints
+    only over the fans, rebates on top take the two top mesh inlays."""
+    from .brackets import IN_POCKET, bracket_footprints, inlay_box
     t = P.TOP_PLATE_T
     top = H + t
     p = box(0, 0, H, D, W, top)
@@ -371,12 +338,14 @@ def top_fan_plate():
         p -= fp & box(-1000, -1000, -1000, 1000, 1000, H + 5.3)               # pocket only up to 0.3 above the bracket
     for xc in FLOOR_TOP_FAN_XC:
         p -= cyl("z", (xc, FAN_YC, H + t / 2), P.FAN140 / 2 - 4, t + 2)
+    for rb in inlay_box("mesh_inlay_top", grow=0.2, t0=-1.0, t1=IN_POCKET - 0.1):
+        p -= rb                                                              # inlay rebates
     for x, y in RAIL_BOLTS:
         if any(f.bounding_box().min.X - 6 < x < f.bounding_box().max.X + 6 and
                f.bounding_box().min.Y - 6 < y < f.bounding_box().max.Y + 6 for f in fps):
             continue
         p -= cyl("z", (x, y, H + t / 2), P.M5_CLEAR / 2, t + 2)
-        p -= cyl("z", (x, y, top - 3.5 + 0.01), 5.3, 7.0)                   # head 7 mm deep
+        p -= cyl("z", (x, y, top - 3.5 + 0.01), 5.3, 7.0)                   # head 7 mm deep: below the inlay rebates
     for x, y in TOP_MAGS:
         p -= cyl("z", (x, y, top - TOP_MAG_PLATE[1] / 2 + 0.01), TOP_MAG_PLATE[0] / 2, TOP_MAG_PLATE[1])
     return split("top_fan_plate", clip(p), xs=PLATE_SEAMS_X, ys=[110])
@@ -386,28 +355,28 @@ def top_cover():
     """Hollow top: only the flat area between the top chamfers (the chamfer
     strips belong to the side panels), so it prints in 2 pieces. 4 mm skin
     with slots, rims at the edges."""
-    skin = TOP_SKIN
+    skin = 4.0
     fy0, fy1 = Y_L + CH_TL, Y_R - CH_TR                      # flat top between the top chamfers
     p = clip(box(X_F - 1, fy0, Z_PLATE, X_R + 1, fy1, Z_TOP + 1))
-    p -= box(TOP_CAVITY_X[0], fy0 + 5, Z_PLATE - 1, TOP_CAVITY_X[1], fy1 - 5, Z_TOP - skin)   # hollow
-    # slanted slots across the flat top (like the bottom plate), clear of the
-    # light line and the print seam; a mesh panel lies behind each half's field
-    p -= top_slots()
+    p -= box(X_F + 40, fy0 + 5, Z_PLATE - 1, X_R - 18, fy1 - 5, Z_TOP - skin)   # room for the filters on the fan cassettes
+    # slanted slots across the whole flat top (like the bottom plate), clear of
+    # the light line and the print seam; where no fan is below, the dark top
+    # fan plate shows through
+    edge = 6.0
+    yl, yr = fy0 + edge, fy1 - 12.0                          # window side: room for the light line
+    xf, xr = TOP_SLOT_X
+    p -= slant_vents([(xf, yl, xr, yr)], Z_PLATE - 1, Z_TOP + 1, axis="z", h=36.0, pitch_v=43.0,
+                     seams_u=[TOP_SEAM_X], band=TOP_SEAM_BAND)
     # magnets: bosses down from the skin, 10 × 3 mm magnet pockets from below
     for x, y in TOP_MAGS:
         p += cyl("z", (x, y, (Z_PLATE + Z_TOP - skin) / 2 + 0.5), 6.5, Z_TOP - skin - Z_PLATE + 1)
         p -= cyl("z", (x, y, Z_PLATE + TOP_MAG_COVER[1] / 2 - 0.01), TOP_MAG_COVER[0] / 2, TOP_MAG_COVER[1])
-    # mesh panels: dovetail rails along both long edges, from the end wall to
-    # the seam face (each panel slides out through its half's seam face); the
-    # end block's M3 screws horizontally into an insert in the end wall
-    from . import meshpanel as M
-    for name in ("mesh_panel_top_1", "mesh_panel_top_2"):
-        k = M.kind_of(name)
-        hu = M.SPECS[k]["u"] / 2
-        seam_u = abs(TOP_SEAM_X - TOP_PANEL_X[int(name[-1]) - 1])           # seam face, along the slide
-        for e in ("+v", "-v"):
-            p += M.placed(name, M.dovetail(k, e, -hu - 0.5, seam_u))
-        p -= M.placed(name, cyl("x", (-hu - 0.5 - M.INSERT_L / 2 + 0.01, -6.0, M.BLOCK_HOLE_W), M.INSERT_D / 2, M.INSERT_L))
+    # press ribs under the skin hold the top mesh inlays down in their rebates
+    from .brackets import IN_RIM, inlay_box
+    zs_ = Z_TOP - skin
+    for pr_o, pr_i in zip(inlay_box("mesh_inlay_top", grow=-0.5, t0=-40, t1=0.05),
+                          inlay_box("mesh_inlay_top", grow=-(IN_RIM - 1.0), t0=-41, t1=1.0)):
+        p += clip((pr_o - pr_i) & box(-1000, -1000, Z_PLATE - 0.09, 1000, 1000, zs_ + 0.5))   # just touches the inlay (top at -0.1)
     # light line along the window-side edge of the flat top
     line = box(40, fy1 - 9, Z_TOP - 3, 400, fy1 - 5, Z_TOP + 1)
     p -= line
@@ -426,10 +395,10 @@ def _top_strip(y0, y1):
 MAGNET = (10.2, 3.2)          # pocket for 10 × 3 mm N52 disc magnets (Ø, depth)
 COVER_BACK = X_F + FIN_DEPTH  # cover / fixed frame interface on the flat front
 # on the solid parts of the fixed frame (outside the fan opening), on the cover's back ribs
-# fin cover magnets: in the front cover's solid areas beside the mesh
-# panels; pads on the fin cover's hidden back ribs
+# fin cover magnets: in the front cover's solid side borders and the bands
+# between the front mesh inlays; pads on the fin cover's hidden back ribs
 MAG_POS = [(7.5, 80.0), (272.5, 80.0), (7.5, 400.0), (272.5, 400.0),
-           (70.0, 157.0), (70.0, 317.0), (7.5, 240.0), (272.5, 240.0)]     # clear of the mesh panels (y 104.7..259.3)
+           (70.0, 157.0), (210.0, 157.0), (70.0, 317.0), (210.0, 317.0)]
 RIB_Z = (80.0, 157.0, 317.0, 400.0)   # hidden ribs at the back of the fins
 BLIND_SKIN = 5.0              # back skin where the fins are blind
 COVER_FRAME = 4.0             # frame width at the front face
@@ -437,9 +406,6 @@ COVER_FRAME_BACK = 6.0        # frame width at the back (subtle taper)
 FIN_T = 3.0                   # thin blades, like the MODCASE HYPER front
 FIN_SLOT = (P.CASE_W - 8.0 - 17 * FIN_T) / 18   # 17 blades, 18 gaps filling the frame opening
 FIN_INSET = 2.0               # blade fronts sit just behind the frame face
-FRONT_PANEL_X = COVER_BACK - 3.6                  # mesh face of the front mesh panels (back flush with the fin cover)
-FRONT_POCKET = (104.7, 259.3, 24.8, 445.2)        # y0 (incl. 6 mm slide travel), y1, z0, z1
-FRONT_TIE_Y = 119.0                               # left tie bar up to the fan openings (y 119)
 
 
 def button_fin_y():
@@ -459,7 +425,7 @@ FRONT_COVER_SCREWS = [(S / 2, 60.0), (S / 2, 410.0), (P.TRAY_Y - S / 2, 60.0), (
 
 
 def front_panel():
-    """Front = front cover (5 mm plate) on the frame's front
+    """Front = front cover (holds the 3 mesh inlays) on the frame's front
     faces, plus an exchangeable fin cover held by magnets.
 
     The cover is the whole front skin of the hull (cover_zone), so it takes in
@@ -471,9 +437,12 @@ def front_panel():
 
     # front cover: 5 mm plate lying directly on the front faces of the frame
     # (posts, front bar, front rails), no spacers. M5 button heads into the
-    # front-face slots (every tile >= 2, so the tiles need no glue). The mesh
-    # panels belong to the fin cover and lie flat against this plate.
+    # front-face slots (every tile >= 2, so the tiles need no glue). Pockets
+    # take the 3 mesh inlays from the front; the fin cover in front holds them.
+    from .brackets import IN_POCKET, inlay_box
     fc = clip(box(FRONT_IN, 0, -P.FLOOR_PLATE_T, 0, W, Z_PLATE))
+    for pk in inlay_box("mesh_inlay_front", grow=0.2, t0=-1.0, t1=IN_POCKET):
+        fc -= pk                                                               # inlay pocket
     from .brackets import FRONT_ZC
     for zc in FRONT_ZC:                                                        # air openings only over the fans; solid behind the rest of the mesh
         fc -= cyl("x", (FRONT_IN / 2, FAN_YC, zc), P.FAN140 / 2 - 4, 12)
@@ -503,29 +472,11 @@ def front_panel():
     # every gap is open to the back: the dark fixed frame (solid) or the dust
     # mesh (over the fans) shows evenly behind all blades
     slots_ = field & inner
-    for zr in RIB_Z:                                          # hidden ribs tie the blades in front of the mesh panels
-        slots_ -= box(COVER_BACK - 12, Y_L - 30, zr - 3, COVER_BACK + 3, Y_R + 30, zr + 3)
+    for zr in RIB_Z:                                          # hidden ribs tie the blades at the back
+        slots_ -= box(COVER_BACK - 5, Y_L - 30, zr - 3, COVER_BACK + 3, Y_R + 30, zr + 3)
     for y, z in MAG_POS:                                      # magnet pads on the ribs
         slots_ -= box(COVER_BACK - 6, y - 7, z - 7, COVER_BACK + 3, y + 7, z + 7)
-    # mesh panels (one per front fan) in a pocket at the back, framed by solid
-    # bars so no fin channel bypasses them: left tie bar (carries the screw
-    # inserts, backs the 6 mm slide travel), right bar (dovetail), bottom/top bars
-    from . import meshpanel as M
-    py0, py1, pz0, pz1 = FRONT_POCKET
-    for b in (box(COVER_BACK - 13, py0 - 8, pz0 - 8, COVER_BACK + 3, FRONT_TIE_Y, pz1 + 8),
-              box(COVER_BACK - 13, py1 - 0.3, pz0 - 8, COVER_BACK + 3, py1 + 8, pz1 + 8),
-              box(COVER_BACK - 13, py0 - 8, pz0 - 8, COVER_BACK + 3, py1 + 8, pz0),
-              box(COVER_BACK - 13, py0 - 8, pz1, COVER_BACK + 3, py1 + 8, pz1 + 8)):
-        slots_ -= b
     cover -= slots_
-    cover -= box(FRONT_PANEL_X - M.GAP, py0, pz0, COVER_BACK + 1, py1, pz1)
-    for name, k, o, u, w in M.placements():
-        if not name.startswith("mesh_panel_front"):
-            continue
-        hv = M.SPECS[k]["v"] / 2
-        cover += M.placed(name, M.dovetail(k, "+u", -hv, hv)) & box(-1000, -1000, -1000, COVER_BACK, 1000, 1000)
-        cu = -M.SPECS[k]["u"] / 2 + M.SPECS[k]["ru"] / 2                         # insert under the countersunk screw
-        cover -= M.placed(name, cyl("z", (cu, 0, -M.GAP - M.INSERT_L / 2 + 0.01), M.INSERT_D / 2, M.INSERT_L))
     cover -= inner & box(X_F - 1, Y_L - 1, Z_BOT - 1, X_F + FIN_INSET, Y_R + 1, Z_TOP + 1)   # blades behind the frame face
     for y, z in MAG_POS:
         cover -= cyl("x", (COVER_BACK - MAGNET[1] / 2 + 0.01, y, z), MAGNET[0] / 2, MAGNET[1])
@@ -570,17 +521,9 @@ def left_panel():
     from .brackets import bracket_footprints
     for fp in bracket_footprints("rad", clear=0.5):                          # the radiator brackets sit in the hollow
         p -= fp
-    p -= slant_vents([(P.RAD_X0 + 6, P.RAD_Z0 + 8, P.RAD_X0 + P.RAD_W - 6, P.RAD_Z0 + P.RAD_L - 8)],   # radiator exhaust (no mesh)
+    p -= slant_vents([(P.RAD_X0 + 6, P.RAD_Z0 + 8, P.RAD_X0 + P.RAD_W - 6, P.RAD_Z0 + P.RAD_L - 8),   # radiator exhaust
+                      (D - P.PSU_L + 8, S + 6, D - S - 5, S + P.PSU_W - 6)],                         # PSU intake
                      Y_L - 2, 1, axis="y", seams_u=[LEFT_SEAM[0]], seams_v=[LEFT_SEAM[1]])
-    p -= psu_slots()                                                         # PSU intake, behind it mesh panel D
-    # panel D slides 6 mm into the dovetail at the hollow's rear end; its tab
-    # lies on a boss beside it (M3 into a short insert)
-    from . import meshpanel as M
-    hv = M.SPECS["D"]["v"] / 2
-    p += M.placed("mesh_panel_psu", M.dovetail("D", "+u", -hv, hv))
-    boss, insert = M.tab_boss("D")
-    p += M.placed("mesh_panel_psu", boss)
-    p -= M.placed("mesh_panel_psu", insert)
     for x in (60, 370):
         p -= cyl("y", (x, Y_L / 2, H - 12), 2.75, 10)
     return split("left_panel", p, xs=[LEFT_SEAM[0]], zs=[LEFT_SEAM[1]])

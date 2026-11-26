@@ -1,4 +1,4 @@
-"""One universal fan bracket for every fan.
+"""One universal fan bracket for every fan, and one mesh inlay design (2-3 per side).
 
 Bracket: a 190 x 136 x 5 mm plate (PETG-CF) lying flat on two 2020 members
 whose faces are 150 mm apart (slot centres 170 mm apart). ONE end SLIDES INTO
@@ -21,7 +21,12 @@ fans, 105 mm for 120 fans); fans are fixed to the bracket at the bench.
                 the front-left post; radiator just inside the frame, fans on its
                 inner side; radiator screws through the bracket (left panel off)
 
-Mesh panels: see cad/meshpanel.py (they belong to the covers).
+Mesh inlay: 139 x 146 x 3.6 mm frame with a printed two-layer bar mesh on
+its visible face (prints face down). Seven identical parts, 2-3 per side of
+the case (left and rear vents get none): 3 front (in the
+front cover's pockets, held by the fin cover), 2 top (on the top brackets,
+pressed into rebates of the top plate by ribs under the top cover), 2 floor (on the bottom plate,
+inside a rim; they come out with the plate). No magnets.
 """
 
 from build123d import Location, Plane, Pos
@@ -118,3 +123,102 @@ def bracket_footprints(kind, clear=0.3):
         bb = _place(b, o, xd, zd).bounding_box()
         res.append(box(bb.min.X - clear, bb.min.Y - clear, bb.min.Z - clear, bb.max.X + clear, bb.max.Y + clear, bb.max.Z + clear))
     return res
+
+
+# --- mesh inlays (2-3 per side, covering the side) ------------------------------
+# top / bottom: 4 identical, 162 x 236 (two side by side, gap at the centre seam
+# for the top-cover magnets); front: 3 identical, 250 x 146, stacked
+IN_T = 3.6
+IN_RIM = 8.0
+MESH_BAR, MESH_PITCH, MESH_LAYER = 0.6, 2.0, 1.0
+IN_POCKET = IN_T + 0.1
+TB_SIZE = (162.0, 236.0)                      # (along x, along y)
+FR_SIZE = (146.0, 250.0)                      # (along z, along y)
+TB_Y = (22.0, 258.0)                          # inside the top cover's rims / the flat bottom
+TOP_INLAY_X = [(38.0, 200.0), (230.0, 392.0)]         # = the vent field x 38..392, clear of the seam magnets (x 206 / 224)
+FLOOR_INLAY_X = TOP_INLAY_X                          # same positions as the top; clear of the feet
+FRONT_INLAY_Y = (15.0, 265.0)
+FRONT_INLAY_Z = [(4.0, 150.0), (164.0, 310.0), (324.0, 470.0)]   # bands between carry the fin-cover magnets
+
+
+def _inlay_frame(u_len, v_len):
+    u, v, r = u_len / 2, v_len / 2, IN_RIM
+    f = box(-u, -v, 0, u, v, IN_T) - box(-u + r, -v + r, -1, u - r, v - r, IN_T + 1)
+    for k in (-1, 1):                                             # two cross ribs across the long side
+        if u_len >= v_len:
+            f += box(k * u_len / 6 - 1.5, -v, 2 * MESH_LAYER, k * u_len / 6 + 1.5, v, IN_T)
+        else:
+            f += box(-u, k * v_len / 6 - 1.5, 2 * MESH_LAYER, u, k * v_len / 6 + 1.5, IN_T)
+    return f
+
+
+def mesh_inlay(u_len, v_len):
+    """Model form (for fit checks and the render): frame + a 2 mm panel where
+    the mesh is. Local frame: u along x, v along y (centred), visible face at
+    z = 0, frame up to z = IN_T."""
+    u, v, r = u_len / 2, v_len / 2, IN_RIM
+    return _inlay_frame(u_len, v_len) + box(-u + r - 0.5, -v + r - 0.5, 0, u - r + 0.5, v - r + 0.5, 2 * MESH_LAYER)
+
+
+def mesh_inlay_print(u_len, v_len):
+    """Print form: frame + two crossed bar layers (0.6 mm bars, 2 mm pitch,
+    1.4 mm openings) as separate overlapping bodies; the slicer merges them.
+    Print face down (mesh on the bed)."""
+    from build123d import Compound
+    u, v, r = u_len / 2, v_len / 2, IN_RIM
+    bodies = [_inlay_frame(u_len, v_len)]
+    a = -u + r - 0.5
+    while a < u - r + 0.5 - MESH_BAR:
+        bodies.append(box(a, -v + r - 0.5, 0, a + MESH_BAR, v - r + 0.5, MESH_LAYER))
+        a += MESH_PITCH
+    a = -v + r - 0.5
+    while a < v - r + 0.5 - MESH_BAR:
+        bodies.append(box(-u + r - 0.5, a, MESH_LAYER, u - r + 0.5, a + MESH_BAR, 2 * MESH_LAYER))
+        a += MESH_PITCH
+    return Compound(children=bodies)
+
+
+def inlay_size(name):
+    for n, size, *_ in inlay_placements():
+        if n == name:
+            return size
+    return None
+
+
+def inlay_placements():
+    """(name, size (u, v), visible-face centre, u direction, normal into the frame side)."""
+    out = []
+    yc = sum(FRONT_INLAY_Y) / 2
+    for i, (z0, z1) in enumerate(FRONT_INLAY_Z):                  # front cover pockets, visible face forward
+        out.append((f"mesh_inlay_front_{i+1}", FR_SIZE, (FRONT_COVER_X0, yc, (z0 + z1) / 2), (0, 0, 1), (1, 0, 0)))
+    ty = sum(TB_Y) / 2
+    for i, (x0, x1) in enumerate(TOP_INLAY_X):                    # in rebates of the top plate, visible face up
+        out.append((f"mesh_inlay_top_{i+1}", TB_SIZE, ((x0 + x1) / 2, ty, H + P.TOP_PLATE_T - 0.1), (1, 0, 0), (0, 0, -1)))   # in a rebate of the top plate
+    for i, (x0, x1) in enumerate(FLOOR_INLAY_X):                  # on the bottom plate, visible face down
+        out.append((f"mesh_inlay_floor_{i+1}", TB_SIZE, ((x0 + x1) / 2, ty, FLOOR_INLAY_Z), (1, 0, 0), (0, 0, 1)))
+    return out
+
+
+def inlays():
+    cache = {}
+    out = {}
+    for name, size, o, ud, nd in inlay_placements():
+        if size not in cache:
+            cache[size] = mesh_inlay(*size)
+        out.update(one(name, _place(cache[size], o, ud, nd), MESH))
+    return out
+
+
+def inlay_box(name_prefix, grow=0.0, t0=0.0, t1=IN_T):
+    """Boxes of the inlays at a location (for pockets / rims / ribs)."""
+    res = []
+    for name, (us, vs), o, ud, nd in inlay_placements():
+        if not name.startswith(name_prefix):
+            continue
+        local = box(-us / 2 - grow, -vs / 2 - grow, t0, us / 2 + grow, vs / 2 + grow, t1)
+        res.append(_place(local, o, ud, nd))
+    return res
+
+
+FRONT_COVER_X0 = P.FRONT_FAN_X0               # front cover x -5..0 (its front face)
+FLOOR_INLAY_Z = -17.0                         # top of the bottom plate (exterior.Z_BOT + 3)
