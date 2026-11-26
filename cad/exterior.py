@@ -406,7 +406,13 @@ COVER_BACK = X_F + FIN_DEPTH  # cover / fixed frame interface on the flat front
 # on the solid parts of the fixed frame (outside the fan opening), on the cover's back ribs
 # fin cover magnets: in the front cover's solid side borders and the bands
 # between the front mesh inlays; pads on the fin cover's hidden back ribs
-MAG_POS = [(y, z) for z in (25.0, 165.0, 305.0, 445.0) for y in (7.5, 272.5)]   # 4 per side, in line with the ribs (z 165 / 305), 140 mm pitch
+MAG_POS = []                  # no magnets on the plate's front face (no pads between the blades)
+# fin cover magnets on the front plate's top and bottom edges: 10 x 5 x 3 mm
+# blocks (10 along y, 5 across the 10 mm edge), pulling the cover's edge onto
+# the plate vertically. Only near the corners: the front mesh inlay pockets
+# reach the plate's top/bottom edges between y 15 and 265.
+EDGE_MAG = (10.2, 5.2, 3.2)   # pocket (along y, along x, depth)
+EDGE_MAG_Y = (7.5, 272.5)
 RIB_Z = (165.0, 305.0)                # hidden ribs at the back of the fins: between the front fans (openings end 161 / 301, start 169 / 309)
 BLIND_SKIN = 5.0              # back skin where the fins are blind
 COVER_FRAME = 4.0             # frame width at the front face
@@ -488,6 +494,9 @@ def front_panel():
         fc -= cyl("x", (FRONT_IN + 3.35 - 0.01, y, z), 5.25, 6.7)               # button head (Ø 9.5) below the inlay pockets
     for y, z in MAG_POS:                                                       # fin cover magnets (10 x 3, 1.8 mm behind)
         fc -= cyl("x", (FRONT_IN + MAGNET[1] / 2 - 0.01, y, z), MAGNET[0] / 2, MAGNET[1])
+    for y in EDGE_MAG_Y:                                                       # magnets in the top / bottom edge
+        for z0, z1 in ((H - EDGE_MAG[2], H + 0.01), (-0.01, EDGE_MAG[2])):
+            fc -= box(FRONT_IN / 2 - EDGE_MAG[1] / 2, y - EDGE_MAG[0] / 2, z0, FRONT_IN / 2 + EDGE_MAG[1] / 2, y + EDGE_MAG[0] / 2, z1)
     yf = button_fin_y()
     fc -= box(FRONT_IN - 1, yf - 4, BUTTON_Z[0] + 6, 1, yf + 4, BUTTON_Z[1] - 6)   # switch lever + LED window
     out.update(split("mesh_cover_front", fc, ys=[140], zs=[160, 330]))
@@ -522,6 +531,9 @@ def front_panel():
     # edge runs back around the front plate
     cover += (hull() & box(COVER_BACK - 0.01, Y_L - 10, Z_BOT - 10, 0, Y_R + 10, Z_TOP + 10)) \
         - box(COVER_BACK - 1, -PLATE_GAP, -PLATE_GAP, 1, W + PLATE_GAP, H + PLATE_GAP)
+    for y in EDGE_MAG_Y:                                      # partner magnets in the edge, facing the plate's edges
+        for z0, z1 in ((H + PLATE_GAP - 0.01, H + PLATE_GAP + EDGE_MAG[2]), (-PLATE_GAP - EDGE_MAG[2], -PLATE_GAP + 0.01)):
+            cover -= box(FRONT_IN / 2 - EDGE_MAG[1] / 2, y - EDGE_MAG[0] / 2, z0, FRONT_IN / 2 + EDGE_MAG[1] / 2, y + EDGE_MAG[0] / 2, z1)
     if FIN_INSET > 0:
         cover -= inner & box(X_F - 1, Y_L - 1, Z_BOT - 1, X_F + FIN_INSET, Y_R + 1, Z_TOP + 1)   # blades behind the frame face
     for y, z in MAG_POS:
