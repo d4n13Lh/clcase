@@ -277,6 +277,8 @@ def main():
             part = inlay_prints[size]
         if name.startswith("bracket_front"):              # fan plate's front face on the bed, supports under the flanges
             flat = place_min(Rot(Y=-90) * part, 0, 0, 0)
+        elif name.startswith("bracket_rad"):              # same hat bracket as the front: plate's outer face on the bed
+            flat = place_min(Rot(X=90) * part, 0, 0, 0)
         elif name == "gpu_carrier":                       # rear face on the bed, the arm straight up
             flat = place_min(Rot(Y=90) * part, 0, 0, 0)
         elif name.startswith(("floor_plate", "floor_beam", "floor_cover_1", "floor_cover_2", "floor_cover_left", "psu_cradle")):

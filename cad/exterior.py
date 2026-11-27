@@ -152,7 +152,7 @@ TOP_MAG_PLATE = (10.2, 2.2)       # 10 × 2 mm magnets in the 3 mm top fan plate
 VENT_X = (38.0, 392.0)            # slot fields on the top cover AND the bottom plate (same range; clear of the feet)
 TOP_SLOT_X = VENT_X
 TOP_SEAM_BAND = 18.0              # solid stripe across the middle carries the seam magnets
-LEFT_SEAM = (D / 2, 245.0)        # x, z
+LEFT_SEAM = (P.LEFT_BAR_X + S / 2, 245.0)   # left panel: x on the left bar (shared screws), z
 _BOARD_Y = P.TRAY_Y + P.TRAY_T + P.STANDOFF + P.BOARD_T
 # GPU carrier (printed, flush in the rear panel): rear plate y 88..289 between
 # the I/O opening and z 360; bottom edge 6 mm above the I/O opening, lower
@@ -737,6 +737,7 @@ def floor_covers():
     left += box(26.0, P.TRAY_Y - S + 2, rt, bx0 - 0.5, P.TRAY_Y - 2, z0 + 0.01) + box(bx1 + 0.5, P.TRAY_Y - S + 2, rt, P.TRAY_X0 - 0.5, P.TRAY_Y - 2, z0 + 0.01)
     left = pegs(left, [(40.0, P.TRAY_Y - S / 2), (150.0, P.TRAY_Y - S / 2)], "x")
     left -= box(P.LEFT_BAR_X - 0.5, -1, rt - 10, P.LEFT_BAR_X + S + 1, S + 0.5, z1 + 1)   # left bar post
+    left -= box(P.LEFT_BAR_X - 5.2, -1, rt - 10, P.LEFT_BAR_X + S + 1, S + 5.6, z1 + 1)   # radiator hat bracket (wall + flange)
     out.update(one("floor_cover_left", left))
     x0 = FLOOR_TOP_FAN_XC[0] - P.FAN140 / 2                                   # beam .. tray ledge: one TPU pad on fan 1's corner,
     px, py = x0 + 4.5, SIDE_FAN_Y0 + 4.5                                      # its peg pressed into a blind hole in cover 1
@@ -750,29 +751,39 @@ def floor_covers():
 # --- Sides -----------------------------------------------------------------
 
 def left_panel():
+    """Left side, 4 tiles, each screwed (countersunk M5 into T-nuts) into the
+    exposed outer slots of the front-left post, the left bar, the rear-left
+    post and the left bottom / top rails. The vertical seam sits on the left
+    bar: shared screws, half the countersink in each tile. The horizontal seam
+    has 4 mm ribs inside with steel dowels so the faces stay flush. 10 mm
+    hollow panel: 3 mm skin, solid rims and a solid strip over the left bar;
+    the radiator screws' heads sit in the hollow."""
     p = clip(box(FRONT_IN, Y_L - 1, -P.FLOOR_PLATE_T, D, 0, Z_PLATE))      # from the front panel: no corner gap
     p += _top_strip(Y_L - 1, Y_L + CH_TL)                                    # carries the top-left chamfer
-    p -= box(FRONT_IN + 30, Y_L + 3, 30, D - 30, 1, H - 30)                 # hollow: 3 mm skin, rims carry the chamfers
-    from .brackets import bracket_footprints
-    for fp in bracket_footprints("rad", clear=0.5):                          # the radiator brackets sit in the hollow
-        p -= fp
+    hollow = box(FRONT_IN + 30, Y_L + 3, 30, D - 30, 1, H - 30)             # hollow: 3 mm skin, rims carry the chamfers
+    hollow -= box(P.LEFT_BAR_X, Y_L, 0, P.LEFT_BAR_X + S, 2, H)             # solid over the left bar
+    hollow -= box(FRONT_IN, Y_L, LEFT_SEAM[1] - SEAM_BAND, D, Y_L + 7, LEFT_SEAM[1] + SEAM_BAND)   # seam ribs
+    p -= hollow
     p -= slant_vents([(P.RAD_X0 + 6, P.RAD_Z0 + 8, P.RAD_X0 + P.RAD_W - 6, P.RAD_Z0 + P.RAD_L - 8),   # radiator exhaust
                       (D - P.PSU_L + 8, S + 6, D - S - 5, S + P.PSU_W - 6)],                         # PSU intake
                      Y_L - 2, 1, axis="y", seams_u=[LEFT_SEAM[0]], seams_v=[LEFT_SEAM[1]])
-    for x in (60, 370):                                                      # 2 thumbscrews into the top rail's outer slot
-        p -= cyl("y", (x, Y_L / 2, H - S / 2), 2.75, 10)
-    for x in LEFT_HOOK_X:                                                    # hooks into the bottom rail's outer slot:
-        p += box(x - 15, -0.01, 7.1, x + 15, 1.8, 11.4)                      # neck through the slot opening,
-        p += box(x - 15, 1.8, 6.0, x + 15, 4.0, 11.4)                        # head behind the lower lip (lift 1.5 mm to unhook)
+    for x, z in LEFT_SCREWS:
+        p -= cyl("y", (x, Y_L / 2, z), P.M5_CLEAR / 2, 14)
+        p -= Pos(x, Y_L - 0.01, z) * (Rot(X=-90) * Cone(5.1, P.M5_CLEAR / 2, 2.4, align=(Align.CENTER, Align.CENTER, Align.MIN)))
     for ax, x, y, z in LEFT_DOWELS:
         p -= cyl(ax, (x, y, z), DOWEL_D / 2 + 0.05, DOWEL_L + 0.4)
     return split("left_panel", p, xs=[LEFT_SEAM[0]], zs=[LEFT_SEAM[1]])
 
 
-# left panel: 4 tiles bonded with dowels (rims only; the front rim is cut by the
-# radiator brackets), bottom hooks + 2 top thumbscrews
-LEFT_HOOK_X = (60.0, 160.0, 270.0, 370.0)
-LEFT_DOWELS = [("x", LEFT_SEAM[0], Y_L / 2, 13.0), ("x", LEFT_SEAM[0], Y_L / 2, H - 10.0), ("z", D - 15.0, Y_L / 2, LEFT_SEAM[1])]
+# left panel screws (x, z): front-left post x 10, left bar x 180 (shared by
+# the front and rear tiles), rear-left post x 420, bottom / top rails z 10 / 460
+LEFT_SCREWS = ([(S / 2, 120.0), (60.0, S / 2), (130.0, S / 2), (S / 2, 360.0), (60.0, H - S / 2), (130.0, H - S / 2)]
+               + [(D - S / 2, 120.0), (250.0, S / 2), (350.0, S / 2), (D - S / 2, 360.0), (250.0, H - S / 2), (350.0, H - S / 2)]
+               + [(LEFT_SEAM[0], z) for z in (60.0, 200.0, 290.0, 420.0)])
+# dowels: across the horizontal seam (rims, ribs, bar strip) and the bar seam
+LEFT_DOWELS = ([("z", x, Y_L / 2, LEFT_SEAM[1]) for x in (5.0, 175.0, 185.0, D - 15.0)]
+               + [("z", x, Y_L + 3.5, LEFT_SEAM[1]) for x in (60.0, 120.0, 250.0, 330.0)]
+               + [("x", LEFT_SEAM[0], Y_L / 2, z) for z in (130.0, 370.0)])
 
 
 ACR_X = (2.0, 428.0)

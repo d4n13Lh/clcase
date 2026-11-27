@@ -21,10 +21,14 @@ fans, 105 mm for 120 fans); fans are fixed to the bracket at the bench.
                 the fan plate sits forward between the two members, flush with
                 the frame's front, fan behind it (x 5..30). One piece, printed
                 fan plate down, supports under the flanges
-  radiator (3)  on the OUTER faces of the front-left post and the left bar (in
-                the left panel's hollow): slides in at the left bar, screwed at
-                the front-left post; radiator just inside the frame, fans on its
-                inner side; radiator screws through the bracket (left panel off)
+  radiator (3)  the SAME hat bracket as the front: flanges on the inner faces
+                of the left bar (slides in, tongue in its rear-face slot) and the
+                front-left post (M5 from inside), plate flush with the frame's
+                outer left face; radiator behind the plates (y 5..32), fans on
+                its inner side, radiator screws through the plates (heads in the
+                left panel's hollow). The outer faces of the post and the bar stay
+                free for the left panel's screws. The radiator comes out to the
+                inside (front fan brackets and GPU out first)
 
 Mesh inlay: 162 x 236 x 3.6 mm frame with a printed two-layer bar mesh on
 its visible face (prints face down). Two parts, top only (on the top brackets,
@@ -165,7 +169,7 @@ def side_bracket():
 
 
 def bracket_shape(name):
-    if name.startswith("bracket_front"):
+    if name.startswith(("bracket_front", "bracket_rad")):
         return front_bracket()
     if name.startswith(("bracket_top", "bracket_floor")):
         return side_bracket()
@@ -186,8 +190,8 @@ def bracket_placements():
     for i, zc in enumerate(FRONT_ZC):
         out.append((f"bracket_front_{i+1}", (S, SPAN_MID_Y, zc), (0, 1, 0), (1, 0, 0)))
     rad_xc = (S / 2 + P.LEFT_BAR_X + S / 2) / 2                   # 95
-    for i, zc in enumerate(RAD_ZC):
-        out.append((f"bracket_rad_{i+1}", (rad_xc, 0.0, zc), (-1, 0, 0), (0, -1, 0)))
+    for i, zc in enumerate(RAD_ZC):                               # hat: flanges on the members' inner faces (y 20)
+        out.append((f"bracket_rad_{i+1}", (rad_xc, S, zc), (-1, 0, 0), (0, 1, 0)))
     return out
 
 

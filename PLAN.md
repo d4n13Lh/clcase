@@ -213,7 +213,8 @@ Upgrade headroom (decided):
 | Base: M4 heat-set inserts + M4 × 12 | 4 | GPU support pillar on the floor beam |
 | Base: M3 heat-set inserts + M3 × 12 | 2 | floor tile's left band into the PSU cradle |
 | Rear panel: M5 countersunk + T-nuts | 13 | 4 tiles into the rear posts / rails / post_tray_rear |
-| Left panel: dowel pins Ø3 × 16 | 3 | tile seams (bonded) |
+| Left panel: M5 countersunk + T-nuts | 16 | 4 tiles into the front-left post, left bar (shared), rear-left post, left rails |
+| Left panel: dowel pins Ø3 × 16 | 10 | horizontal seam (rims, ribs, bar strip) and the bar seam |
 | Front-panel I/O module | 1 | |
 | Dust filter mesh | ? | |
 | 120 mm RGB PWM radiator fans | 3 | high static pressure, same lighting connector as the 140s |
@@ -325,7 +326,7 @@ Still open, in priority order:
 | Top 2 × 140 | top faces of the rails, in pockets under the continuous 10 mm top plate; slides in at the tray rail, screwed at the right top rail | tongue in the tray rail's slot | magnetic top cover off, unscrew the top plate, unscrew 1, slide back, lift bracket + fan out |
 | Floor 2 × 140 | under the bottom faces, in pockets on top of the continuous 10 mm floor plate; slides in at the tray rail, screwed at the right bottom rail | tongue in the tray rail's slot | tip the case, unscrew the 4 feet (bottom plate + floor inlays come off), unscrew the floor plate, unscrew 1, slide, bracket + fan drop out |
 | Front 3 × 140 | rear faces; slides in at the front bar, screwed at the right front post; fan behind it (x 25–50) | tongue in the front bar's slot | from inside (window side): unscrew 1 near the window, slide, take bracket + fan out |
-| Radiator 3 × 120 | OUTER faces of the front-left post + left bar (in the left panel's hollow); slides in at the left bar, screwed at the front-left post; radiator just inside the frame (y 0–27), fans on its inner face; radiator screws through the bracket | tongue in the left bar's rear-face slot | left panel off: unscrew 3, slide, the radiator + fans come out sideways as one unit (tubes stay on the pump) |
+| Radiator 3 × 120 | the SAME hat bracket as the front (since 2026-11-27): flanges on the inner faces of the left bar (slides in) and the front-left post (M5 from inside), plate flush with the frame's outer left face, radiator behind it (y 5–32), fans on its inner face | tongue in the left bar's rear-face slot | from inside: front fan brackets + GPU out, unscrew 3, slide, radiator + fans out to the window side (rare: AIO swap). Radiator fans alone: from inside, nothing else out |
 
 Fans attach to the bracket with self-tapping fan screws or silicone pins; radiator: the cooler's long screws (thread still to confirm).
 
@@ -410,3 +411,8 @@ Validation found floating / unfastened parts (floor covers, skirt, bottom plate 
 - **GPU bracket tongue:** a lip on the carrier in front of the tongue (z 223–231.5); the tongue drops behind it when the card is lowered into the riser slot.
 - **Grommet strips:** the screw flange only touched the strip along an edge → joined into the strip's back.
 - Checked: no collisions, every printed part one solid, left panel can't be pulled off until lifted, floor covers held by their pegs.
+
+### Radiator hat brackets + screwed left panel (2026-11-27)
+- **Radiator brackets = the front hat bracket** (one part for all 6): flanges on the inner faces of the left bar and the front-left post, plate flush with the frame's outer left face; radiator 5 mm further in (y 5–32), fans y 32–57. The outer faces of the post and the bar are free; `cover_left_bar` removed (the hat walls hide the bar). The universal bracket is no longer used.
+- **Left panel:** 4 tiles split on the left bar (x 180) and at z 245, each screwed with countersunk M5 into the exposed outer slots (front-left post, left bar — 4 shared screws on the seam —, rear-left post, left bottom / top rails), 16 screws. No glue: the horizontal seam has 4 mm ribs inside with dowels, the bar seam 2 dowels in the solid strip over the bar. The radiator screws' heads sit in the panel's hollow. Supersedes the hooks + thumbscrews (D9).
+- Trade-off accepted: the radiator (AIO swap) now comes out to the inside, after the front fan brackets and the GPU.

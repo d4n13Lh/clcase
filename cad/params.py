@@ -84,7 +84,7 @@ RAD_W = 120.0
 RAD_T = 27.0
 FAN120_T = 25.0
 RAD_X0 = 35.0           # front edge of radiator (centred between the front-left post and the left bar)
-RAD_Y0 = 0.0            # radiator core y 0..27, just inside the frame; its brackets lie on the frame's outer left faces
+RAD_Y0 = 5.0            # radiator core y 5..32: on the inside of the hat brackets' plates (flush with the frame's outer left face)
 LEFT_BAR_X = 170.0      # left bar (x 170..190): radiator brackets span the front-left post <-> it
 RAD_Z0 = MAIN_FLOOR_Z   # bottom (tube end) of radiator
 
