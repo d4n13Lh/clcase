@@ -248,13 +248,19 @@ hi = Vector((max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts)
 centre = (lo + hi) / 2
 size = (hi - lo).length
 
+# scene setup (floor, cameras, lights) in one "Studio" collection: not
+# selectable, their gizmos off in the viewport (overlay "Extras"), so they're
+# never in the way; lights still light the rendered view, cameras still render
+studio = bpy.data.collections.new("Studio")
+scene.collection.children.link(studio)
+
 floor = bpy.data.meshes.new("floor")
 floor.from_pydata([(-1, -1, 0), (1, -1, 0), (1, 1, 0), (-1, 1, 0)], [], [(0, 1, 2, 3)])
 fo = bpy.data.objects.new("Floor", floor)
 fo.scale = (size * 4, size * 4, 1)
 fo.location = (centre.x, centre.y, lo.z)
 fo.data.materials.append(principled("Floor", (0.08, 0.08, 0.09), rough=0.7))
-scene.collection.objects.link(fo)
+studio.objects.link(fo)
 # hidden by default (viewport and render); toggle the eye / camera icon on "Floor" to show it
 fo.hide_set(True)
 fo.hide_render = True
@@ -267,7 +273,7 @@ def camera(name, direction, lens=50):
     d = Vector(direction).normalized()
     cam.location = centre + d * size * 2.1
     cam.rotation_euler = (centre - cam.location).to_track_quat("-Z", "Y").to_euler()
-    scene.collection.objects.link(cam)
+    studio.objects.link(cam)
     return cam
 
 
@@ -288,7 +294,7 @@ def area_light(name, direction, energy, sz):
     d = Vector(direction).normalized()
     lo_.location = centre + d * 1.5
     lo_.rotation_euler = (centre - lo_.location).to_track_quat("-Z", "Y").to_euler()
-    scene.collection.objects.link(lo_)
+    studio.objects.link(lo_)
 
 
 # same rig as the style mockups (scene in metres)
@@ -346,17 +352,17 @@ add_bloom(scene)
 s2 = bpy.data.scenes.new("Frame + hardware")
 for cname in ("Frame", "Carriers", "Hardware"):
     s2.collection.children.link(cols[cname])
-for o in scene.collection.objects:
-    if o.type == "LIGHT":
-        s2.collection.objects.link(o)
+s2.collection.children.link(studio)                 # lights (+ cameras, floor hidden)
 s2.world = world
 cd2 = bpy.data.cameras.new("Cam frame")
 cd2.lens = 50
 cam2 = bpy.data.objects.new("Cam frame", cd2)
 cam2.location = centre + Vector((-0.75, -1.0, 0.55)).normalized() * size * 2.1
 cam2.rotation_euler = (centre - cam2.location).to_track_quat("-Z", "Y").to_euler()
-s2.collection.objects.link(cam2)
+studio.objects.link(cam2)
 s2.camera = cam2
+for o in studio.objects:
+    o.hide_select = True
 s2.render.engine = scene.render.engine
 s2.render.resolution_x, s2.render.resolution_y = scene.render.resolution_x, scene.render.resolution_y
 s2.view_settings.view_transform = scene.view_settings.view_transform
@@ -376,6 +382,7 @@ for scr in bpy.data.screens:
                 if sp.type == "VIEW_3D":
                     sp.shading.type = "RENDERED"
                     sp.shading.color_type = "MATERIAL"     # used if you switch to Solid
+                    sp.overlay.show_extras = False         # no camera / light gizmos (Overlays > Extras to show)
                     sp.region_3d.view_perspective = "CAMERA"
 
 bpy.ops.wm.save_as_mainfile(filepath=str(BLEND))
