@@ -183,14 +183,7 @@ Upgrade headroom (decided):
 - [~] Insert bosses and joint designs (D13, D14): done in the model; to verify with the coupons
 
 ### Phase 5 – Test prints
-- [ ] Heat-set insert test coupon (hole sizes, wall thickness) → `build/stl/coupon_inserts.stl` (Ø 3.8–4.3 mm); also the short M3 inserts for the sled
-- [ ] 2020 sleeve/cover fit coupon → `build/stl/coupon_sleeve_*.stl` (clearance 0.15/0.25/0.35 mm)
-- [ ] Front mesh coupon → `build/stl/coupon_mesh.stl` + `coupon_mesh_modifier.stl` (see §8)
-- [ ] Joint / dovetail clearance coupon
-- [ ] PCIe slot section and I/O cutout section
-- [ ] PSU mount section
-- [ ] Panel attachment (magnets / clips) test
-- [ ] Power button: `coupon_mx_cutouts.stl` (13.9 / 14.0 / 14.1 mm in 1.5 mm, set `MX_CUTOUT`), then `coupon_button_island.stl` + `coupon_button_plate.stl` (cut from the real parts, plate solid) with the real plunger (+ sleeve, 2 materials), retainer and switch holder: feel, click point, no rattle, light only through the front face
+All test prints (13: files, what each decides, pass criteria) and the log of results: **[TESTPRINTS.md](TESTPRINTS.md)**. Status: 0 of 13 done.
 
 ### Phase 6 – Full design
 - [x] Complete model v1 (`cad/shell.py`, `cad/printed.py`): 62 printed parts, all ≤ 256 mm, no collisions. Base (floor plate, skirt with side inlets, TPU feet, slide-out filter drawer), top (fan plate on the rails, magnetic cover with vents, neon green handle), front (3 fan tiles on an extra 2020 post, control column with ports + light strip, slotted grille), left panel (radiator + PSU vents), window (4-piece bezel, 400 × 440 × 4 mm acrylic), rear panel (I/O, GPU, PSU openings, vents, bracket pockets), radiator frame, PSU cradle + TPU pads, GPU support pillar, sleeves on visible posts. Metal placeholders: PSU rear bracket, vertical GPU bracket, riser, front I/O module
@@ -292,11 +285,11 @@ Upgrade headroom (decided):
 ## 8. TODO (later)
 - [ ] **Fin cover joints:** connectors for the 6 glued tiles (seams y 139, z 165 / 305), probably with the hidden ribs made locally taller at the z seams.
 - [ ] **Fin cover magnets:** decide on 2 more edge magnets in the middle of the front plate's top and bottom edges (4 → 6).
-- [ ] **Mesh test coupon:** print `coupon_mesh.stl` (+ `coupon_mesh_modifier.stl`) as gyroid and honeycomb at ~30 %, pick pattern / density in front of a running fan. Also a top-cover corner (3 slots + the 2-layer bar mesh) to check that the first bar layer bridges the 7 mm slots cleanly.
+- [ ] **Mesh test coupon** (TESTPRINTS T03, T11): print `coupon_mesh.stl` (+ `coupon_mesh_modifier.stl`) as gyroid and honeycomb at ~30 %, pick pattern / density in front of a running fan. Also a top-cover corner (3 slots + the 2-layer bar mesh) to check that the first bar layer bridges the 7 mm slots cleanly.
 - [ ] **PSU mesh:** same approach as the front, floor and top (mesh printed into the part with the openings, covering the whole panel); the left panel's PSU intake has none yet.
 - [ ] **Floor intake area:** with the skirt's side inlets closed, the floor fans breathe only through the 15 mm gap under the skirt (~18 000 mm² vs ~25 000 mm² of fan area); check temperatures, else taller feet.
 - [ ] **Connectors on the other glued multi-piece parts.**
-- [ ] **Sled vs the real board:** print a 1:1 paper or 1 mm printed template of the 9 standoff holes and the I/O shield outline, lay it on the board before printing the tiles (positions are from the ASUS render, ±2 mm; the spacing matches ATX). Measure the I/O cover's height (model: 34 mm, estimate).
+- [ ] **Sled vs the real board** (TESTPRINTS T13): print a 1:1 paper or 1 mm printed template of the 9 standoff holes and the I/O shield outline, lay it on the board before printing the tiles (positions are from the ASUS render, ±2 mm; the spacing matches ATX). Measure the I/O cover's height (model: 34 mm, estimate).
 - [ ] **Print planning:** order, materials, slicer settings per part.
 - [ ] **PSU flexibility (other PSUs):** the frame fixes one position (86 × 150 face in a 90 × 152 window: rear-left post, bottom rail, PSU rail, tray); the bracket is the adapter (fixed 6 × M5 frame grid, PSU side printed). Any ATX PSU fits the current bracket; up to 175 mm long as is, ~185 mm with the tray ribs in front of it trimmed. Other form factors (SFX / SFX-L) = their own bracket. Front clamp with slotted holes for 140–185 mm.
 - [ ] **More room PSU ↔ tray** (now 4 mm): moving the tray right gains at most ~7 mm (GPU to window 47.4, min 40) and moves tray, board, GPU mount, fan rows. (An inset mount with 19 mm was tried and dropped, commit 54e5dc5.)
@@ -304,10 +297,10 @@ Upgrade headroom (decided):
 - [ ] **AIO fittings:** check on the cooler where the tube fittings sit on the radiator's tube tank and on the pump block, and the tube OD (model: from photos, 13 mm); re-route the tubes if needed.
 - [ ] **Riser choice:** the path from the board's x16 slot (z 239) to the card's slot (slot board underside z 374) is ~136 mm + bends. The Lian Li PW-PCI-520X (200 mm) is ~25 mm too long for it: plan a fold, or pick a ~150 mm riser (GLOTRENDS / JEYI).
 - [ ] **Riser adapter:** measure the chosen riser's slot end (holes, PCB outline, cable exit, thickness under the PCB), design the adapter plate onto the carrier arm's M3 inserts (arm underside z 385.75, riser slot board z 374.15–375.75), fit the cable loop; check that the GPU's slot lines up with the card (x16 contacts x 289–373).
-- [ ] **Window module test:** print a ring corner with 2 magnet pairs and a snap peg; check the pull (tips out by hand, stays put when bumped) and the peg's fit in the post slot.
+- [ ] **Window module test** (TESTPRINTS T12): print a ring corner with 2 magnet pairs and a snap peg; check the pull (tips out by hand, stays put when bumped) and the peg's fit in the post slot.
 - [ ] **LED strips:** measure the bought strip's width / thickness (must pass the 6.2 mm slot opening, ≤ ~6 mm) and size the insert stems and the top strip's seat from it.
-- [ ] **GPU fit check:** real card's lowest point vs. the cradle; bracket/tab with a printed test piece of the carrier's bay corner.
-- [ ] **Power button switch:** measure the MX2A Blue's stem height above its mounting face (model: 10.2 mm, estimate) and set `MX_STEM_H`; the rest press-in (0.8 mm) depends on it.
+- [ ] **GPU fit check** (TESTPRINTS T07): real card's lowest point vs. the cradle; bracket/tab with a printed test piece of the carrier's bay corner.
+- [ ] **Power button switch** (before TESTPRINTS T05): measure the MX2A Blue's stem height above its mounting face (model: 10.2 mm, estimate) and set `MX_STEM_H`; the rest press-in (0.8 mm) depends on it.
 - [ ] **BOM:** CH/DE supplier for every item.
 
 ## 9. Sources
@@ -510,5 +503,5 @@ Validation found the micro-switch button could not work: the plunger stopped 5 m
 - **Retainer** (`button_retainer`): 1.5 mm plate flush in the island's back, 2 × M2 countersunk self-tapping, windows for the light and the tail.
 - **Light:** 2 × WS2812D-F5 in stepped bores above / below the switch (flanges clamped by the holder, legs through slots), own ARGB header, no power LED. The front plate has no mesh infill within 3 mm of the island; the openings sit ≥ 3 mm inside the island and inside the plunger's flange (checked in `report.md`).
 - **Checks** (`report.md` → Power button): the plunger is moved in the model (seated at rest, free over 4 mm, held by the retainer), the tail meets the stem, the openings sit inside the island / flange.
-- **Test prints:** `coupon_mx_cutouts`, `coupon_button_island`, `coupon_button_plate` (Phase 5).
+- **Test prints:** `coupon_mx_cutouts`, `coupon_button_island`, `coupon_button_plate` (TESTPRINTS T04, T05).
 - **Open:** the MX stem height is an estimate (10.2 mm): measure the switch and set `MX_STEM_H` (§8).

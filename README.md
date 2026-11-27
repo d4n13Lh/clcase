@@ -38,6 +38,7 @@ Faceted "cyber" styling in black PETG-CF with neon green light lines, an inverte
 | Path | What it is |
 |---|---|
 | [`PLAN.md`](PLAN.md) | Requirements, decisions, bill of materials, TODO and the design log. Start with §0 |
+| [`TESTPRINTS.md`](TESTPRINTS.md) | Every test print: what it decides, pass criteria, and the log of results |
 | [`cad/params.py`](cad/params.py) | Every dimension in one place (hardware, frame, panels, clearances) |
 | [`cad/frame.py`](cad/frame.py) | The 2020 aluminium skeleton and its cut list |
 | [`cad/exterior.py`](cad/exterior.py) | The faceted hull and every outer part: front, top, left panel, window module, rear panel, base |
