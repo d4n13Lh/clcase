@@ -10,10 +10,10 @@ Writes to build/:
 
 from pathlib import Path
 
-from build123d import Compound, Plane, Pos, Rot, export_gltf, export_step, export_stl, mirror
+from build123d import Color, Compound, Plane, Pos, Rot, export_gltf, export_step, export_stl, mirror
 
 from . import params as P
-from . import board, brackets, exterior, shell
+from . import board, brackets, cooler, exterior, shell
 from . import printed as printed_mod
 from .frame import build_frame
 from .parts import block, fan, fan_ring, place_min
@@ -34,10 +34,10 @@ def components():
     board_y = P.TRAY_Y + P.TRAY_T + P.STANDOFF
     c.update(board.motherboard())                                 # simplified TUF X670E-Plus, several bodies
     c["io_shield"] = board.io_shield()
-    sx = P.BOARD_REAR_X - P.SOCKET_FROM_REAR
-    sz = P.BOARD_Z0 + P.SOCKET_FROM_IO_EDGE
-    c["pump"] = block("pump", (P.PUMP_SIZE, P.PUMP_H, P.PUMP_SIZE),
-                      (sx - P.PUMP_SIZE / 2, board_y + P.BOARD_T, sz - P.PUMP_SIZE / 2), DARK)
+    body, elbows = cooler.pump()                                  # Silent Loop 2: block, radiator, tubes
+    for name, part, col in (("pump", body, DARK), ("pump_fittings", elbows, DARK)):
+        part.label, part.color = name, Color(*col)
+        c[name] = part
 
     gpu_y0 = shell.GPU_BAY_Y0
     gpu_x0 = P.GPU_BRACKET_X - P.GPU_MAX_L
@@ -50,11 +50,15 @@ def components():
     c["gpu_cable_zone"] = block("gpu_cable_zone", (P.GPU_BRACKET_X - 20 - cz_x0, P.GPU_MAX_T, P.GPU_CABLE_CLEAR),
                                 (cz_x0, gpu_y0, P.GPU_Z0 - P.GPU_CABLE_CLEAR), ZONE + (0.25,))
 
-    ry = P.RAD_Y0
-    c["radiator"] = block("radiator", (P.RAD_W, P.RAD_T, P.RAD_L), (P.RAD_X0, ry, P.RAD_Z0), GREY)
-    pitch = (P.RAD_L - 3 * 120) / 2 + 120
-    for i in range(3):
-        _fan(c, f"rad_fan_{i+1}", 120, P.FAN120_T, "y", (P.RAD_X0, brackets.RAD_FAN_Y0, P.RAD_Z0 + i * pitch))
+    rad, rad_fit = cooler.radiator()
+    for name, part, col in (("radiator", rad, GREY), ("radiator_fittings", rad_fit, DARK)):
+        part.label, part.color = name, Color(*col)
+        c[name] = part
+    for i, t in enumerate(cooler.tubes()):
+        t.label, t.color = f"aio_tube_{i + 1}", Color(*DARK)
+        c[t.label] = t
+    for i in range(3):                                             # side by side over the core, above the tube tank
+        _fan(c, f"rad_fan_{i+1}", 120, P.FAN120_T, "y", (P.RAD_X0, brackets.RAD_FAN_Y0, cooler.rad_fan_z0(i)))
 
     c["psu"] = block("psu", (P.PSU_L, P.PSU_H, P.PSU_W), (P.PSU_REAR_X - P.PSU_L, P.PROFILE, P.PROFILE), DARK)
     c["psu_cable_zone"] = block("psu_cable_zone", (P.PSU_CABLE_CLEAR, P.PSU_H - 20, P.PSU_W),
@@ -119,7 +123,8 @@ EXPECTED = {
     frozenset(("gpu_space_360", "gpu_support_cradle")), frozenset(("gpu_space_360", "gpu_support_pad_2")),
     frozenset(("gpu_space_360", "gpu_support_pad_3")),
     frozenset(("gpu_space_360", "gpu_slot_cover_1")),   # blank in bay position 0, only with cards of <= 3 slots
-    frozenset(("gpu_cable_zone", "pump")),              # pump envelope generous: cables turn sideways above it
+    frozenset(("gpu_cable_zone", "pump")),              # GPU power cables turn sideways above the pump
+    frozenset(("radiator", "radiator_fittings")),       # fittings sit on the tube tank
     frozenset(("gpu_space_360", "gpu_support_pad_1")),  # support set for the current (140 mm) card, inside the 150 mm space
     frozenset(("gpu_space_360", "riser_path_zone")),    # the riser runs where a 4-slot card's backplate would be (<= 3 slots)
 }
@@ -270,6 +275,8 @@ def main():
               f"- GPU riser arm to top fans: {brackets.TOP_FAN_Z0 - exterior.GPU_ARM[2]:.1f} mm",
               f"- GPU (current card) bottom edge to pump top: {P.GPU_EDGE_Z - P.GPU_NOW[1] - comps['pump'].bounding_box().max.Z:.1f} mm",
               f"- Radiator top to top rail: {P.FRAME_H - P.PROFILE - (P.RAD_Z0 + P.RAD_L):.1f} mm",
+              "- AIO tubes: " + ", ".join(f"{L:.0f}" for L in cooler.tube_lengths()) + f" mm of the {P.AIO_TUBE_L:.0f} mm tubes "
+              "(routed from photos; check the fittings' positions on the real cooler)",
               f"- Board I/O cover (top {board.H_IO:.0f} mm above the board, estimate) to the current card's bottom edge: "
               f"{P.GPU_EDGE_Z - P.GPU_NOW[1] - (P.BOARD_Z0 + board.IO_COVER_W):.1f} mm; a 4-slot card 150 mm tall would "
               f"overlap it by {board.SURF_Y + board.H_IO - shell.GPU_BAY_Y0:.0f} mm at its bracket end",

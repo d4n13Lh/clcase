@@ -89,6 +89,7 @@ MAT = {
     "mb_gold": principled("Audio caps gold", (0.8, 0.58, 0.22), metallic=1.0, rough=0.3),
     "mb_led": principled("TUF light", (1.0, 0.35, 0.02), rough=0.4, emission=(1.0, 0.35, 0.02), strength=4.0),
     "brass": principled("Brass", (0.78, 0.6, 0.28), metallic=1.0, rough=0.3),
+    "tube": principled("AIO tube, sleeved", (0.012, 0.012, 0.014), rough=0.85),
 }
 BOARD_MAT = {"motherboard_heatsinks": "mb_heatsink", "motherboard_trim": "mb_trim", "motherboard_metal": "mb_metal",
              "motherboard_connectors": "mb_plastic", "motherboard_caps": "mb_gold", "motherboard_led": "mb_led"}
@@ -149,6 +150,8 @@ def classify(name):
         return "Hardware", "steel"
     if n.startswith("riser_"):
         return "Hardware", "riser"
+    if n.startswith("aio_tube"):
+        return "Hardware", "tube"
     return "Case", "body"
 
 
@@ -196,7 +199,7 @@ for mod, _ in CASE_MODULES:          # fixed order in the Outliner
 # Hardware sub-groups (child collections of "Hardware"): hide e.g. the GPU or the top fans at once
 HARDWARE_GROUPS = [
     ("Motherboard", ("motherboard", "io_shield", "standoff")),
-    ("CPU cooler", ("pump", "radiator", "rad_fan")),
+    ("CPU cooler", ("pump", "radiator", "rad_fan", "aio_tube")),
     ("GPU + riser", ("gpu_now", "gpu_screw", "riser_")),
     ("PSU", ("psu",)),
     ("Front fans", ("front_fan",)),

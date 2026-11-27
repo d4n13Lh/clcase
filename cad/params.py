@@ -80,11 +80,22 @@ IO_H = 44.45            # along Y (away from the board)
 IO_BELOW_TOP = 3.81
 
 # --- Cooler: be quiet! Silent Loop 2 360 ------------------------------------
-PUMP_SIZE = 72.0        # pump block footprint (square), generous envelope, not measured (accepted)
-PUMP_H = 70.0           # height above the board, generous envelope, not measured (accepted)
+# be quiet! dimension drawing (V1/21) and spec: radiator 394 = 15 (far tank,
+# fill port) + 360 (core: 3 fans side by side, 120 pitch) + 19 (tube tank),
+# 120 x 27; cooling block 94.5 x 80 x 54 (80 mm square body, 90 deg swivel
+# fittings on one side). Tubes 400 mm, leaving the tube tank perpendicular to
+# the radiator face (review photos).
+PUMP_SIZE = 80.0        # pump block body, square
+PUMP_H = 54.0           # height above the board
+PUMP_FIT = 14.5         # fittings beyond the body (94.5 - 80), on the side toward the board's top edge
 RAD_L = 394.0           # radiator length (vertical, tubes down)
 RAD_W = 120.0
 RAD_T = 27.0
+RAD_TANK_TUBE = 19.0    # tube-end tank (bottom)
+RAD_TANK_FAR = 15.0     # far tank with the fill port (top)
+RAD_FAN_PITCH = 120.0
+AIO_TUBE_D = 13.0       # sleeved tube, estimated from photos
+AIO_TUBE_L = 400.0
 FAN120_T = 25.0
 RAD_X0 = 35.0           # front edge of radiator (centred between the front-left post and the left bar)
 RAD_Y0 = 5.0            # radiator core y 5..32: on the inside of the hat brackets' plates (flush with the frame's outer left face)

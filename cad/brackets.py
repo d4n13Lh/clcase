@@ -57,9 +57,10 @@ TOP_FAN_Z0 = H - P.FAN140_T                                       # 445: fan bel
 FLOOR_FAN_Z0 = 0.0                                                # fan above the bracket (z -5..0)
 FRONT_FAN_X0 = BR_T                                               # 5: fan behind the front bracket's recessed plate (x 0..5)
 RAD_FAN_Y0 = P.RAD_Y0 + P.RAD_T                                   # 27: fans on the radiator's inner face
-RAD_PITCH = (P.RAD_L - 3 * 120) / 2 + 120
+RAD_PITCH = P.RAD_FAN_PITCH                                       # fans side by side over the core (be quiet! drawing)
+RAD_BR_W = RAD_PITCH - 0.4                                        # radiator brackets: narrower, so 3 fit the 120 pitch
 FRONT_ZC = [P.PROFILE + 5 + i * FAN + FAN / 2 for i in range(3)]  # 95, 235, 375
-RAD_ZC = [P.RAD_Z0 + 60 + i * RAD_PITCH for i in range(3)]
+RAD_ZC = [P.RAD_Z0 + P.RAD_TANK_TUBE + 60 + i * RAD_PITCH for i in range(3)]
 
 
 def universal_bracket():
@@ -104,19 +105,24 @@ MEMBER_IN = BR_SLOT - P.PROFILE / 2      # 75: members' inner faces at local x -
 BRACKET_MAGS = [(65.0, -40.0), (65.0, 40.0)]   # side bracket: 10 x 3 mm magnet pockets in the outer face (floor: bottom plate)
 
 
-def front_bracket():
-    """Local frame as universal_bracket (members on -z, their rear faces at z 0)."""
+def front_bracket(width=BR_W, radiator=False):
+    """Local frame as universal_bracket (members on -z, their rear faces at z 0).
+    radiator: the 120-pitch variant (119.6 wide, 105 mm pattern only, the opening
+    a rounded square over the radiator's fins, solid round the screw holes)."""
     from build123d import chamfer
     m = MEMBER_IN
     xb0, xb1 = -m + FB_GAP_SLIDE, -m + FB_GAP_SLIDE + FB_WALL_BAR       # bar-side wall
     xp1, xp0 = m - FB_GAP, m - FB_GAP - FB_WALL_POST                     # post-side wall
-    w = BR_W / 2
+    w = width / 2
     p = box(-BR_L / 2, -w, 0, xb1, w, BR_T) + box(xp0, -w, 0, BR_L / 2, w, BR_T)       # flanges on the rear faces
     p = chamfer([e for e in p.edges() if abs(abs(e.center().X) - BR_L / 2) < 1e-3 and abs(abs(e.center().Y) - w) < 1e-3], BR_CORNER)
     p += box(xb0, -w, -S, xb1, w, BR_T) + box(xp0, -w, -S, xp1, w, BR_T)              # side walls along the members' inner faces
     p += box(xb0, -w, -S, xp1, w, -S + BR_T)                                        # fan plate, front flush with the frame
-    p -= cyl("z", (0, 0, -S + BR_T / 2), BR_OPEN, BR_T + 2)
-    for hh in (H140, H120):
+    if radiator:
+        p -= cyl("z", (0, 0, -S + BR_T / 2), 59.0, BR_T + 2) & box(-56, -w + 4, -S - 1, 56, w - 4, -S + BR_T + 1)
+    else:
+        p -= cyl("z", (0, 0, -S + BR_T / 2), BR_OPEN, BR_T + 2)
+    for hh in ((H120,) if radiator else (H140, H120)):
         for sx in (-1, 1):
             for sy in (-1, 1):
                 p -= cyl("z", (sx * hh, sy * hh, -S + BR_T / 2), PIN / 2, BR_T + 2)
@@ -167,7 +173,9 @@ def side_bracket():
 
 
 def bracket_shape(name):
-    if name.startswith(("bracket_front", "bracket_rad")):
+    if name.startswith("bracket_rad"):
+        return front_bracket(RAD_BR_W, radiator=True)
+    if name.startswith("bracket_front"):
         return front_bracket()
     if name.startswith(("bracket_top", "bracket_floor")):
         return side_bracket()
