@@ -4,8 +4,10 @@ Run:  uv run python -m cad.assembly
 Writes to build/:
   case_assembly.step   open in Fusion
   case_assembly.glb    open in Blender (or run tools/blender_scene.py)
-  report.md            cut list, clearances, collisions, print sizes
-  stl/                 every printed part in a flat print orientation
+  report.md            cut list, clearances, collisions, hull / frame checks,
+                       print sizes and support area per part
+  stl/                 every printed part in its print orientation (+ mesh
+                       modifier STLs, fit-test coupons)
 """
 
 from pathlib import Path
@@ -29,7 +31,8 @@ ZONE = (0.9, 0.6, 0.2)
 
 
 def components():
-    """Bought hardware as envelopes."""
+    """Bought hardware: the board (cad/board.py) and the AIO (cad/cooler.py) in
+    simplified detail; GPU, PSU and fans as envelopes."""
     c = {}
     board_y = P.TRAY_Y + P.TRAY_T + P.STANDOFF
     c.update(board.motherboard())                                 # simplified TUF X670E-Plus, several bodies
@@ -361,7 +364,7 @@ def main():
             continue
         if name.startswith("bracket_front"):              # fan plate's front face on the bed, supports under the flanges
             flat = place_min(Rot(Y=-90) * part, 0, 0, 0)
-        elif name.startswith("bracket_rad"):              # same hat bracket as the front: plate's outer face on the bed
+        elif name.startswith("bracket_rad"):              # radiator variant of the hat bracket: plate's outer face on the bed
             flat = place_min(Rot(X=90) * part, 0, 0, 0)
         elif name == "gpu_carrier":                       # rear face on the bed, the arm straight up
             flat = place_min(Rot(Y=90) * part, 0, 0, 0)
@@ -370,6 +373,12 @@ def main():
         else:
             flat = print_orientation(name, part)[0]
         emit(name, flat)
+    # fit-test coupons (not part of the case): front mesh (+ modifier), insert holes, profile sleeves
+    from build123d import Align, Box
+    export_stl(Box(64, 64, exterior.FRONT_MESH_T, align=(Align.MIN,) * 3), str(stl / "coupon_mesh.stl"))   # 2 mm solid rim
+    export_stl(Pos(2, 2, 0) * Box(60, 60, exterior.FRONT_MESH_T, align=(Align.MIN,) * 3), str(stl / "coupon_mesh_modifier.stl"))
+    for name, part in {**coupon_inserts(), **coupon_sleeves()}.items():
+        export_stl(place_min(part, 0, 0, 0), str(stl / f"{name}.stl"))
     lines += [f"## Printed parts ({len(rows)})", "",
               "Support = faces pointing down steeper than 45° above the bed, in the exported orientation.", "",
               "| Part | Print size (mm) | Support (cm²) |", "|---|---|---|"] + rows

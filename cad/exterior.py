@@ -505,7 +505,7 @@ def top_cover():
     skin = 4.0
     fy0, fy1 = Y_L + CH_TL, Y_R - CH_TR                      # flat top between the top chamfers
     p = clip(box(X_F - 1, fy0, Z_PLATE, X_R + 1, fy1, Z_TOP + 1))
-    p -= box(X_F + 40, fy0 + 5, Z_PLATE - 1, X_R - 18, fy1 - 5, Z_TOP - skin)   # room for the filters on the fan cassettes
+    p -= box(X_F + 40, fy0 + 5, Z_PLATE - 1, X_R - 18, fy1 - 5, Z_TOP - skin)   # hollow (the mesh bars sit under the skin)
     # slanted slots across the whole flat top (like the bottom plate), clear of
     # the light line and the print seam; where no fan is below, the dark top
     # fan plate shows through

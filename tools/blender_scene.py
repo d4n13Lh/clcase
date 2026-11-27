@@ -163,9 +163,9 @@ for cname in ("Case", "Carriers", "Hardware", "Frame", "Envelopes"):
 
 # Case sub-groups (child collections of "Case")
 CASE_MODULES = [
-    ("Front", ("front_cover", "mesh_cover_front", "mesh_front", "light_power")),
+    ("Front", ("front_cover", "mesh_cover_front", "mesh_front", "light_power", "dowel_front")),
     ("Top", ("top_cover", "top_fan_plate", "mesh_top", "light_top")),
-    ("Left panel", ("left_panel",)),
+    ("Left panel", ("left_panel", "dowel_left")),
     ("Window", ("window_bezel", "acrylic", "light_window", "dowel_window")),
     ("Rear panel", ("rear_panel", "psu_bracket", "gpu_carrier", "gpu_slot_cover")),
     ("Base", ("bottom_plate", "mesh_bottom", "foot_", "floor_plate", "floor_cover", "floor_beam", "dowel_base")),
@@ -256,8 +256,9 @@ for cname in ("Envelopes",):
 
 
 # --- hardware dressing (render only, not part of the CAD) ---------------------
-# The CAD hardware are plain envelopes; add the visible details of the real
-# parts so the render reads like the finished build.
+# The board and the AIO are modelled in CAD; the GPU and the pump are plain
+# blocks: add their visible details (fans, light bar, pump ring) so the render
+# reads like the finished build. Each detail is named after its part.
 def world_bbox(o):
     pts = [o.matrix_world @ Vector(c) for c in o.bound_box]
     return (Vector((min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts))),

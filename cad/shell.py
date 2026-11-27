@@ -1,7 +1,14 @@
-"""Outer shell, mounts and covers (PETG unless noted), in frame coordinates.
+"""Shared helpers, interior mounts and bought hardware, in frame coordinates.
 
-Every builder returns {name: Part}. Large panels are built whole and then
-split into bed-sized tiles with `split`, with seams over frame members.
+Used by the build: the helpers (box, cyl, slots, split, one), the GPU bay
+geometry (GPU_BAY_Y0, gpu_pcb_y, ...), psu_supports, gpu_support, sleeves,
+rail_covers and hardware (switch, dowels, magnets, LED strips, GPU screws,
+riser envelopes).
+
+The v1 shell builders further down (floor_plate, floor_covers, base_skirt,
+filter_drawer, top_fan_plate, top_cover, handle, front_panel, left_panel,
+window, rear_panel, radiator_frame) are superseded by cad/exterior.py and are
+not called; some no longer run (their parameters are gone).
 """
 
 from build123d import Align, Box, Color, Cylinder, Part, Pos, Rot
@@ -111,7 +118,7 @@ def one(name, part, color=BODY):
     return {name: part}
 
 
-# --- Base -----------------------------------------------------------------
+# --- v1 shell builders: superseded by cad/exterior.py, not called -------------
 
 def floor_plate():
     t = P.FLOOR_PLATE_T
@@ -241,7 +248,7 @@ def rear_panel():
     return split("rear_panel", p, ys=[140], zs=[235])
 
 
-# --- Mounts ----------------------------------------------------------------
+# --- (v1, superseded) mounts -------------------------------------------------
 
 def radiator_frame():
     y0, y1 = 0.0, P.RAD_FRAME_T
@@ -252,6 +259,8 @@ def radiator_frame():
         p -= box(P.RAD_X0 + 4, y0 - 1, zc - 56, P.RAD_X0 + P.RAD_W - 4, y1 + 1, zc + 56)
     return split("radiator_frame", p, zs=[158, 296])
 
+
+# --- Interior mounts (used by the build) -------------------------------------
 
 def psu_supports():
     """Cradle under the PSU between the left and tray bottom rails, bolted into
@@ -377,7 +386,7 @@ def rail_covers():
     return out
 
 
-# --- Bought / metal parts (placeholders) -----------------------------------
+# --- Bought / metal parts (used by the build) ---------------------------------
 
 def hardware():
     out = {}
@@ -418,7 +427,8 @@ def hardware():
         tb = GPU_TAB_Z - (1.7 if k < P.GPU_SLOTS - P.GPU_NOW_SLOTS else P.CEM_SHEET)
         xs, ys = bx + P.CEM_SCREW_OUT, gpu_screw_y(k)
         out.update(one(f"gpu_screw_{k+1}", cyl("z", (xs, ys, tb - 0.825), 2.85, 1.65) + cyl("z", (xs, ys, tb + 3), 1.5, 6), METAL))
-    # be quiet! Riser Cable 5.0 (BGA15, 180 mm) as envelopes until it is measured.
+    # riser still to be chosen (see PLAN TODO); the be quiet! Riser Cable 5.0
+    # (BGA15, 180 mm) as envelopes until one is bought and measured.
     # Its slot end hangs (connector down) on an adapter plate (designed once the
     # riser is here) under the carrier's arm above the card; the cable runs up
     # from the board's x16 slot between the board and the card's backplate.

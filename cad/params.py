@@ -19,7 +19,7 @@ ACRYLIC_T = 4.0
 PANEL_FRONT = 30.0      # 20 mm fin cover + 10 mm front plate (dust mesh printed in) on the frame's front faces
 PANEL_REAR = 5.0        # flat rear panel behind the frame
 TOP_PLATE_T = 10.0      # continuous top plate on the top rails: pockets underneath for the fan brackets
-TOP_COVER_T = 18.0      # magnetic top cover (hollow) with fins, handle pocket and front I/O
+TOP_COVER_T = 18.0      # magnetic top cover (hollow): slot vents with the dust mesh printed in, top light line
 PANEL_TOP = TOP_PLATE_T + TOP_COVER_T
 FLOOR_PLATE_T = 3.0     # floor fan plate, under the bottom rails
 
@@ -55,7 +55,7 @@ MAIN_FLOOR_Z = 30.0     # top of the floor-fan zone / floor grille
 BOARD_L = 305.0         # along Z (I/O edge at the bottom)
 BOARD_W = 244.0         # along X
 BOARD_T = 1.6
-STANDOFF = 6.0          # brass M3 x 6 male-female hex standoff on a short insert in the tray (ATX nominal 6.35)
+STANDOFF = 6.0          # brass M3 x 6 female-female standoff, M3 x 8 countersunk from the tray's back (ATX nominal 6.35)
 BOARD_REAR_X = 428.0    # rear edge of the board
 BOARD_Z0 = MAIN_FLOOR_Z + 25.0   # bottom edge of the board (the I/O edge, inverted)
 # Positions measured from the ASUS product render (top-down, 2400 px, scaled to
@@ -65,7 +65,7 @@ SOCKET_FROM_IO_EDGE = 91.0     # socket centre from the top edge (centre of the 
 SOCKET_FROM_REAR = 128.0       # socket centre from the rear (I/O) edge
 PCIE1_FROM_TOP = 184.0         # x16 slot (PCIEX16_1) centre line from the top edge
 EPS_FROM_REAR = (41.0, 73.0)   # 2x 8-pin EPS along the top edge
-ATX24_FROM_TOP = (57.0, 124.0) # 24-pin along the front edge
+ATX24_FROM_TOP = (56.0, 110.0) # 24-pin along the front edge (connector body, traced for cad/board.py)
 # Mounting holes (from rear edge, from top edge), detected in the render and
 # snapped to the ATX inch grid. Board holes are 3.96 mm.
 BOARD_HOLES = [
@@ -114,7 +114,8 @@ GPU_GAP_TO_BOARD = 30.0  # board to the board-side edge of the slot bay (a 4-slo
 # inverted board): a vertical card with its fans to the window and its ports at
 # the rear has its gold contacts at the TOP. The riser's slot hangs above it.
 GPU_EDGE_Z = MAIN_FLOOR_Z + 328.0   # 358: the card's top edge (PCB edge at the gold contacts); the
-                                    # 180 mm riser runs up from the board's x16 slot (z 239) behind the card
+                                    # riser (length still open, be quiet! 180 mm modelled) runs up from the
+                                    # board's x16 slot (z 239) behind the card
 GPU_Z0 = GPU_EDGE_Z - 150.0         # 208: bottom of the 150 mm envelope (power connectors, cables below)
 GPU_CABLE_CLEAR = 40.0  # above the top edge for 8-pin / 12V-2x6 cables
 GPU_BRACKET_X = FRAME_D - 9.5   # 420.5: outer face of the card's I/O bracket (its tab bends outward

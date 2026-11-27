@@ -1,7 +1,7 @@
 """Printed parts (PETG), modelled in frame coordinates.
 
-Each builder returns {name: Part}. `lay_flat` turns a part into its print
-orientation for STL export.
+Each builder returns {name: Part}. The STL export picks each part's print
+orientation (cad.assembly.print_orientation); `lay_flat` is an older helper.
 """
 
 from build123d import (

@@ -1,7 +1,28 @@
 # Custom 3D-Printed Gaming PC Case — Plan
 
-Status: **Phase 6 – styled design v3 (faceted cyber: fin cover, top I/O, large chamfers) modelled; review items + fixings pass next**
-Last updated: 2026-11-25
+Status: **Phase 6 – full design modelled** (every part with fixings, print orientation and assembly path; the build checks collisions, hull, bed fit and support). Next: test prints (Phase 5) and the open items in §8.
+Last updated: 2026-11-27
+
+How to read this file: §0 is the current design at a glance; §3–§8 are kept current. The dated sections at the end are a design log: later entries supersede earlier ones (superseded points are marked).
+
+---
+
+## 0. Current design (2026-11-27)
+- **Case** 465 × 298 × 533 mm (≈ 73.9 L), concept **D-open**: inverted ATX on the left wall, window on the right. The design coordinates are mirrored on export (`assembly.to_world`), so the real case has the window on its right.
+- **Frame:** 2020 slot-6 aluminium, 19 pieces, 6.82 m (4 × 470, 3 × 430, 6 × 390, 1 × 258, 4 × 240, 1 × 90); every member touches ≥ 2 others. No aluminium visible from outside or through the window.
+- **Airflow:** in 3 × 140 front + 2 × 140 floor; out radiator 3 × 120 (left panel) + 2 × 140 top. All 10 fans on printed brackets (side variant top / floor, hat variant front, narrow hat variant radiator).
+- **Dust filters:** mesh printed into the front plate (slicer modifier), the bottom plate (floor filter on 10 magnet pairs) and the two top covers (bar mesh under the slots). The PSU intake in the left panel has none yet.
+- **Front:** magnetic fin cover (17 blades) over the 10 mm front plate; power button = lit plunger in the cover pressing a micro switch on the plate.
+- **Top:** 10 mm top fan plate on the rails, two magnetic top covers (12 magnet pairs), top light line.
+- **Left panel:** 4 tiles, 16 countersunk M5 into the frame's outer slots; prints standing on its front / rear edge.
+- **Window:** one removable module (4 mm acrylic VHB-bonded into a printed ring; 2 snap pegs, 4 magnet pairs). Light lines along the window's rear and bottom edge and the top, lit by 5 V COB LED strips.
+- **Rear:** 4 panel tiles, the PSU bracket and the GPU carrier, all countersunk M5; rear I/O aperture per ATX.
+- **Board sled:** two PETG-CF tiles, glued + 4 dowels; stands on the bottom tray rail, 5 × M5 into the tray posts; brass standoffs. Comes out through the window opening with all fans in place (`tools/sled_path.py`).
+- **GPU:** vertical, contacts up, in a printed PETG-CF carrier (4-position slot bay) bolted to two posts, plus a front support pillar / cradle. Riser not chosen yet.
+- **Cooler:** Silent Loop 2 360, radiator vertical with the tube tank at the bottom; tubes from the pump forward and down into the tank.
+- **PSU:** Dark Power 12 on a printed PETG-CF rear bracket and a cradle; the frame is earthed by a bond wire.
+- **Base:** 4 floor tiles (with the skirt) bolted to the rails, floor beam, lift-out floor covers, 4 solid printed feet.
+- **Model:** `uv run python -m cad.assembly` → `build/report.md` (cut list, clearances, collisions, hull / frame checks, every printed part with print size and support area), STLs in print orientation, STEP, GLB. `blender -b --python tools/blender_scene.py` → `build/case.blend` (parts grouped by module, hideable). All parts fit the 256 mm bed; no collisions.
 
 ---
 
@@ -65,7 +86,7 @@ Current case (reference / fallback): be quiet! Silent Base 802 (large mid-tower)
 | Component | Model | Key dimensions / notes |
 |---|---|---|
 | Motherboard | ASUS TUF Gaming X670E-Plus (AM5) | **ATX, 305 × 244 mm** → ATX standoff pattern, 7 slot positions. **Non-WiFi** variant (no antenna connectors to route). Pre-mounted I/O shield: confirmed for the WiFi variant, check that the non-WiFi board has it too |
-| CPU socket position | (on the TUF X670E-Plus) | Measured from the ASUS top-down render scaled to 305 × 244 mm (±2 mm): socket centre **90 mm from the top (EPS) edge, 130 mm from the rear (I/O) edge**. PCIe x16_1 centre line 184 mm from the top edge. 2× 8-pin EPS along the top edge 41–73 mm from the rear. 24-pin on the front edge 57–124 mm from the top. Inverted: the top edge becomes the bottom |
+| CPU socket position | (on the TUF X670E-Plus) | Measured from the ASUS top-down render scaled to 305 × 244 mm (±2 mm): socket centre **91 mm from the top (EPS) edge, 128 mm from the rear (I/O) edge**. PCIe x16_1 centre line 184 mm from the top edge. 2× 8-pin EPS along the top edge 41–79 mm from the rear. 24-pin on the front edge 56–110 mm from the top. Inverted: the top edge becomes the bottom. The whole layout (heatsinks, slots, connectors) is traced in `cad/board.py`; heights are estimates |
 | CPU | AMD Ryzen 9 7900X | 170 W TDP, ~230 W PPT. Runs hot by design (boosts until 95 °C) |
 | CPU cooler | be quiet! Silent Loop 2 **360 mm** (3× Silent Wings 3 120 mm PWM) | Radiator **394 × 120 × 27 mm**, **52 mm with fans** (official). Along the length: **15 mm far tank (fill port) + 360 mm core (3 fans side by side, 120 pitch) + 19 mm tube tank** (be quiet! dimension drawing). Tubes ~400 mm, leaving the tube tank **perpendicular to the radiator face**. Cooling block **94.5 × 80 × 54 mm** (80 mm square body + two 90° swivel fittings on one side). Needs one ≥ ~400 mm long wall (top, front, or side) with a 3×120 fan pattern (105 mm hole spacing). Plan ~410 mm internal length on that wall |
 | GPU | ASUS TUF Gaming Radeon RX 6800 XT OC (TUF-RX6800XT-O16G-GAMING) | **320 × 140.2 × 57.8 mm** (ASUS official; retailers list 310–330 mm, so measure the real card). **2.9-slot**: plan for 3 slots plus air gap. **2× 8-pin** PCIe power on the top edge, so leave about 35–40 mm above the card for bent cables. About 300 W board power. ASUS recommends a 750 W PSU. 3 axial fans, open fin stack: heat goes into the case (and partly through the backplate cutout), so the case needs strong airflow. Weight not published by ASUS: one review-based figure says **1727 g** (unverified; reference 6800 XT 1501 g, XFX Merc 319 1787 g). Design the GPU mount for **2.5 kg** (future cards) |
@@ -73,7 +94,7 @@ Current case (reference / fallback): be quiet! Silent Base 802 (large mid-tower)
 | RAM | Corsair Vengeance DDR5 2 × 16 GB | Height doesn't matter with an AIO (~35 mm standard, ~45 mm RGB) |
 | Storage | Samsung 980 Pro (M.2 NVMe) | Mounts on the board → **no drive cages** (confirmed: no other drives) |
 | Fans | **Inventory:** 3× Silent Wings 3 120 mm on the AIO radiator (**to be replaced by 3× 120 mm RGB PWM fans** with high static pressure for radiator use, lighting plug matching the 140s) + **6× 140 mm RGB case fans** (replaced the stock Pure Wings 2; **140 × 25 mm** (same size), **4-pin**. 4-pin PWM fan connector. Fan speed and lighting both controlled via ASUS software (Armoury Crate / Aura Sync) through motherboard headers. Lighting connector type (3-pin ARGB 5 V or 4-pin RGB 12 V) not yet known: check the cable when wiring) | Placement and direction are **not fixed**: decided from scratch in D5/D6. Requirements: dedicated intake *and* exhaust paths, filtered intakes, slightly positive pressure, cool air fed directly to the GPU, hot GPU/CPU air removed without passing over the other. Not all 6 fans have to be used. Need fan headers or a hub: 9 fans + pump will likely exceed the board's fan and RGB headers → plan space for PWM/ARGB splitters or hubs (and verify the header count on the board) |
-| Other | PCIe riser cable (to buy) | Needed for vertical GPU mount. PCIe 4.0 minimum, prefer a PCIe 5.0-rated riser for future GPUs. Length depends on the layout |
+| Other | PCIe riser cable (to buy) | Needed for vertical GPU mount. PCIe 4.0 minimum, prefer a PCIe 5.0-rated riser for future GPUs. **Not chosen yet** (§8): the path from the board's x16 slot to the card is ~136 mm + bends; the Lian Li PW-PCI-520X (200 mm) is ~25 mm too long for it |
 
 Upgrade headroom (decided):
 - **Design GPU envelope: 360 L × 150 H × 4 slots (~80 mm thick)**, plus ~40 mm cable clearance at the power connector edge
@@ -107,7 +128,7 @@ Upgrade headroom (decided):
   - Window bezel: the acrylic opening is inset so posts and rails stay behind the printed bezel.
   - Profiles visible through the window (tray post, GPU-mount post, left rails across the open front-left zone): printed clip-on sleeves/covers (COVER_T = 2 mm) in body colour.
   - Handle: **removed (v3.1)**. Carry the case by the frame / with both hands from below.
-  - Frame width +5 mm (FRAME_W 280, case ≈ 455 × 290 × 500 mm, ≈ 66 L) so the fan rows clear the post covers. The model supersedes the concept page's numbers.
+  - Frame width +5 mm (FRAME_W 280) so the fan rows clear the post covers. Case now 465 × 298 × 533 mm (≈ 73.9 L); the model supersedes the concept page's numbers.
 - **RGB case fans should be visible** (requirement): fan faces visible through a window, open mesh, or cut-outs. Possibly translucent filament / diffusers. Plan ARGB cabling: headers or controller
 
 ---
@@ -117,20 +138,20 @@ Upgrade headroom (decided):
 | # | Decision | Options | Choice | Rationale |
 |---|---|---|---|---|
 | D1 | Form factor | ITX / mATX / ATX | **ATX** | Set by the existing ASUS TUF X670E-Plus board |
-| D2 | Layout | Classic tower / sandwich (riser) / dual-chamber / open frame / other | **Dual-chamber**: PSU, hubs, and cable slack in the rear chamber behind the motherboard tray. Main chamber: board, vertical GPU, radiator, intake fans. **Inverted ATX**: board on the left wall of the main chamber, rotated 180° (rear I/O at bottom rear, CPU low), window on the right. PC always stands to the user's right. Check: AIO tube length (~400 mm) vs. radiator position | **Constraint: right-side window** → the board's components must face right. With rear I/O kept at the back, this means an **inverted ATX layout** (board on the left wall, rotated 180°: rear I/O at bottom rear, CPU low). Alternatives: I/O facing front (rarely sensible) or GPU-only showcase on the right. Vertical GPU via riser makes the inversion easy |
+| D2 | Layout | Classic tower / sandwich (riser) / dual-chamber / open frame / other | **Dual-chamber**: PSU, hubs, and cable slack in the rear chamber behind the motherboard tray. Main chamber: board, vertical GPU, radiator, intake fans. **Inverted ATX**: board on the left wall of the main chamber, rotated 180° (rear I/O at bottom rear, CPU low), window on the right. PC always stands to the user's right. AIO tube length (400 mm) vs. radiator position: checked, the modelled route uses 292 / 367 mm | **Constraint: right-side window** → the board's components must face right. With rear I/O kept at the back, this means an **inverted ATX layout** (board on the left wall, rotated 180°: rear I/O at bottom rear, CPU low). Alternatives: I/O facing front (rarely sensible) or GPU-only showcase on the right. Vertical GPU via riser makes the inversion easy |
 | D3 | GPU orientation | Horizontal (slot) / vertical (riser) / both supported | **Vertical only** (no horizontal slot support) | Frees the layout from the 7-slot rear bracket area. Riser cable needed. Vertical needs ≥ ~40 mm gap between GPU fans and the side panel (or a vented panel), which adds case width |
-| D4 | Frame approach | Fully printed / hybrid (2020 extrusion, rods, or sheet metal skeleton + printed panels) | **Hybrid: 2020 aluminium skeleton** (Nut 6 B-type, black) + printed panels, tray, mounts | Carries GPU/PSU/radiator loads and the handle. Printed parts are mostly unloaded, which allows PETG. Corner joints: metal connectors, optionally with printed neon green caps |
+| D4 | Frame approach | Fully printed / hybrid (2020 extrusion, rods, or sheet metal skeleton + printed panels) | **Hybrid: 2020 aluminium skeleton** (Nut 6 B-type, black) + printed panels, tray, mounts | Carries the GPU, PSU and radiator loads (no handle since v3.1). Printed parts are mostly unloaded, which allows PETG. Corner joints: metal connectors, optionally with printed neon green caps |
 | D5 | Cooling | Air / AIO (size) / custom loop. Airflow direction | AIO 360 (existing). **Concept D-open (decided)**: AIO 360 radiator vertical, tubes down, on the left wall of the main chamber's front-left zone, **exhaust** through the left panel, 3× RGB 120 PWM fans on the inside (visible through the window). Asymmetric front with control column | See concepts.html |
 | D6 | Fan configuration | Placement and direction of 6× 140 mm + AIO 3× 120 mm. Intake / exhaust balance | **In:** 3× 140 front (decided) + 2× 140 floor. **Out:** radiator 3× 120 (left) + 2× 140 top. ~balanced | GPU-heat baffle at GPU front end to keep flow-through air away from the radiator. Tune curves to favour front intake. Silent Wings 3 become spares | Previous case used 3 front in, 2 bottom, 1 rear out (reference only) |
-| D7 | Dust filtration | None / slide-out / magnetic | | |
+| D7 | Dust filtration | None / slide-out / magnetic | **Mesh printed into the parts with the openings:** front plate (slicer modifier), bottom plate (= floor filter, hangs on magnets), top covers (two crossed bar layers under the slots). PSU intake: open item | Nothing loose to lose; each mesh covers its whole panel, so no air bypasses it |
 | D8 | Front I/O | Ports, power button, LED | **Decided (v3.3):** no front ports for now. Power button top left in the fin cover: a **slim chamfered island** (14 × 46 mm, 45° corners) around one fin guides a **slim rectangular plunger** (5.4 × 30 mm, translucent green PETG, 25 mm guide, stop flange at the back). The island face is recessed 2.5 mm; the plunger front is flush with the fin fronts (nothing sticks out, still pressable). It presses a sub-miniature micro switch (Omron D2F-01 or similar, Distrelec CH / Reichelt DE) on the fixed front frame; a 3 mm green LED beside it lights the plunger. No wiring in the removable cover. Switch → F_PANEL PWR_SW, LED → PWR_LED | Ports can be added later |
-| D9 | Panel attachment | Screws / magnets / snap-fit / tool-less | **Decided:** window = one removable module (acrylic VHB-bonded into a printed ring; snap pegs at the bottom, magnet pairs at the top, tip out and lift; see 2026-11-27); left panel = 16 countersunk M5 into the exposed outer slots; front fin cover (exchangeable) + top cover = 10×3 mm N52 magnets + locating pins; fine dust mesh on a fixed frame directly in front of the front fans; floor filter = slide-out drawer | Must stay secure when carried by the handle. All panels also hide the aluminium |
+| D9 | Panel attachment | Screws / magnets / snap-fit / tool-less | **Decided:** window = one removable module (acrylic VHB-bonded into a printed ring; snap pegs at the bottom, magnet pairs at the top, tip out and lift; see 2026-11-27); left panel = 16 countersunk M5 into the exposed outer slots; front fin cover (exchangeable) + top covers = N52 magnets + locating pins; front plate = M5 button heads in counterbores; rear panel tiles, PSU bracket and GPU carrier = countersunk M5; bottom plate (floor filter) = magnets (the slide-out drawer was dropped) | Must stay secure when the case is carried. All panels also hide the aluminium |
 | D10 | Window | None / acrylic / tempered glass | **Acrylic** | Light, cuttable to any shape (laser-cut service or DIY), not limited by bed size. 3–4 mm thick. **Clear.** Bonded with clear VHB tape into a printed ring (no holes), the ring held by magnets + snap pegs. Light lines under its edge zone, lit by LED strips in the profile slots. Scratches easily, so keep the protective film on until final assembly |
-| D11 | Cable management | PSU shroud, tie points, grommets | | |
-| D12 | Materials per part | Frame / tray / panels / accents | **PETG** for printed parts (best colour range). Black PETG or PETG-CF body, neon green (fluorescent) PETG accents, TPU for gaskets/feet | PETG is fine because the aluminium carries the loads. Rules: no PETG part carries the GPU weight (metal vertical GPU bracket bolted to the extrusion), PSU held by metal brackets, keep ≥ 10 mm gap from GPU backplate/heatsink, radiator exhaust air (~40–45 °C) through the left panel is OK for PETG |
+| D11 | Cable management | PSU shroud, tie points, grommets | **Dual chamber:** PSU and cable slack in the rear chamber; neon green grommet strips (3 slots each) in front of the sled; EPS pass-through below and header pass-through above the board; CPU backplate cut-out. Tie points: open | |
+| D12 | Materials per part | Frame / tray / panels / accents | **PETG** for printed parts (best colour range). Black PETG or PETG-CF body, neon green (fluorescent) PETG accents, translucent PETG light inserts, TPU for pads/feet. **PETG-CF** for the loaded parts: GPU carrier, PSU bracket, fan brackets, floor beam, feet, sled tiles | PETG is fine because the aluminium carries the loads. The GPU carrier and the PSU bracket are printed (PETG-CF) but short and bolted straight to the frame (carrier: 4 × M5 into two posts + the front support; PSU: 4 × 6-32 + 6 × M5). Keep ≥ 10 mm from the GPU backplate/heatsink; radiator exhaust air (~40–45 °C) through the left panel is OK for PETG |
 | D13 | Fastening standard | M3 inserts everywhere? Insert size? Screw lengths | **Decided:** M5 + slot-6 T-nuts for anything on the frame; M3 brass heat-set inserts for print-to-print; **brass standoffs** on the printed tray (M3 × 6 female-female, held by M3 × 8 countersunk screws from the back; 2026-11-27, replaced the printed 6.35 mm bosses) | The PSU bracket is printed: the frame is earthed by a **bond wire** (PSU screw → frame T-nut), not through the bracket |
-| D14 | Part joining | Dovetail / dowel / butterfly / screws | **Decided:** tiles ≤ 250 mm each screwed to the frame; seams on frame members or under neon green trim strips; tongue-and-groove + M3 insert where unsupported | |
-| D15 | CAD toolchain | Fusion / Onshape / FreeCAD / CadQuery / build123d | **build123d (Python), written by Claude** in `cad/`. Exports STEP (inspect/tweak in Fusion), GLB (view/render in Blender, Blender MCP) | All dimensions in `cad/params.py`. `uv run python -m cad.assembly` builds, checks collisions/clearances, writes `build/`. `blender -b --python tools/render_preview.py` renders previews |
+| D14 | Part joining | Dovetail / dowel / butterfly / screws | **Decided:** tiles ≤ 256 mm, each screwed to the frame where it can be (seams on frame members); glued seams always get connectors (steel dowels Ø3 / Ø4, ribs), never butt joints alone | Real retention and location for every part |
+| D15 | CAD toolchain | Fusion / Onshape / FreeCAD / CadQuery / build123d | **build123d (Python), written by Claude** in `cad/`. Exports STEP (inspect/tweak in Fusion), GLB (view/render in Blender, Blender MCP) | All dimensions in `cad/params.py`. `uv run python -m cad.assembly` builds, checks collisions/clearances, writes `build/`. `blender -b --python tools/blender_scene.py` builds the review scene (`build/case.blend`); `tools/render_preview.py` quick previews; `uv run python tools/sled_path.py` checks the sled's removal path |
 | D16 | Feet / handle / extras | | **No handle** (removed in v3.1); TPU feet on the flat bottom | Lift with both hands under the bottom edges |
 
 ---
@@ -151,19 +172,20 @@ Upgrade headroom (decided):
 ### Phase 3 – Toolchain and references
 - [x] Decide D15 and set up the project structure (and git) → build123d + uv, repo on `main`
 - [x] Verify dimensions: board, socket/connectors (from ASUS render), GPU (ASUS spec), PSU, radiator (be quiet! spec). Pump and fan details accepted as estimates: the pump sits in open space and the fans are standard 140/120 × 25 mm; the lighting plug is only checked when wiring
-- [~] Component reference geometry: v0 envelopes (board, socket/pump, GPU 360×150×80, PSU, radiator, fans) in `cad/assembly.py`. Replace estimates once measured
+- [x] Component reference geometry: board traced from the ASUS render (`cad/board.py`), AIO per the be quiet! drawing and spec (`cad/cooler.py`), GPU, PSU and fans as envelopes from the spec sheets (`cad/assembly.py`). Estimates left: board component heights, AIO fitting positions, riser ends
 
 ### Phase 4 – Critical interfaces
-- [x] Motherboard tray v1 (`cad/printed.py`): 2 tiles 252 × 210 mm split at z 240, each screwed (M5) to two tray posts; 2 neon green grommet strips in front (lap flange + M3 inserts); 9 printed standoffs at the ATX holes detected in the ASUS render; CPU backplate cut-out; EPS and header pass-throughs. PSU moved 22 mm forward (rear face x 408) to make room for the rear tray post, so its AC inlet sits ~27 mm recessed behind the rear panel
-- [ ] Rear I/O cutout and PCIe bracket area (including bracket screw / retention)
-- [ ] PSU mount and power inlet
-- [ ] Fan / radiator mounting patterns
-- [ ] Front I/O module mount
-- [ ] Insert bosses and joint designs (D13, D14)
+- [x] Motherboard sled (`cad/printed.py`): see "Sled ready for production (2026-11-27)". PSU rear face flush with the frame rear (x 430); the rear tray post stands on a short member above the PSU
+- [x] Rear I/O cutout (ATX aperture) and PCIe bracket area (GPU carrier: slot bay, tab screws from below, tongue lip)
+- [x] PSU mount and power inlet (printed rear bracket + cradle)
+- [x] Fan / radiator mounting patterns (fan brackets, both patterns; radiator variant)
+- [x] Front I/O: no ports for now (D8); power button + switch mount done
+- [~] Insert bosses and joint designs (D13, D14): done in the model; to verify with the coupons
 
 ### Phase 5 – Test prints
-- [ ] Heat-set insert test coupon (hole sizes, wall thickness) → `build/stl/coupon_inserts.stl` ready (Ø 3.8–4.3 mm)
-- [ ] 2020 sleeve/cover fit coupon → `build/stl/coupon_sleeve_*.stl` ready (clearance 0.15/0.25/0.35 mm)
+- [ ] Heat-set insert test coupon (hole sizes, wall thickness) → `build/stl/coupon_inserts.stl` (Ø 3.8–4.3 mm); also the short M3 inserts for the sled
+- [ ] 2020 sleeve/cover fit coupon → `build/stl/coupon_sleeve_*.stl` (clearance 0.15/0.25/0.35 mm)
+- [ ] Front mesh coupon → `build/stl/coupon_mesh.stl` + `coupon_mesh_modifier.stl` (see §8)
 - [ ] Joint / dovetail clearance coupon
 - [ ] PCIe slot section and I/O cutout section
 - [ ] PSU mount section
@@ -172,10 +194,10 @@ Upgrade headroom (decided):
 ### Phase 6 – Full design
 - [x] Complete model v1 (`cad/shell.py`, `cad/printed.py`): 62 printed parts, all ≤ 256 mm, no collisions. Base (floor plate, skirt with side inlets, TPU feet, slide-out filter drawer), top (fan plate on the rails, magnetic cover with vents, neon green handle), front (3 fan tiles on an extra 2020 post, control column with ports + light strip, slotted grille), left panel (radiator + PSU vents), window (4-piece bezel, 400 × 440 × 4 mm acrylic), rear panel (I/O, GPU, PSU openings, vents, bracket pockets), radiator frame, PSU cradle + TPU pads, GPU support pillar, sleeves on visible posts. Metal placeholders: PSU rear bracket, vertical GPU bracket, riser, front I/O module
 - [x] Styling pass v2, faceted cyber (`cad/exterior.py`): every outer part cut from one faceted hull (30 mm front-top facet, 10 mm profile chamfers, 4 mm side-outline chamfers); hex-mesh front grille with a 9 mm facet toward the window; hex vents on top and rear; light-line inserts (column edge, top window-side edge, window rear + bottom under the acrylic, handle pocket); near-frameless window (acrylic 426 × 460 × 4 mm on 4 corner standoffs with neon green caps, black bezel behind); recessed handle pocket above the rear chamber (tub bolted to the top-left rail, alu flat bar in the lip); chamfered TPU feet. 74 printed parts, all ≤ 256 mm, no collisions
-- [ ] Fixings pass: fan screw patterns, M5 holes on slot centres, magnets, hooks, tile joints, PSU/GPU bracket holes, drawer rails, corner caps, sleeve clips, hub mount, earthing; automatic fixing check in the report
+- [~] Fixings pass: done for the fan brackets, panels, base, window, PSU / GPU mounts, sled and earthing (bond wire); open: fin cover joints and magnets, corner caps, sleeve clips, hub mount, connectors on the remaining glued parts (§8)
 - [ ] Airflow paths, filters, cable routing
-- [ ] Clearance / interference check against component models
-- [ ] Print orientation and support review for every part
+- [x] Clearance / interference check against component models (collision check in every build; sled removal path in `tools/sled_path.py`)
+- [~] Print orientation and support review for every part: orientations chosen per part, support area in the report; parts still over 30 cm² are listed there (fan brackets, floor tiles, PSU cradle, GPU pillar, two front cover tiles)
 - [ ] BOM: filament estimate, inserts, screws, magnets, I/O module, fans, riser
 
 ### Phase 7 – Prototype
@@ -200,10 +222,11 @@ Upgrade headroom (decided):
 ## 6. Bill of materials (draft)
 | Item | Qty | Notes |
 |---|---|---|
-| Filament (frame) | ? kg | |
-| Filament (panels) | ? kg | |
-| M3 heat-set inserts | ? | |
-| M3 screws (various lengths) | ? | |
+| Filament: PETG-CF black (body, brackets, carrier, sled) | ? kg | estimate from the slicer once the test prints are done |
+| Filament: PETG neon green + translucent green | ? kg | accents, grommet strips, light inserts, power plunger |
+| Filament: TPU black | small | feet pads, PSU pad, GPU support pads, floor cover pad |
+| M3 heat-set inserts (standard 5.7 mm, Ø4 hole) | 15 | GPU carrier 13, PSU cradle 2 (also in their rows below); the sled uses the short ones |
+| M3 screws | | per module in the rows below |
 | Sled: brass standoffs M3 × 6 female-female, 5.5 mm hex | 9 | on the tray; ATX nominal is 6.35, the board sits 0.35 mm lower |
 | Sled: M3 × 8 countersunk ISO 10642 | 9 | standoffs, from the tray's back, flush |
 | Sled: M3 × 4 pan / button head | 9 | board into the standoffs (longer ones meet the back screws) |
@@ -213,7 +236,9 @@ Upgrade headroom (decided):
 | Sled: M5 button head + drop-in T-nuts | 5 | into the tray posts' front slots (rear two with a ball-end hex key) |
 | Earth bond: 1.5 mm² green-yellow wire, ring terminals M5 / No. 6 | 1 | PSU housing screw → frame T-nut (the printed PSU bracket doesn't earth the frame) |
 | PSU screws (6-32 UNC, countersunk) | 4 | |
-| Magnets | ? | if magnetic panels |
+| Top covers: magnets 10 × 3 mm / 10 × 2 mm N52 | 12 / 12 | 12 pairs: bosses under the covers ↔ the top fan plate |
+| Fin cover: block magnets 10 × 5 × 3 mm N52 | 8 | 4 pairs: front plate's top / bottom edges ↔ the cover (2 more pairs under consideration, §8) |
+| Front plate: dowel pins Ø3 × 16 | 8 | z seams |
 | Base: magnets 10 × 3 mm | 20 | 10 pairs: bottom plate ↔ floor tiles (6) / floor brackets (4) |
 | Base: dowel pins Ø3 × 16 | 7 | floor tile seams |
 | Base: M5 button head + T-nut | 13 + 4 + 4 | floor tiles (from below), floor beam (from above), PSU cradle (side slots) |
@@ -222,17 +247,16 @@ Upgrade headroom (decided):
 | Rear panel: M5 countersunk + T-nuts | 13 | 4 tiles into the rear posts / rails / post_tray_rear |
 | Left panel: M5 countersunk + T-nuts | 16 | 4 tiles into the front-left post, left bar (shared), rear-left post, left rails |
 | Left panel: dowel pins Ø3 × 16 | 10 | horizontal seam (rims, ribs, bar strip) and the bar seam |
-| Front-panel I/O module | 1 | |
-| Dust filter mesh | ? | |
+| Power switch: micro switch Omron D2F-01 (or similar) + 3 mm green LED | 1 + 1 | behind the power-button plunger (D8); no front ports |
 | 120 mm RGB PWM radiator fans | 3 | high static pressure, same lighting connector as the 140s |
 | 140 mm RGB PWM fan (same model as existing) | 1 | for the 3rd front fan |
-| PCIe riser: be quiet! Riser Cable 5.0 (BGA15) | 1 | PCIe 5.0 x16, 180 mm, removable support base (not used) |
+| PCIe riser | 1 | **to choose** (§8); modelled: be quiet! Riser Cable 5.0 (BGA15), 180 mm |
 | GPU mount: M3 heat-set inserts (Ruthex) | 13 | 4 in the carrier's ledge, 9 in the arm (riser adapter) |
 | GPU mount: M3 × 6 button head ISO 7380, black | 4 | bracket tabs / blanking cover |
 | GPU mount: M5 countersunk + T-nuts | 4 | carrier to post_tray_rear and post_rear_right |
 | GPU support: M6 × 20 + M6 heat-set insert, 4 × M3 × 10 + nuts | 1 set | cradle adjuster, pillar through the floor cover |
-| **Frame (if D4 = aluminium skeleton), lengths provisional until CAD** | | |
-| 2020 profile, Nut 6 B-type, black anodised, cut to length, both ends tapped M5 | ~14 pcs, ~5.5 m | 4× ~465 posts, 4× ~390 depth rails, 4× ~235 width rails, ~2 extra for tray / radiator support |
+| **Frame** | | |
+| 2020 profile, Nut 6 B-type, black anodised, cut to length, both ends tapped M5 | 19 pcs, 6.82 m | 4 × 470, 3 × 430, 6 × 390, 1 × 258, 4 × 240, 1 × 90 (cut list in `build/report.md`) |
 | 3-way corner connectors 2020 (or angle brackets ~24) | 8 | for the box corners |
 | T-nuts / Hammermuttern Nut 6, M4 or M5 | ~100 | spring-loaded type can be added after assembly |
 | Button-head screws ISO 7380, black, M4/M5 × 8–12 | ~100 | |
@@ -255,23 +279,26 @@ Upgrade headroom (decided):
 | Poor airflow / high temps | Plan intake/exhaust paths early. Validate with stress tests |
 | Electrical safety (shorts, PSU) | Use proper standoffs. Mount the PSU securely. Keep all PSU internals in its own metal housing |
 | Large-part warping during printing | Split parts. Enclosure for ASA/ABS. Brims |
-| Weak joints between split parts | Test joint designs. Place splits away from high-stress areas |
+| Weak joints between split parts | Test joint designs. Place splits away from high-stress areas. Dowels / ribs on every glued seam (D14) |
+| Frame not earthed (printed PSU bracket) | Bond wire from a PSU housing screw to a frame T-nut |
 
 ---
 
 ## 8. TODO (later)
 - [ ] **Fin cover joints:** connectors for the 6 glued tiles (seams y 139, z 165 / 305), probably with the hidden ribs made locally taller at the z seams.
 - [ ] **Fin cover magnets:** decide on 2 more edge magnets in the middle of the front plate's top and bottom edges (4 → 6).
-- [ ] **Mesh test coupon:** print `coupon_mesh` (+ modifier) as gyroid and honeycomb at ~30 %, pick pattern / density in front of a running fan. Also a top-cover corner (3 slots + the 2-layer bar mesh) to check that the first bar layer bridges the 7 mm slots cleanly.
+- [ ] **Mesh test coupon:** print `coupon_mesh.stl` (+ `coupon_mesh_modifier.stl`) as gyroid and honeycomb at ~30 %, pick pattern / density in front of a running fan. Also a top-cover corner (3 slots + the 2-layer bar mesh) to check that the first bar layer bridges the 7 mm slots cleanly.
 - [ ] **PSU mesh:** same approach as the front, floor and top (mesh printed into the part with the openings, covering the whole panel); the left panel's PSU intake has none yet.
 - [ ] **Floor intake area:** with the skirt's side inlets closed, the floor fans breathe only through the 15 mm gap under the skirt (~18 000 mm² vs ~25 000 mm² of fan area); check temperatures, else taller feet.
 - [ ] **Connectors on the other glued multi-piece parts.**
 - [ ] **Sled vs the real board:** print a 1:1 paper or 1 mm printed template of the 9 standoff holes and the I/O shield outline, lay it on the board before printing the tiles (positions are from the ASUS render, ±2 mm; the spacing matches ATX). Measure the I/O cover's height (model: 34 mm, estimate).
 - [ ] **Print planning:** order, materials, slicer settings per part.
 - [ ] **PSU flexibility (other PSUs):** the frame fixes one position (86 × 150 face in a 90 × 152 window: rear-left post, bottom rail, PSU rail, tray); the bracket is the adapter (fixed 6 × M5 frame grid, PSU side printed). Any ATX PSU fits the current bracket; up to 175 mm long as is, ~185 mm with the tray ribs in front of it trimmed. Other form factors (SFX / SFX-L) = their own bracket. Front clamp with slotted holes for 140–185 mm.
-- [ ] **More room PSU ↔ tray** (now 4 mm): moving the tray right gains at most ~7 mm (GPU to window 47.1, min 40) and moves tray, board, GPU mount, fan rows. (An inset mount with 19 mm was tried and dropped, commit 54e5dc5.)
+- [ ] **More room PSU ↔ tray** (now 4 mm): moving the tray right gains at most ~7 mm (GPU to window 47.4, min 40) and moves tray, board, GPU mount, fan rows. (An inset mount with 19 mm was tried and dropped, commit 54e5dc5.)
 - [ ] **Radiator screws:** confirm the cooler's thread / length.
-- [ ] **Riser adapter:** measure the be quiet! BGA15's slot end (holes, PCB outline, cable exit, thickness under the PCB), design the adapter plate onto the carrier arm's M3 inserts (top of the riser's slot board at z 228.85), fit the cable loop; check that the GPU's slot lines up with the card (x16 contacts x 289–373).
+- [ ] **AIO fittings:** check on the cooler where the tube fittings sit on the radiator's tube tank and on the pump block, and the tube OD (model: from photos, 13 mm); re-route the tubes if needed.
+- [ ] **Riser choice:** the path from the board's x16 slot (z 239) to the card's slot (slot board underside z 374) is ~136 mm + bends. The Lian Li PW-PCI-520X (200 mm) is ~25 mm too long for it: plan a fold, or pick a ~150 mm riser (GLOTRENDS / JEYI).
+- [ ] **Riser adapter:** measure the chosen riser's slot end (holes, PCB outline, cable exit, thickness under the PCB), design the adapter plate onto the carrier arm's M3 inserts (arm underside z 385.75, riser slot board z 374.15–375.75), fit the cable loop; check that the GPU's slot lines up with the card (x16 contacts x 289–373).
 - [ ] **Window module test:** print a ring corner with 2 magnet pairs and a snap peg; check the pull (tips out by hand, stays put when bumped) and the peg's fit in the post slot.
 - [ ] **LED strips:** measure the bought strip's width / thickness (must pass the 6.2 mm slot opening, ≤ ~6 mm) and size the insert stems and the top strip's seat from it.
 - [ ] **GPU fit check:** real card's lowest point vs. the cradle; bracket/tab with a printed test piece of the carrier's bay corner.
@@ -288,7 +315,7 @@ Upgrade headroom (decided):
 - https://www.tomshardware.com/features/pc-form-factor-basics
 - https://www.wikipedia.org/wiki/ATX
 
-## Requirements review – 2026-11-25 (open items)
+## Requirements review – 2026-11-25 (status 2026-11-27 in brackets)
 
 Automated review against the requirements. Fixed already: model was mirrored
 (window on the left) – export now mirrors design coordinates so the window is
@@ -296,15 +323,15 @@ on the case's right; front corner gaps; facet 30→24; grille/rear/PSU vents no
 longer show frame members; floor cover extended over the front bottom rail.
 
 Still open, in priority order:
-1. Frame still visible through the window: `post_rear_right` front face, bottom-right rail under the bezel lip, rear bottom rail, left rails and `post_front_left` in the open radiator zone → more sleeves / bezel lip.
-2. Floor intake starved: 5 mm ground clearance, side inlets ≈3 100 mm² vs ≈26 000 mm² fan area → shorter skirt on taller feet, bigger inlets; add a magnetic front filter.
-3. Radiator frame has nothing to bolt to → vertical 2020 member or flanges to the rails, 105 mm fan pattern.
-4. Hardware: PSU rests on printed parts (D12) → metal floor support; EPS pass-through opens onto the PSU; GPU pillar misses a 320 mm card and the GPU bracket has one anchor; RAM envelope missing (GPU clearance ≈3 mm, unverified); rear I/O and GPU cut-outs leave a 0.25 mm web; front I/O module does not cover the lower ports.
-5. Printability: tray-strip M3 inserts (5.7 mm) in a 5 mm plate; front column is a 15 mm solid slab; 2 mm bezel rims.
-6. Fixings pass (see Phase 6), incl. left thumbscrews off slot centre (z 458 vs 460), panel seams at x 215 / z 235 not over frame members (D14), LED channels too shallow for 5 mm strips.
-7. Style vs mockup: bigger chamfers, bolder front hex, chunky feet with shadow gap, fewer window lines, black tray strips.
-8. BOM: CH/DE supplier for every item, not just the frame.
-9. Phase 4 text says PSU rear face x 408; params use 430.
+1. Frame still visible through the window: `post_rear_right` front face, bottom-right rail under the bezel lip, rear bottom rail, left rails and `post_front_left` in the open radiator zone → more sleeves / bezel lip. [Mostly resolved: sleeves, rail covers, hat brackets over the left bar, window module ring; re-check in renders.]
+2. Floor intake starved: 5 mm ground clearance, side inlets ≈3 100 mm² vs ≈26 000 mm² fan area → shorter skirt on taller feet, bigger inlets; add a magnetic front filter. [Partly: 35 mm feet, 15 mm open gap under the skirt, bottom plate = filter; still a TODO in §8.]
+3. Radiator frame has nothing to bolt to → vertical 2020 member or flanges to the rails, 105 mm fan pattern. [Resolved: `post_left_bar` + radiator hat brackets.]
+4. Hardware: PSU rests on printed parts (D12) → metal floor support; EPS pass-through opens onto the PSU; GPU pillar misses a 320 mm card and the GPU bracket has one anchor; RAM envelope missing (GPU clearance ≈3 mm, unverified); rear I/O and GPU cut-outs leave a 0.25 mm web; front I/O module does not cover the lower ports. [Resolved: PETG-CF PSU bracket + cradle on the frame (D12), GPU carrier on two posts + front pillar, carrier replaces the GPU cut-out, no front ports. RAM not modelled: with an AIO only one tube passes over the slots, 65 mm above the board (~20 mm over 45 mm RGB modules).]
+5. Printability: tray-strip M3 inserts (5.7 mm) in a 5 mm plate; front column is a 15 mm solid slab; 2 mm bezel rims. [Resolved: short inserts, no column, window ring redesigned.]
+6. Fixings pass (see Phase 6), incl. left thumbscrews off slot centre (z 458 vs 460), panel seams at x 215 / z 235 not over frame members (D14), LED channels too shallow for 5 mm strips. [Resolved: screwed left panel, dowelled seams, LED strips in the profile slots; remaining items in §8.]
+7. Style vs mockup: bigger chamfers, bolder front hex, chunky feet with shadow gap, fewer window lines, black tray strips. [Design v3 restyled it; the tray strips stayed neon green.]
+8. BOM: CH/DE supplier for every item, not just the frame. [Open, §8.]
+9. Phase 4 text says PSU rear face x 408; params use 430. [Fixed: x 430.]
 
 ## Design v3 – 2026-11-25
 
@@ -312,20 +339,20 @@ Still open, in priority order:
 - Power button = slim lit plunger in a chamfered island in the front cover (D8); no front ports for now. Control column removed.
 - Hull = side ∩ front ∩ plan profiles with per-edge chamfers: front-top facet 36, other side-profile corners 30, top edges 24–26, bottom 23–25, front verticals 20–25, rear verticals 18–20 mm.
 - Front and rear are **fully flat** (no chamfers on their edges); the chamfers run along the top, bottom and side edges.
-- To make room: left panel 10 mm, rear panel 5 mm (flat), top cover 18 mm (all hollow with rims), feet 35 mm (15 mm open intake gap under a skirt that follows the bottom facets). Front panel 34 mm for the deep fins. Case now **469 × 298 × 526 mm ≈ 73.5 L** (was 455 × 293 × 506). The floor filter drawer now sits behind the cover (take the cover off to pull it).
-- Vents: slanted parallelogram slots (MODCASE-style cutouts) across the whole flat top (clear of the light line; a fine dust mesh sheet lies under all top slots, in a 0.6 mm rebate on the top fan plate), the full bottom plate (solid pads under the feet; feet sit fully on the flat bottom, inside the chamfers), left side (radiator exhaust, PSU intake) and rear. Inner floor is open over the two floor fans (fans fully exposed); narrow strips keep the bottom rails hidden, only whole slots placed in the free areas clear of openings, bracket pockets and frame members.
+- To make room: left panel 10 mm, rear panel 5 mm (flat), top cover 18 mm (all hollow with rims), feet 35 mm (15 mm open intake gap under a skirt that follows the bottom facets). Front panel 34 mm for the deep fins. Case now **469 × 298 × 526 mm ≈ 73.5 L** (was 455 × 293 × 506; now 465 × 298 × 533). The floor filter drawer now sits behind the cover (take the cover off to pull it) — superseded: no drawer, the bottom plate is the floor filter.
+- Vents: slanted parallelogram slots (MODCASE-style cutouts) across the whole flat top (clear of the light line; a fine dust mesh sheet lies under all top slots, in a 0.6 mm rebate on the top fan plate — superseded: the mesh is printed into the top covers), the full bottom plate (solid pads under the feet; feet sit fully on the flat bottom, inside the chamfers), left side (radiator exhaust, PSU intake) and rear. Inner floor is open over the two floor fans (fans fully exposed); narrow strips keep the bottom rails hidden, only whole slots placed in the free areas clear of openings, bracket pockets and frame members.
 - Build checks: collisions, parts outside the hull, bed fit.
 - Vent fields stop at every print seam: a 16 mm solid band (8 mm each side) gives a clean glue face (bottom plate, top cover, left panel, rear panel). Skirt side inlets use small slanted slots.
 - **Handle removed** (grip recess, light line and the cut-outs in the top cover, top fan plate and mesh); slots now run across the full top.
 - **Top cover in 2 pieces** (222 × 248 mm each): it is only the flat top; the top-edge chamfer strips belong to the left panel and the window bezel, so those seams sit on the chamfer edges.
-- **Magnetic top cover**: 12 magnet pairs (10×3 mm in bosses under the cover, 10×2 mm in the 3 mm top fan plate) along the front edge, both sides of the centre seam (36 mm solid stripe) and the rear edge; 6 per cover half. Lift a half off to clean its mesh sheet (top mesh = 2 sheets, one per half).
+- **Magnetic top cover**: 12 magnet pairs (10×3 mm in bosses under the cover, 10×2 mm in the 3 mm top fan plate) along the front edge, both sides of the centre seam (36 mm solid stripe) and the rear edge; 6 per cover half. Lift a half off to clean its mesh (now printed into each half).
 
-## Motherboard sled (2026-11-25)
+## Motherboard sled (2026-11-25) — superseded by "Sled ready for production (2026-11-27)"
 
 - The motherboard tray is now a **sled**: fit the board (and CPU, cooler block, RAM) at the desk, then slide the sled in and fix it with **6 M5 thumbscrews into drop-in T-nuts**, all outside the board footprint: front tray post 1× below / 2× above the board, rear tray post 2× above the board, plus a **rear foot** bolted along x into the rear bottom rail's front face (reach it with the rear floor-fan carrier removed).
 - Rear I/O plugging loads: board → I/O shield → rear panel, plus the rear foot and the rear-post fixings.
 - **Ribs** (3 mm, 12 mm deep) on the rear-chamber side between the posts stiffen the sled; only 3.5 mm deep where the PSU sits right behind it.
-- Two printed halves (split z 240) bonded permanently into one sled (tongue-and-groove + glue, to model in the fixings pass).
+- Two printed halves (split z 240) bonded permanently into one sled (now glue + 4 steel dowels).
 - Frame: the floating front fan post was removed (front fan carriers span the two front corner posts); the front tray post is anchored by two 90 mm stubs from the left rails. Frame total 5.79 m; the build now checks that every member touches ≥ 2 others.
 
 
@@ -340,7 +367,7 @@ Still open, in priority order:
 | Top 2 × 140 | top faces of the rails, in pockets under the continuous 10 mm top plate; slides in at the tray rail, screwed at the right top rail | tongue in the tray rail's slot | magnetic top cover off, unscrew the top plate, unscrew 1, slide back, lift bracket + fan out |
 | Floor 2 × 140 | under the bottom faces, in pockets on top of the continuous 10 mm floor plate; slides in at the tray rail, screwed at the right bottom rail | tongue in the tray rail's slot | tip the case, unscrew the 4 feet (bottom plate + floor inlays come off), unscrew the floor plate, unscrew 1, slide, bracket + fan drop out |
 | Front 3 × 140 | rear faces; slides in at the front bar, screwed at the right front post; fan behind it (x 25–50) | tongue in the front bar's slot | from inside (window side): unscrew 1 near the window, slide, take bracket + fan out |
-| Radiator 3 × 120 | the SAME hat bracket as the front (since 2026-11-27): flanges on the inner faces of the left bar (slides in) and the front-left post (M5 from inside), plate flush with the frame's outer left face, radiator behind it (y 5–32), fans on its inner face | tongue in the left bar's rear-face slot | from inside: front fan brackets + GPU out, unscrew 3, slide, radiator + fans out to the window side (rare: AIO swap). Radiator fans alone: from inside, nothing else out |
+| Radiator 3 × 120 | the hat bracket in a narrower variant (119.6 mm, so three fit the 120 mm fan pitch; since 2026-11-27): flanges on the inner faces of the left bar (slides in) and the front-left post (M5 from inside), plate flush with the frame's outer left face, radiator behind it (y 5–32), fans on its inner face | tongue in the left bar's rear-face slot | from inside: front fan brackets + GPU out, unscrew 3, slide, radiator + fans out to the window side (rare: AIO swap). Radiator fans alone: from inside, nothing else out |
 
 Fans attach to the bracket with self-tapping fan screws or silicone pins; radiator: the cooler's long screws (thread still to confirm).
 
@@ -354,15 +381,15 @@ Printed frame (8 mm rim, 3.6 mm, 2 cross ribs) + two crossed layers of 0.6 mm ba
 
 **Front cover** (replaces the cassette): 5 mm plate directly on the frame's front faces (no spacers), 8 × M5 button heads into front-face slots (each of its 4 tiles has ≥ 2, so no glue), solid behind the mesh except openings over the 3 fans; the screws sit under the inlays. Fin cover magnets moved to the cover's side borders and the bands between the inlays.
 
-**Other:** filter drawer removed (bottom inlays replace it); PSU's front edge rests on the bottom tray rail (cradle narrowed); sled bottom edge reaches down in front of the bottom tray rail with 3 M5 into its front face (rear foot gone); printed covers hide the new aluminium in the window view (top tray rail front zone, left bar sides; each 2 × M5); feet back to 4 corners (x 10 / 420, y 43 / 237), bolted through the bottom plate into the rails. Case 465 × 298 × 528 mm.
+**Other:** filter drawer removed (bottom inlays replace it); PSU's front edge rests on the bottom tray rail (cradle narrowed); sled bottom edge reaches down in front of the bottom tray rail with 3 M5 into its front face (rear foot gone; both superseded 2026-11-27: the sled stands on the rail, no edge screws); printed covers hide the new aluminium in the window view (top tray rail front zone, left bar sides; each 2 × M5); feet back to 4 corners (x 10 / 420, y 43 / 237), bolted through the bottom plate into the rails. Case 465 × 298 × 528 mm.
 
-**To buy:** 8 steel dowel pins Ø3 × 16 mm (front plate seams); +1.6 m 2020 (4 members), drop-in T-nuts + M5 button heads: brackets 20, front cover 8, sled 9, covers 10, top plate/floor plate as before; 28 silicone pins or fan screws; no filter magnets.
+**To buy (at the time; the current list is §6):** 8 steel dowel pins Ø3 × 16 mm (front plate seams); +1.6 m 2020 (4 members), drop-in T-nuts + M5 button heads: brackets 20, front cover 8, sled 9, covers 10, top plate/floor plate as before; 28 silicone pins or fan screws; no filter magnets.
 
 ### Brackets internal, feet into the frame (2026-11-26)
-- The brackets are internal parts again: **continuous 10 mm top plate** over the top brackets (pockets underneath, openings only over the fans, rebates for the inlays) and **continuous 10 mm floor plate** under the floor brackets (pockets on its upper side, inside the skirt). Case height 533 mm.
+- The brackets are internal parts again: **continuous 10 mm top plate** over the top brackets (pockets underneath, openings only over the fans; the inlay rebates are gone since the top mesh is printed into the covers) and **continuous 10 mm floor plate** under the floor brackets (pockets on its upper side, inside the skirt). Case height 533 mm.
 - **Feet:** each foot is **one solid printed block** (PETG-CF, 100 % infill), 30 × 40 mm at the floor, 26 × 36 mm above the bottom plate, straight up to the front/rear bottom rail; inset from the front/rear faces (bolt 8 mm from the block's outer end); M5 from below into a T-nut, head under a pressed-in TPU pad. The bottom plate and floor plate have block-sized cut-outs; the bottom plate rests on the blocks' 2 mm step (unscrew the feet to remove it). The rear-right block is notched in its top 5 mm around the rear floor fan's bracket (still 17 × 36 mm on the aluminium). Load path floor → pad → solid block → aluminium.
 - **Vents:** the slot fields on the top cover and the bottom plate share the same x range (38–392 mm); the 4 top/bottom mesh inlays are now 162 × 236 mm at matching positions.
-- **Sled:** now also screwed along its top edge into the top tray rail's front face (3 × M5), in addition to the bottom edge (3) and both posts (5).
+- **Sled:** now also screwed along its top edge into the top tray rail's front face (3 × M5), in addition to the bottom edge (3) and both posts (5). Superseded 2026-11-27: only the 5 post screws, the sled stands on the bottom tray rail.
 
 ### Front: mesh printed into the front plate (2026-11-26)
 Replaces the 3 front mesh inlays and their pockets.
@@ -390,17 +417,17 @@ Replaces the 3 front mesh inlays and their pockets.
 - **Printed bracket** (`psu_bracket`, PETG-CF, 5 mm) flush in the rear panel's lower corner on the left-panel side (x 430–435, y −10..112, z −3..197); replaces the steel-bracket placeholder.
 - **PSU:** 4 × No. 6-32 countersunk, standard ATX positions (ATX12V design guide, Fig. 4: rear view fan side up, from bottom-left (6, 80), (144, 80), (6, 16), (120, 6)). Installed fan to the left panel, so the AC inlet is low. Opening with 4 mm margin plus solid pads around the screws.
 - **Frame:** 6 × M5 countersunk on a 2 × 3 grid: rows z 10 (rear bottom rail) / z 182 (PSU rail, via a 2 mm boss to its rear face at x 428.2), columns y 10 (rear-left post) / 55 / 100.
-- **Rear panel:** seam moved to y 112 (10 mm of panel left of the I/O opening for the shield flange), left column split at z 340 above the bracket → 4 tiles + the bracket; tiles come off without releasing the PSU.
+- **Rear panel:** seam moved to y 112 (10 mm of panel left of the I/O opening for the shield flange; now y 108.3, it follows the ATX aperture), left column split at z 340 above the bracket → 4 tiles + the bracket; tiles come off without releasing the PSU.
 - **PSU in/out from the rear:** panel tile(s) off, 6 M5 out, PSU + bracket slide out; bracket to PSU at the bench.
 - Prints rear face down (countersinks as 45° cones).
 
 ### GPU mount (2026-11-27)
 Card positions from the PCIe CEM r2.0 (Fig. 6-2, 6-4, 6-16): card edge 16.15 above the slot board, bracket tab underside 100.36 above the card edge, tab bent **outward** 11.43 (screw 5.08 out, 2.84 beyond the PCB's back side), slot pitch 20.32, x16 contacts 47.4–131.4 from the bracket's outer face.
-- **GPU (flipped 2026-11-27):** the real case is the mirror of the design coordinates (window right, inverted board), so a vertical card with fans to the window and ports at the rear has its **gold contacts at the top**. Card top edge (contacts) z 358, current card's bottom edge z 217.8 (150 mm space down to z 208); power connectors at the bottom, 40 mm cable space below (cables turn sideways ~36 mm above the CPU pump). Bracket outer face at x 420.5 (9.5 mm in front of the frame rear) so the outward tab lies inside the rear panel.
-- **Slot bay, 4 positions** (y 152.95–232.33): a card always fills the window-side positions (fans 47 mm from the window); a ≤ 3-slot card's backplate is ~50 mm from the board, which the riser's fold needs. Unused positions get `gpu_slot_cover` blanks. 4-slot cards would need a shorter riser.
+- **GPU (flipped 2026-11-27):** the real case is the mirror of the design coordinates (window right, inverted board), so a vertical card with fans to the window and ports at the rear has its **gold contacts at the top**. Card top edge (contacts) z 358, current card's bottom edge z 217.8 (150 mm space down to z 208); power connectors at the bottom, 40 mm cable space below (cables turn sideways ~32 mm above the CPU pump). Bracket outer face at x 420.5 (9.5 mm in front of the frame rear) so the outward tab lies inside the rear panel.
+- **Slot bay, 4 positions** (y 152.6–232.0 since the 6 mm standoffs): a card always fills the window-side positions (fans 47 mm from the window); a ≤ 3-slot card's backplate is ~50 mm from the board, which the riser's fold needs. Unused positions get `gpu_slot_cover` blanks. 4-slot cards would need a shorter riser.
 - **`gpu_carrier`** (PETG-CF, one piece, rear face down on the bed, 200 × 160 × 155): rear plate flush in the rear panel (y 88–289, z 240–400, 25 mm of panel above the I/O opening) with 4 × M5 countersunk into post_tray_rear (boss) and post_rear_right, the bay wall block running on to post_rear_right; bay opening z 265–359; bracket tabs at the BOTTOM under the bay's rail (z 257.6) in a pocket of the plate, M3 inserts from below + M3 × 6 button heads from below (hex key beside the card; position 0 only above the I/O stack); tongue at the top behind a lip; arm over the card (z 386–398, 47 mm under the top fans) with 9 M3 inserts in its underside for the riser adapter; slant vents between the board and the card.
-- **Riser:** runs up from the board's x16 slot (z 239) between the board and the card's backplate to the slot hanging under the arm (slot board z 374): ~136 mm + bends, the geometry a 180 mm riser is made for (`riser_path_zone` kept free). Riser ends are envelopes until the riser is measured; 4-slot cards would sit in the riser's path.
-- **Front support:** `gpu_support_pillar` on the floor beam in front of floor fan 1 (4 × M4), `gpu_support_cradle` slides on it (square fit) and is set by an M6 screw (3 mm travel); TPU pad + side liners (`gpu_support_pad_*`) hold the card sideways for transport. Cards from ~310 mm reach it; other thicknesses get new liners. Under the card's bottom edge (z 217.8).
+- **Riser:** runs up from the board's x16 slot (z 239) between the board and the card's backplate to the slot hanging under the arm (slot board z 374): ~136 mm + bends (`riser_path_zone` kept free). The riser length is still open (§8). Riser ends are envelopes until the riser is measured; 4-slot cards would sit in the riser's path.
+- **Front support:** `gpu_support_pillar` on the floor beam in front of floor fan 1 (4 × M4), `gpu_support_cradle` slides on it (square fit) and is set by an M6 screw (3 mm travel); TPU pad + side liners (`gpu_support_pad_*`) hold the card sideways for transport. Cards from ~316 mm sit fully on it; other thicknesses get new liners. Under the card's bottom edge (z 217.8).
 - **Rear panel:** tiles re-split around the carrier: left column seam at z 400 (carrier top), right column below (z −3..240) / above (z 400–480) the carrier.
 - **GPU in:** window off; hold the card 8 mm below its final place, push it rearward (tabs slide under the rail into the pocket, tongue under the lip), lift it into the riser slot, 2–4 button heads from below; set the front cradle. Out: reverse.
 
@@ -411,7 +438,7 @@ Validation found floating / unfastened parts (floor covers, skirt, bottom plate 
 - **Fan service from below:** bottom plate off, loosen one M5, slide the fan module 2 mm toward the tray, lower it (rear module: foot 4 off first, one M5). Top fans: top cover + top plate off, same slide, lift.
 - **Bottom plate = floor filter** (`bottom_plate_1/2` + `mesh_bottom_1/2`, mesh printed in like the front plate, exported with a modifier STL): 4 mm, straight edges at the skirt's narrowest opening, ribs + bars on a 6 mm frame, hangs on 10 magnet pairs; foot holes larger than the foot bases, so it comes off by hand. The skirt's side inlets are closed (they bypassed the filter); the loose floor inlays are gone.
 - **Floor beam** (PETG-CF) on the tray rail's and right bottom rail's tops (4 × M5 from above), web between the rails: carries the GPU pillar (4 × M4 into inserts) and the covers' front edge. Pillar x 108–128; cards from ~316 mm reach the cradle.
-- **Floor covers:** split between the fans (x 270), ribs + snap pegs on the rails' tops, the tray side on a 4 mm ledge of the lower tray tile (z 25–28, x 178–409), one TPU pad on floor fan 1's front corner (between the beam and the ledge); they don't rest on the fans. Lift out by hand (cover 1 around the pillar; the front-left cover only with the radiator out).
+- **Floor covers:** split between the fans (x 270), ribs + snap pegs on the rails' tops, the tray side on a 4 mm ledge of the lower tray tile (z 25–28, x 178–409; since 2026-11-27 a separate screwed strip, `tray_ledge`), one TPU pad on floor fan 1's front corner (between the beam and the ledge); they don't rest on the fans. Lift out by hand (cover 1 around the pillar; the front-left cover only with the radiator out).
 - **PSU cradle:** bolted into the left and tray rails' side slots (hex key through slots in its top), prints upside down.
 - Checked in the model: no collisions, nothing outside the hull, all parts single solids and within the bed; removal paths of both floor fan modules, both top fan modules, both bottom plate halves and the main floor covers are free.
 
@@ -427,7 +454,7 @@ Validation found floating / unfastened parts (floor covers, skirt, bottom plate 
 - Checked: no collisions, every printed part one solid, left panel can't be pulled off until lifted, floor covers held by their pegs.
 
 ### Radiator hat brackets + screwed left panel (2026-11-27)
-- **Radiator brackets = the front hat bracket** (one part for all 6): flanges on the inner faces of the left bar and the front-left post, plate flush with the frame's outer left face; radiator 5 mm further in (y 5–32), fans y 32–57. The outer faces of the post and the bar are free; `cover_left_bar` removed (the hat walls hide the bar). The universal bracket is no longer used.
+- **Radiator brackets = the front hat bracket** (one part for all 6; since the AIO correction a narrower variant, see the last section): flanges on the inner faces of the left bar and the front-left post, plate flush with the frame's outer left face; radiator 5 mm further in (y 5–32), fans y 32–57. The outer faces of the post and the bar are free; `cover_left_bar` removed (the hat walls hide the bar). The universal bracket is no longer used.
 - **Left panel:** 4 tiles split on the left bar (x 180) and at z 245, each screwed with countersunk M5 into the exposed outer slots (front-left post, left bar — 4 shared screws on the seam —, rear-left post, left bottom / top rails), 16 screws. No glue: the horizontal seam has 4 mm ribs inside with dowels, the bar seam 2 dowels in the solid strip over the bar. The radiator screws' heads sit in the panel's hollow. Supersedes the hooks + thumbscrews (D9).
 - Trade-off accepted: the radiator (AIO swap) now comes out to the inside, after the front fan brackets and the GPU.
 
@@ -459,6 +486,8 @@ The production check found the sled couldn't get into the case (468 mm tall vs t
 - **Take the sled out** (window module, GPU, carrier, floor covers 1/2 off; pump unscrewed and parked on its tubes; cables off): undo the 5 screws, slide the sled 20 mm forward (I/O out of the panel), lift 7 mm, pull it out through the window opening between the floor fans (z 25) and the top fans (z 445), 2 mm clear of both. All fans, brackets, plates and the PSU stay in. In: the reverse — set it on the rail, slide it rearward (I/O shield into the aperture), screw. `uv run python tools/sled_path.py` checks the path and the rear-post screw reach.
 - **Earthing:** a bond wire from a PSU screw to a frame T-nut (D13).
 - **Material:** print the tiles in PETG-CF (behind the board's VRM and socket; stiffer, less creep).
+- The 6 mm standoffs lower the board 0.35 mm against the old 6.35 mm; everything placed from the board moved with it (GPU bay, rear I/O, riser).
+- Test coupons (`coupon_inserts`, `coupon_sleeve_*`, `coupon_mesh` + modifier) are exported again with the STLs (the export was lost in the window-module commit).
 - **Motherboard model:** `cad/board.py` traces the TUF X670E-Plus from the ASUS render (I/O cover, VRM, M.2 and chipset heatsinks, AM5 frame, DIMM / PCIe slots, power, SATA, headers, audio caps, TUF light), heights estimated; the I/O shield has the ports recessed in its rear face.
 - Cosmetic: the sled's top edge (z 436) leaves a 9 mm slit under the top fans (z 445).
 
