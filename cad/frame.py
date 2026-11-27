@@ -55,10 +55,7 @@ def build_frame():
     #  - left bar (radiator fans span the front-left post <-> it)
     parts.append(profile_2020("post_left_bar", H - 2 * S, "z", (P.LEFT_BAR_X, 0, S)))
 
-    # GPU mount: vertical member at the rear, beside the GPU on the window side,
-    # for a metal vertical-GPU bracket
-    gpu_y1 = P.TRAY_Y + P.TRAY_T + P.STANDOFF + P.BOARD_T + P.GPU_GAP_TO_BOARD + P.GPU_MAX_T
-    parts.append(profile_2020("post_gpu_mount", H - 2 * S, "z", (D - S, gpu_y1 + 4, S)))
+    # (no GPU post: the printed GPU carrier bolts to post_tray_rear and post_rear_right)
 
     cut = {}
     for p in parts:
