@@ -5,7 +5,7 @@ orientation for STL export.
 """
 
 from build123d import (
-    Align, Box, Color, Cylinder, Location, Part, Pos, Rot, Text, extrude,
+    Align, Box, Color, Cone, Cylinder, Location, Part, Pos, Rot, Text, extrude,
 )
 
 from . import params as P
@@ -25,62 +25,84 @@ def _board_hole_xz(from_rear, from_top):
     return x, z
 
 
-# sled fixings (x, z): front tray post below/above the board, rear tray post above it
+# --- Sled ----------------------------------------------------------------------
+# The sled hangs on the tray posts and stands on the bottom tray rail: its bottom
+# rib sits on the rail's top face (z 20), which sets its height. To take it out
+# (window, GPU + carrier, floor covers off, pump parked): undo the 5 post screws,
+# slide it 20 mm forward along the post faces (clear of post_rear_right, I/O out
+# of the rear panel), lift it 7 mm (clear of the floor fans), pull it out through
+# the window opening between the floor fans (z 25) and the top fans (z 445).
 _BOARD_TOP = P.BOARD_Z0 + P.BOARD_L
-SLED_FIX = [(P.TRAY_POST_FRONT_X + 10, P.MAIN_FLOOR_Z + 12),
-            (P.TRAY_POST_FRONT_X + 10, _BOARD_TOP + 25), (P.TRAY_POST_FRONT_X + 10, P.FRAME_H - P.PROFILE - 15),
-            (P.TRAY_POST_REAR_X + 10, _BOARD_TOP + 25), (P.TRAY_POST_REAR_X + 10, P.FRAME_H - P.PROFILE - 15)]
-RIB_D, RIB_D_PSU = 12.0, 3.5                   # rib depth; shallow where the PSU sits behind the sled
+SLED_Z0 = P.PROFILE                    # 20: bottom edge / bottom rib on the bottom tray rail's top face
+SLED_Z1 = 436.0                        # top edge: lifted it still clears the top fans
+SLED_LIFT = 7.0                        # lift before pulling it out: 27..443, 2 mm off both fan rows
+SLED_SLIDE = 20.0                      # slide forward before lifting: clears post_rear_right (x 410)
+# M5 button heads into drop-in T-nuts in the posts' front slots, outside the board:
+# front tray post 1 below / 2 above the board, rear tray post 2 above it (reach the
+# rear ones with a ball-end hex key, ~8 deg past post_rear_right)
+SLED_FIX = [(P.TRAY_POST_FRONT_X + 10, 42.0),
+            (P.TRAY_POST_FRONT_X + 10, _BOARD_TOP + 25), (P.TRAY_POST_FRONT_X + 10, SLED_Z1 - 11),
+            (P.TRAY_POST_REAR_X + 10, _BOARD_TOP + 25), (P.TRAY_POST_REAR_X + 10, SLED_Z1 - 11)]
+RIB_D, RIB_D_PSU = 12.0, 3.5           # rib depth; shallow where the PSU sits behind the sled
 PSU_X0 = P.PSU_REAR_X - P.PSU_L - 2
 PSU_Z1 = P.PROFILE + P.PSU_W + 4
-_RX0, _RX1 = P.TRAY_POST_FRONT_X + P.PROFILE + 2, P.TRAY_POST_REAR_X - 2
-SLED_RIBS = ([(_RX0, z, _RX1, z + 3) for z in (P.MAIN_FLOOR_Z + 4, 230.0, 300.0, _BOARD_TOP + 8, P.FRAME_H - P.PROFILE - 6)]
-             + [(x, P.MAIN_FLOOR_Z + 4, x + 3, P.FRAME_H - P.PROFILE - 3) for x in (_RX0 + 20, 340.0, _RX1 - 3)])
-# bottom edge: the lower tile reaches down in front of the bottom tray rail
-# (y 90..110) and screws into its front-face slot (z 10): bottom fixing
-# outside the board footprint, and it hides the rail face
-SLED_BOTTOM_Z = 2.0
-SLED_BOTTOM_X1 = P.FRAME_D - P.PROFILE - 0.5            # stops before the rear bottom y-rail
-SLED_BOTTOM_SCREWS = (215.0, 300.0, 390.0)
+# ribs between the posts; slid 20 mm forward they still clear the front post
+_RX0, _RX1 = P.TRAY_POST_FRONT_X + P.PROFILE + 2 + SLED_SLIDE, P.TRAY_POST_REAR_X - 2
+SLED_RIBS = ([(_RX0, z, _RX1, z + 3) for z in (SLED_Z0, 70.0, 230.0, 300.0, _BOARD_TOP + 30, SLED_Z1 - 5)]
+             + [(x, SLED_Z0, x + 3, SLED_Z1 - 2) for x in (_RX0, 345.5, _RX1 - 3)])   # x 345.5: between the CPU and EPS cut-outs
+# seam: glued, 4 steel dowels (4 x 20) in bosses behind the plate
+SEAM_DOWEL = (4.0, 20.0)
+SEAM_DOWEL_X = (_RX0 + 6, 290.0, 347.0, _RX1 - 6)
+SEAM_BOSS = 12.0
+# floor-cover ledge: a separate L strip screwed to the lower tile's board face
+# (3 x M3 x 6 countersunk into short inserts); shelf just above the floor fans
+LEDGE_X = (P.TRAY_X0 + 0.5, P.FRAME_D - P.PROFILE - 1.0)
+LEDGE_Y = (P.TRAY_Y + P.TRAY_T, P.TRAY_Y + P.TRAY_T + 2.0, P.TRAY_Y + P.TRAY_T + 6.0)   # flange back / front, shelf front
+LEDGE_Z = (P.MAIN_FLOOR_Z - 4.5, P.MAIN_FLOOR_Z - 2.0, P.MAIN_FLOOR_Z + 5.0)          # bottom, shelf top (covers 28..30), flange top
+LEDGE_SCREWS = (210.0, 300.0, 400.0)
+LEDGE_SCREW_Z = 31.5
+# grommet strips: 3 x M3 each, through their flange into short inserts in the tile's front edge
+STRIP_SCREW_Z = {"lower": (55.0, 135.0, 215.0), "upper": (265.0, 338.0, 411.0)}
+
+
+def _y_cyl(x, y, z, r, length):
+    return Pos(x, y, z) * Rot(X=-90) * Cylinder(r, length, align=(Align.CENTER, Align.CENTER, Align.MIN))
+
+
+def _insert_back(x, z):
+    """Short M3 insert pocket from the tile's back face (rib side)."""
+    return _y_cyl(x, P.TRAY_Y - 1, z, P.INSERT_M3_D / 2, P.INSERT_M3S_L + 1.2)
+
+
+def _csk_back(x, z):
+    """M3 countersunk head flush in the tile's back face."""
+    return Pos(x, P.TRAY_Y - 0.01, z) * Rot(X=-90) * Cone(3.15, 1.7, 1.45, align=(Align.CENTER, Align.CENTER, Align.MIN))
 
 
 def motherboard_tray():
-    """Motherboard sled: two tiles (split at TRAY_SPLIT_Z, bonded into one
-    sled with tongue-and-groove + glue) and two grommet strips in front.
+    """Motherboard sled: two tiles split at TRAY_SPLIT_Z, glued into one sled
+    with 4 steel dowels in bosses behind the seam; the floor-cover ledge and two
+    grommet strips in front are screwed on.
 
-    The board is fitted to the sled at the desk; the sled then goes into the
-    case with 6 M5 thumbscrews into drop-in T-nuts, all outside the board's
-    footprint: front tray post (1 below, 2 above the board), rear tray post
-    (2 above the board), and 3 screws each along the bottom and top edges into
-    the front faces of the bottom / top tray rails. Ribs on the rear-chamber side stiffen
-    the sled between the posts (shallow where the PSU sits behind it).
+    The board is fitted to the sled at the desk: 9 brass M3 x 6 female-female
+    standoffs, each held by an M3 x 8 countersunk screw from the back (flush,
+    the back slides along the post faces); board screws M3 x 4. The sled stands on the
+    bottom tray rail and is held by 5 x M5 into the tray posts, all outside the
+    board's footprint. Ribs on the rear-chamber side stiffen it (shallow where
+    the PSU sits behind it). Both tiles print board face down without supports.
     """
     y0, t = P.TRAY_Y, P.TRAY_T
-    t_ = t
     x0, x1 = P.TRAY_X0, P.FRAME_D
-    z_lo, z_hi, zs = P.MAIN_FLOOR_Z, P.FRAME_H - P.PROFILE, P.TRAY_SPLIT_Z
-    post_xs = (P.TRAY_POST_FRONT_X + 10, P.TRAY_POST_REAR_X + 10)
+    zs = P.TRAY_SPLIT_Z
 
     sx = P.BOARD_REAR_X - P.SOCKET_FROM_REAR
     sz = P.BOARD_Z0 + P.SOCKET_FROM_IO_EDGE
     eps0, eps1 = (P.BOARD_REAR_X - r for r in reversed(P.EPS_FROM_REAR))
+    dd, dl = SEAM_DOWEL
 
     parts = {}
-    for name, za, zb in (("tray_lower", z_lo, zs), ("tray_upper", zs, z_hi)):
+    for name, za, zb in (("tray_lower", SLED_Z0, zs), ("tray_upper", zs, SLED_Z1)):
         tile = Pos(x0, y0, za) * Box(x1 - x0, t, zb - za, align=MIN3)
-        # printed standoffs on the board side (replace metal standoffs),
-        # M3 insert in the top; the board screws straight into them
-        for fr, ft in P.BOARD_HOLES:
-            hx, hz = _board_hole_xz(fr, ft)
-            if not (za + 6 < hz < zb - 6):
-                continue
-            tile += Pos(hx, y0 + t, hz) * Rot(X=-90) * Cylinder(4.5, P.STANDOFF, align=(Align.CENTER, Align.CENTER, Align.MIN))
-            tile -= Pos(hx, y0 + t + P.STANDOFF - 6.5, hz) * Rot(X=-90) * Cylinder(
-                P.INSERT_M3_D / 2, 7, align=(Align.CENTER, Align.CENTER, Align.MIN))
-        # sled fixings (thumbscrews), outside the board footprint
-        for px, pz in SLED_FIX:
-            if za < pz < zb:
-                tile -= Pos(px, y0 - 1, pz) * Rot(X=-90) * Cylinder(M5_CLEAR / 2, t + 2, align=(Align.CENTER, Align.CENTER, Align.MIN))
         # stiffening ribs on the rear-chamber side, between the posts
         for rx0, rz0, rx1, rz1 in SLED_RIBS:
             a0, a1 = max(rz0, za), min(rz1, zb)
@@ -90,55 +112,102 @@ def motherboard_tray():
             if za < PSU_Z1:
                 rib -= Pos(PSU_X0 - 1, y0 - RIB_D - 1, za - 1) * Box(x1 - PSU_X0 + 2, RIB_D - RIB_D_PSU + 1, PSU_Z1 - za + 1, align=MIN3)
             tile += rib
-        # M3 inserts along the front edge for the grommet strip flange
-        for z in (za + 25, (za + zb) / 2, zb - 25):
-            tile -= Pos(x0 + 5, y0 - 1, z) * Rot(X=-90) * Cylinder(P.INSERT_M3_D / 2, P.INSERT_M3_L + 1, align=(Align.CENTER, Align.CENTER, Align.MIN))
-        if name == "tray_upper":
-            top = Pos(x0, y0, zb - 1) * Box(SLED_BOTTOM_X1 - x0, t_, P.FRAME_H - zb + 1, align=MIN3)
-            for sx in SLED_BOTTOM_SCREWS:
-                top -= Pos(sx, y0 - 1, P.FRAME_H - P.PROFILE / 2) * Rot(X=-90) * Cylinder(M5_CLEAR / 2, t_ + 2, align=(Align.CENTER, Align.CENTER, Align.MIN))
-            tile += top
+        # dowel bosses behind the seam (half on each tile)
+        for dx in SEAM_DOWEL_X:
+            bz0, bz1 = (zs - SEAM_BOSS, zs) if za < zs - 1 else (zs, zs + SEAM_BOSS)
+            tile += Pos(dx - SEAM_BOSS / 2, y0 - RIB_D, bz0) * Box(SEAM_BOSS, RIB_D, bz1 - bz0, align=MIN3)
+            tile -= Pos(dx, y0 - RIB_D / 2, zs) * Cylinder(dd / 2 + 0.05, dl + 1)
+        # board holes: standoff held by an M3 countersunk screw from the back (flush:
+        # the back face lies on the posts and slides along them)
+        for fr, ft in P.BOARD_HOLES:
+            hx, hz = _board_hole_xz(fr, ft)
+            if za + 6 < hz < zb - 6:
+                tile -= _y_cyl(hx, y0 - 1, hz, 1.7, t + 2) + _csk_back(hx, hz)
+        # sled fixings (M5), outside the board footprint
+        for px, pz in SLED_FIX:
+            if za < pz < zb:
+                tile -= _y_cyl(px, y0 - 1, pz, M5_CLEAR / 2, t + 2)
+        # short inserts for the grommet strip flange (front edge)
+        for z in STRIP_SCREW_Z[name.split("_")[1]]:
+            tile -= _insert_back(x0 + 5, z)
         if name == "tray_lower":
-            skirt = Pos(x0, y0, SLED_BOTTOM_Z) * Box(SLED_BOTTOM_X1 - x0, t, za - SLED_BOTTOM_Z + 1, align=MIN3)
-            for sx in SLED_BOTTOM_SCREWS:
-                skirt -= Pos(sx, y0 - 1, P.PROFILE / 2) * Rot(X=-90) * Cylinder(M5_CLEAR / 2, t + 2, align=(Align.CENTER, Align.CENTER, Align.MIN))
-            tile += skirt
-            # ledge on the front face carries the floor covers' tray-side edge
-            # (z 25..28: above the floor fans, under the covers)
-            tile += Pos(x0 + 0.5, y0 + t, P.MAIN_FLOOR_Z - 5) * Box(SLED_BOTTOM_X1 - x0 - 1, 4, 3, align=MIN3)
+            # front corner below the floor: slid forward it would hit the front-left floor cover
+            tile -= Pos(x0 - 1, y0 - 1, SLED_Z0 - 1) * Box(SLED_SLIDE + 1.5, t + 2, P.MAIN_FLOOR_Z - SLED_Z0 + 1.5, align=MIN3)
+            # short inserts from the board face for the ledge
+            for lx in LEDGE_SCREWS:
+                tile -= _y_cyl(lx, y0 + t - P.INSERT_M3S_L - 0.2, LEDGE_SCREW_Z, P.INSERT_M3_D / 2, P.INSERT_M3S_L + 1.2)
         parts[name] = tile
 
-    # cut-outs: CPU backplate access, EPS pass-through below the board,
-    # header pass-through above the board (inverted bottom edge)
+    # cut-outs (through the ribs too): CPU backplate access, EPS pass-through
+    # below the board, header pass-through above the board (inverted bottom edge)
+    yc = y0 - RIB_D - 1
     cuts = [
-        Pos(sx - 45, y0 - 10, sz - 60) * Box(90, 30, 120, align=MIN3),
-        Pos(eps0 - 6, y0 - 10, z_lo + 4) * Box(eps1 - eps0 + 12, 30, P.BOARD_Z0 - z_lo - 6, align=MIN3),
-        Pos(220, y0 - 10, P.BOARD_Z0 + P.BOARD_L + 6) * Box(180, 30, 20, align=MIN3),
+        Pos(sx - 45, yc, sz - 60) * Box(90, 30, 120, align=MIN3),
+        Pos(eps0 - 6, yc, P.MAIN_FLOOR_Z + 4) * Box(eps1 - eps0 + 12, 30, P.BOARD_Z0 - P.MAIN_FLOOR_Z - 6, align=MIN3),
+        Pos(220, yc, _BOARD_TOP + 6) * Box(180, 30, 20, align=MIN3),
     ]
     for k in parts:
         for c in cuts:
             parts[k] = parts[k] - c
 
+    # floor-cover ledge (L: flange on the tile's board face, shelf under the covers' edge)
+    lx0, lx1 = LEDGE_X
+    fy0, fy1, sy1 = LEDGE_Y
+    lz0, lz_shelf, lz1 = LEDGE_Z
+    ledge = Pos(lx0, fy0, lz0) * Box(lx1 - lx0, fy1 - fy0, lz1 - lz0, align=MIN3)
+    ledge += Pos(lx0, fy0, lz0) * Box(lx1 - lx0, sy1 - fy0, lz_shelf - lz0, align=MIN3)
+    for lx in LEDGE_SCREWS:
+        ledge -= _y_cyl(lx, fy0 - 1, LEDGE_SCREW_Z, 1.7, 4)
+        ledge -= Pos(lx, fy1 + 0.01, LEDGE_SCREW_Z) * Rot(X=90) * Cone(3.0, 1.7, 1.5, align=(Align.CENTER, Align.CENTER, Align.MIN))
+    ledge -= cuts[1]
+    parts["tray_ledge"] = ledge
+
     # grommet strips in front of the tiles
-    for name, za, zb in (("tray_strip_lower", z_lo, zs), ("tray_strip_upper", zs, z_hi)):
+    for name, key, za, zb in (("tray_strip_lower", "lower", P.MAIN_FLOOR_Z, zs), ("tray_strip_upper", "upper", zs, SLED_Z1)):
         strip = Pos(P.TRAY_STRIP_X0, y0, za) * Box(x0 - P.TRAY_STRIP_X0, t, zb - za, align=MIN3)
         flange = Pos(x0 - 5, y0 - 2.5, za) * Box(15, 2.5, zb - za, align=MIN3)              # lap flange behind the tray tile,
         flange += Pos(x0 - 5, y0 - 2.5, za) * Box(4.9, 2.8, zb - za, align=MIN3)            # joined into the strip's back
         strip += flange
-        for z in (za + 25, (za + zb) / 2, zb - 25):
-            strip -= Pos(x0 + 5, y0 - 4, z) * Rot(X=-90) * Cylinder(1.7, 6, align=(Align.CENTER, Align.CENTER, Align.MIN))
-        # cable slots (24-pin, front panel, fans)
-        slot_h = 70
-        z = za + 25
-        while z + slot_h < zb - 15:
+        for z in STRIP_SCREW_Z[key]:
+            strip -= _y_cyl(x0 + 5, y0 - 4, z, 1.7, 6)
+        # cable slots (24-pin, front panel, fans): two per strip
+        gap, z_a, z_b = 20.0, za + 25, zb - 15
+        slot_h = (z_b - z_a - gap) / 2
+        for z in (z_a, z_a + slot_h + gap):
             strip -= Pos(P.TRAY_STRIP_X0 + 6, y0 - 1, z) * Box(x0 - P.TRAY_STRIP_X0 - 12, t + 2, slot_h, align=MIN3)
-            z += slot_h + 20
         parts[name] = strip
 
     for k, v in parts.items():
         v.label = k
         v.color = ACCENT if "strip" in k else BODY
     return parts
+
+
+def sled_hardware():
+    """Bought parts on the sled: 9 brass standoffs (M3 x 6 female-female, 5.5 mm
+    hex) with their M3 x 8 countersunk screws from the back, and the 4 seam dowels."""
+    import math
+    from build123d import RegularPolygon
+    out = {}
+    brass = Color(0.75, 0.6, 0.25)
+    steel = Color(0.6, 0.6, 0.62)
+    yb = P.TRAY_Y + P.TRAY_T
+    for i, (fr, ft) in enumerate(P.BOARD_HOLES):
+        hx, hz = _board_hole_xz(fr, ft)
+        hexa = extrude(RegularPolygon(5.5 / 2 / math.cos(math.pi / 6), 6), amount=P.STANDOFF)
+        s = Pos(hx, yb, hz) * Rot(X=-90) * hexa - _y_cyl(hx, yb - 1, hz, 1.55, P.STANDOFF + 2)
+        s.label, s.color = f"standoff_{i + 1}", brass
+        out[s.label] = s
+        sc = Pos(hx, P.TRAY_Y + 0.05, hz) * Rot(X=-90) * Cone(3.0, 1.5, 1.4, align=(Align.CENTER, Align.CENTER, Align.MIN))
+        sc += _y_cyl(hx, P.TRAY_Y + 1.4, hz, 1.5, 8.0 - 1.4)
+        sc.label, sc.color = f"standoff_screw_{i + 1}", steel
+        out[sc.label] = sc
+    dd, dl = SEAM_DOWEL
+    for i, dx in enumerate(SEAM_DOWEL_X):
+        d = Pos(dx, P.TRAY_Y - RIB_D / 2, P.TRAY_SPLIT_Z) * Cylinder(dd / 2, dl)
+        d.label, d.color = f"dowel_tray_{i + 1}", steel
+        out[d.label] = d
+    return out
 
 
 # --- Test coupons ------------------------------------------------------------

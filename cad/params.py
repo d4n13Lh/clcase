@@ -45,16 +45,17 @@ TRAY_X0 = 178.0         # D-open: main tray tiles start here; front-left zone is
 TRAY_STRIP_X0 = 145.0   # cable/grommet strip in front of the tray tiles
 TRAY_POST_FRONT_X = 190.0   # front tray post (x .. x+20), behind the board
 TRAY_POST_REAR_X = 408.2    # rear tray post, centred behind the rear board-hole column (above the PSU)
-TRAY_SPLIT_Z = 240.0    # tray tiles split horizontally here (both halves screw to both posts)
+TRAY_SPLIT_Z = 240.0    # tray tiles split horizontally here (glued + 4 dowels into one sled)
 INSERT_M3_D = 4.0       # heat-set insert hole (Ruthex M3, verify with coupon)
 INSERT_M3_L = 5.7
+INSERT_M3S_L = 4.0      # short M3 heat-set insert (<= 4 mm long, same hole): for the 5 mm tray plate
 MAIN_FLOOR_Z = 30.0     # top of the floor-fan zone / floor grille
 
 # --- Motherboard: ASUS TUF X670E-Plus, ATX, inverted ------------------------
 BOARD_L = 305.0         # along Z (I/O edge at the bottom)
 BOARD_W = 244.0         # along X
 BOARD_T = 1.6
-STANDOFF = 6.35
+STANDOFF = 6.0          # brass M3 x 6 male-female hex standoff on a short insert in the tray (ATX nominal 6.35)
 BOARD_REAR_X = 428.0    # rear edge of the board
 BOARD_Z0 = MAIN_FLOOR_Z + 25.0   # bottom edge of the board (the I/O edge, inverted)
 # Positions measured from the ASUS product render (top-down, 2400 px, scaled to
@@ -72,9 +73,11 @@ BOARD_HOLES = [
     (9.8, 163.5), (164.7, 163.5), (237.1, 163.5),
     (9.8, 287.9), (164.7, 287.9), (237.1, 287.9),
 ]
-# I/O shield opening
+# I/O shield opening (ATX 2.2, 3.3.5): 158.75 x 44.45, its bottom edge 3.81 mm
+# below the board's top (component) surface
 IO_L = 158.75           # along Z
 IO_H = 44.45            # along Y (away from the board)
+IO_BELOW_TOP = 3.81
 
 # --- Cooler: be quiet! Silent Loop 2 360 ------------------------------------
 PUMP_SIZE = 72.0        # pump block footprint (square), generous envelope, not measured (accepted)

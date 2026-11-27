@@ -128,7 +128,7 @@ Upgrade headroom (decided):
 | D10 | Window | None / acrylic / tempered glass | **Acrylic** | Light, cuttable to any shape (laser-cut service or DIY), not limited by bed size. 3–4 mm thick. **Clear.** Bonded with clear VHB tape into a printed ring (no holes), the ring held by magnets + snap pegs. Light lines under its edge zone, lit by LED strips in the profile slots. Scratches easily, so keep the protective film on until final assembly |
 | D11 | Cable management | PSU shroud, tie points, grommets | | |
 | D12 | Materials per part | Frame / tray / panels / accents | **PETG** for printed parts (best colour range). Black PETG or PETG-CF body, neon green (fluorescent) PETG accents, TPU for gaskets/feet | PETG is fine because the aluminium carries the loads. Rules: no PETG part carries the GPU weight (metal vertical GPU bracket bolted to the extrusion), PSU held by metal brackets, keep ≥ 10 mm gap from GPU backplate/heatsink, radiator exhaust air (~40–45 °C) through the left panel is OK for PETG |
-| D13 | Fastening standard | M3 inserts everywhere? Insert size? Screw lengths | **Decided:** M5 + slot-6 T-nuts for anything on the frame; M3 brass heat-set inserts for print-to-print; **printed standoffs** (6.35 mm bosses with M3 inserts) on a printed tray, board screws straight in (aluminium tray plate as upgrade) | PSU on metal brackets → frame earthed |
+| D13 | Fastening standard | M3 inserts everywhere? Insert size? Screw lengths | **Decided:** M5 + slot-6 T-nuts for anything on the frame; M3 brass heat-set inserts for print-to-print; **brass standoffs** on the printed tray (M3 × 6 female-female, held by M3 × 8 countersunk screws from the back; 2026-11-27, replaced the printed 6.35 mm bosses) | The PSU bracket is printed: the frame is earthed by a **bond wire** (PSU screw → frame T-nut), not through the bracket |
 | D14 | Part joining | Dovetail / dowel / butterfly / screws | **Decided:** tiles ≤ 250 mm each screwed to the frame; seams on frame members or under neon green trim strips; tongue-and-groove + M3 insert where unsupported | |
 | D15 | CAD toolchain | Fusion / Onshape / FreeCAD / CadQuery / build123d | **build123d (Python), written by Claude** in `cad/`. Exports STEP (inspect/tweak in Fusion), GLB (view/render in Blender, Blender MCP) | All dimensions in `cad/params.py`. `uv run python -m cad.assembly` builds, checks collisions/clearances, writes `build/`. `blender -b --python tools/render_preview.py` renders previews |
 | D16 | Feet / handle / extras | | **No handle** (removed in v3.1); TPU feet on the flat bottom | Lift with both hands under the bottom edges |
@@ -204,7 +204,14 @@ Upgrade headroom (decided):
 | Filament (panels) | ? kg | |
 | M3 heat-set inserts | ? | |
 | M3 screws (various lengths) | ? | |
-| Motherboard standoffs (M3 / 6-32) | ? | |
+| Sled: brass standoffs M3 × 6 female-female, 5.5 mm hex | 9 | on the tray; ATX nominal is 6.35, the board sits 0.35 mm lower |
+| Sled: M3 × 8 countersunk ISO 10642 | 9 | standoffs, from the tray's back, flush |
+| Sled: M3 × 4 pan / button head | 9 | board into the standoffs (longer ones meet the back screws) |
+| Sled: dowel pins Ø4 × 20 | 4 | tile seam (glued) |
+| Sled: short M3 heat-set inserts (≤ 4 mm long, Ø4 hole) | 9 | grommet strips (6) and floor-cover ledge (3); the 5 mm plate is too thin for the 5.7 mm ones |
+| Sled: M3 × 6 button head / M3 × 6 countersunk | 6 / 3 | grommet strips / ledge |
+| Sled: M5 button head + drop-in T-nuts | 5 | into the tray posts' front slots (rear two with a ball-end hex key) |
+| Earth bond: 1.5 mm² green-yellow wire, ring terminals M5 / No. 6 | 1 | PSU housing screw → frame T-nut (the printed PSU bracket doesn't earth the frame) |
 | PSU screws (6-32 UNC, countersunk) | 4 | |
 | Magnets | ? | if magnetic panels |
 | Base: magnets 10 × 3 mm | 20 | 10 pairs: bottom plate ↔ floor tiles (6) / floor brackets (4) |
@@ -259,6 +266,7 @@ Upgrade headroom (decided):
 - [ ] **PSU mesh:** same approach as the front, floor and top (mesh printed into the part with the openings, covering the whole panel); the left panel's PSU intake has none yet.
 - [ ] **Floor intake area:** with the skirt's side inlets closed, the floor fans breathe only through the 15 mm gap under the skirt (~18 000 mm² vs ~25 000 mm² of fan area); check temperatures, else taller feet.
 - [ ] **Connectors on the other glued multi-piece parts.**
+- [ ] **Sled vs the real board:** print a 1:1 paper or 1 mm printed template of the 9 standoff holes and the I/O shield outline, lay it on the board before printing the tiles (positions are from the ASUS render, ±2 mm; the spacing matches ATX). Measure the I/O cover's height (model: 34 mm, estimate).
 - [ ] **Print planning:** order, materials, slicer settings per part.
 - [ ] **PSU flexibility (other PSUs):** the frame fixes one position (86 × 150 face in a 90 × 152 window: rear-left post, bottom rail, PSU rail, tray); the bracket is the adapter (fixed 6 × M5 frame grid, PSU side printed). Any ATX PSU fits the current bracket; up to 175 mm long as is, ~185 mm with the tray ribs in front of it trimmed. Other form factors (SFX / SFX-L) = their own bracket. Front clamp with slotted holes for 140–185 mm.
 - [ ] **More room PSU ↔ tray** (now 4 mm): moving the tray right gains at most ~7 mm (GPU to window 47.1, min 40) and moves tray, board, GPU mount, fan rows. (An inset mount with 19 mm was tried and dropped, commit 54e5dc5.)
@@ -440,3 +448,16 @@ Validation found floating / unfastened parts (floor covers, skirt, bottom plate 
 - The two loose top mesh inlays didn't filter everything: the slots along the edges and the seam sat over their solid 8 mm rims, and the fan openings were bare between the inlays (x 200–230) and past the rear one (x 392–406), so air reached the slots through the cover's hollow unfiltered.
 - **Now the mesh is part of each top cover** (`mesh_top_1/2` in the model): two crossed layers of 0.6 mm bars at a 2 mm pitch (1.4 mm openings, 1.2 mm thick) right under the 4 mm skin, over the cover's whole hollow (x 10–417, y 21–252, up to the light line's baffle). The cover prints outer face down: the first layer (bars along x) bridges the 7 mm slots, the second (along y) rests on it. The bars are separate bodies in the STL, merged by the slicer.
 - Removed: the inlays, their rebates in the top fan plate (full 10 mm over the bracket pockets again) and the press ribs in the cover. The slot field runs to y 250 again.
+
+### Sled ready for production (2026-11-27)
+The production check found the sled couldn't get into the case (468 mm tall vs the 430 mm window opening), its 6 edge screws sat behind the fans, the seam had no connectors and each tile needed ~500 cm² of support. Reworked:
+- **Height and fixing:** the bottom skirt, the top extension and their 6 edge screws are gone. The sled is 416 mm tall (z 20–436), **stands on the bottom tray rail** (its bottom rib on the rail's top face sets the height) and is held by **5 × M5 into the tray posts** (front post z 42 / 385 / 425, rear post z 385 / 425), all outside the board. The rear ones sit behind post_rear_right: a ball-end hex key at 6–10° reaches them (checked).
+- **Ribs** start at x 232, so the sled can slide 20 mm along the post faces; the x-rib above the board moved to z 390 (the header pass-through cut the old one), one added at z 70, the x 340 rib moved to 345.5 between the CPU and EPS cut-outs.
+- **Seam:** glued, plus 4 steel dowels Ø4 × 20 in bosses behind the plate (x 238 / 290 / 347 / 400).
+- **No supports:** brass standoffs (M3 × 6 F-F, countersunk M3 × 8 from the back, flush) instead of printed bosses; the floor-cover ledge is a separate L strip (`tray_ledge`, 3 × M3 into short inserts), the floor covers notched around its flange. Both tiles print board face down (support: see the report). Grommet-strip inserts are the short type.
+- **Rear I/O:** the panel's aperture now follows ATX (bottom edge 3.81 mm below the board's top surface; it was 2.8 mm too high for a real shield), +0.5 mm all round; the rear panel seam moved with it.
+- **Take the sled out** (window module, GPU, carrier, floor covers 1/2 off; pump unscrewed and parked on its tubes; cables off): undo the 5 screws, slide the sled 20 mm forward (I/O out of the panel), lift 7 mm, pull it out through the window opening between the floor fans (z 25) and the top fans (z 445), 2 mm clear of both. All fans, brackets, plates and the PSU stay in. In: the reverse — set it on the rail, slide it rearward (I/O shield into the aperture), screw. `uv run python tools/sled_path.py` checks the path and the rear-post screw reach.
+- **Earthing:** a bond wire from a PSU screw to a frame T-nut (D13).
+- **Material:** print the tiles in PETG-CF (behind the board's VRM and socket; stiffer, less creep).
+- **Motherboard model:** `cad/board.py` traces the TUF X670E-Plus from the ASUS render (I/O cover, VRM, M.2 and chipset heatsinks, AM5 frame, DIMM / PCIe slots, power, SATA, headers, audio caps, TUF light), heights estimated; the I/O shield has the ports recessed in its rear face.
+- Cosmetic: the sled's top edge (z 436) leaves a 9 mm slit under the top fans (z 445).

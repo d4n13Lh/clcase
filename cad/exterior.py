@@ -158,7 +158,8 @@ _BOARD_Y = P.TRAY_Y + P.TRAY_T + P.STANDOFF + P.BOARD_T
 # (25 mm of panel above the rear I/O opening)
 GPU_CARRIER_Y0 = 88.0
 GPU_CARRIER_Z = (240.0, 400.0)
-REAR_SEAM = (_BOARD_Y - 11, 320.0)  # y: 10 mm of panel left of the I/O opening (room for the shield's flange); z (right column, inside the carrier)
+IO_Y0 = _BOARD_Y - P.IO_BELOW_TOP   # ATX I/O aperture: bottom edge 3.81 mm below the board's top surface
+REAR_SEAM = (IO_Y0 - 10.5, 320.0)  # y: 10 mm of panel left of the I/O opening (room for the shield's flange); z (right column, inside the carrier)
 REAR_LEFT_Z = (197.0, GPU_CARRIER_Z[1])    # left column: top of the PSU bracket, panel seam in line with the carrier's top
 # PSU bracket (printed, 5 mm, flush in the rear panel): ATX holes (No. 6-32) per
 # the ATX12V PSU design guide, rear view with the fan side up, from its
@@ -775,10 +776,11 @@ def floor_covers():
     it carries the GPU support pillar (4 x M4 into inserts) and the covers'
     front edge. The covers (one per floor fan, split between them, plus the
     front-left zone) rest on ribs on the rails' tops with pegs in the top
-    slots, on the beam and, along the tray, on a ledge of the lower tray tile
-    (x 178..409); one TPU pad on floor fan 1's front corner bridges the gap
-    between the beam and the ledge. They don't touch the fans otherwise and
+    slots, on the beam and, along the tray, on the sled's ledge strip
+    (x 178..409, screwed to the lower tile); one TPU pad on floor fan 1's
+    front corner bridges the gap between the beam and the ledge. They don't touch the fans otherwise and
     lift out by hand (cover 1 around the pillar)."""
+    from .printed import LEDGE_X, LEDGE_Y
     from .shell import GPU_PILLAR_BOLTS, gpu_pillar_foot
     z0, z1, rt = P.MAIN_FLOOR_Z - 2, P.MAIN_FLOOR_Z, S        # cover 28..30, rail tops 20
     out = {}
@@ -819,6 +821,9 @@ def floor_covers():
     for fc in fan_cut:
         a -= fc
         b -= fc
+    flange = box(LEDGE_X[0] - 0.5, P.FAN_Y0 - 1, z0 - 1, LEDGE_X[1] + 0.5, LEDGE_Y[1] + 0.2, z1 + 1)   # the ledge's flange
+    a -= flange
+    b -= flange
     out.update(one("floor_cover_1", a))
     out.update(one("floor_cover_2", b))
     left = box(26.0, 14.0, z0, P.TRAY_X0 - 0.5, P.TRAY_Y + 2, z1)            # front-left zone
@@ -942,8 +947,8 @@ def window():
 def rear_panel():
     p = clip(box(D, Y_L - 1, -P.FLOOR_PLATE_T, X_R + 1, Y_R + 1, Z_PLATE))
     p += _top_strip(Y_R - CH_TR, Y_R + 1) & box(D, -1000, -1000, 1000, 1000, 1000)   # window-side top chamfer over the panel (the window module ends at x 430)
-    board_y = P.TRAY_Y + P.TRAY_T + P.STANDOFF + P.BOARD_T
-    p -= box(D - 1, board_y - 1, P.BOARD_Z0 - 1, X_R + 1, board_y + P.IO_H + 1, P.BOARD_Z0 + P.IO_L + 1)
+    io_y1 = IO_Y0 + P.IO_H + 0.5
+    p -= box(D - 1, IO_Y0 - 0.5, P.BOARD_Z0 - 1, X_R + 1, io_y1, P.BOARD_Z0 + P.IO_L + 1)   # ATX aperture + 0.5
     p -= box(D - 1, Y_L - 2, -50, X_R + 1, REAR_SEAM[0], REAR_LEFT_Z[0])    # the PSU bracket takes the lower-left corner
     p -= _gpu_carrier_outline(D - 1, X_R + 1)                               # the GPU carrier takes the band above the I/O
     # slanted slot vents (MODCASE-style cutouts), only whole slots that fit in
@@ -953,7 +958,7 @@ def rear_panel():
     cz0, cz2 = GPU_CARRIER_Z
     free = [
         (S + 3, P.PSU_RAIL_Z + S + 6, GPU_CARRIER_Y0 - 5, H - S - 3),       # above the PSU, left of the tray post
-        (board_y + P.IO_H + 4, S + 3, gpu_post_y - 3, cz0 - 4),             # beside the I/O, below the carrier
+        (io_y1 + 4, S + 3, gpu_post_y - 3, cz0 - 4),                       # beside the I/O, below the carrier
         (P.TRAY_Y + 3, cz2 + 4, gpu_post_y - 3, H - S - 3),                 # above the carrier
     ]
     p -= slant_vents(free, D - 1, X_R + 1, axis="x", seams_u=[REAR_SEAM[0]], seams_v=[REAR_SEAM[1], REAR_LEFT_Z[1]])

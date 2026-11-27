@@ -69,7 +69,7 @@ MAT = {
     "mesh": principled("Filter mesh", (0.02, 0.02, 0.022), rough=0.8, alpha=0.55),   # fine mesh: fan glow shows through
     "alu": principled("Aluminium 2020 black", (0.16, 0.16, 0.17), metallic=1.0, rough=0.35),   # a bit lighter than real black anodising, to read in renders
     "steel": principled("Steel black", (0.03, 0.03, 0.035), metallic=0.8, rough=0.4),
-    "pcb": principled("PCB", (0.02, 0.025, 0.02), rough=0.5),
+    "pcb": principled("PCB", (0.006, 0.007, 0.006), rough=0.45),
     "gpu": principled("GPU shroud", (0.12, 0.12, 0.13), metallic=0.6, rough=0.35),
     "rad": principled("Radiator", (0.04, 0.04, 0.045), metallic=0.7, rough=0.5),
     "dark": principled("Hardware dark", (0.03, 0.03, 0.035), rough=0.5),
@@ -80,7 +80,17 @@ MAT = {
     "zone": principled("Keep-out zone", (1.0, 0.55, 0.1), alpha=0.15),
     "space": principled("GPU 360 space", (0.3, 0.6, 1.0), alpha=0.1),
     "riser": principled("Riser cable", (0.25, 0.2, 0.05), rough=0.6),
+    # motherboard (TUF X670E-Plus): dark grey heatsinks, grey trim, silver metal
+    "mb_heatsink": principled("Board heatsink", (0.025, 0.025, 0.028), metallic=0.5, rough=0.45),
+    "mb_trim": principled("Board trim grey", (0.13, 0.135, 0.14), metallic=0.3, rough=0.5),
+    "mb_metal": principled("Board metal", (0.7, 0.7, 0.72), metallic=1.0, rough=0.25),
+    "mb_plastic": principled("Board connectors", (0.008, 0.008, 0.009), rough=0.6),
+    "mb_gold": principled("Audio caps gold", (0.8, 0.58, 0.22), metallic=1.0, rough=0.3),
+    "mb_led": principled("TUF light", (1.0, 0.35, 0.02), rough=0.4, emission=(1.0, 0.35, 0.02), strength=4.0),
+    "brass": principled("Brass", (0.78, 0.6, 0.28), metallic=1.0, rough=0.3),
 }
+BOARD_MAT = {"motherboard_heatsinks": "mb_heatsink", "motherboard_trim": "mb_trim", "motherboard_metal": "mb_metal",
+             "motherboard_connectors": "mb_plastic", "motherboard_caps": "mb_gold", "motherboard_led": "mb_led"}
 
 ACCENT_NAMES = ("tray_strip", "gpu_support_pillar", "gpu_support_cradle", "power_button")
 
@@ -117,8 +127,17 @@ def classify(name):
         return "Case", "tpu"
     if n.startswith(("mesh_top", "mesh_front", "mesh_bottom")):
         return "Case", "mesh"
-    if n.startswith(("motherboard", "io_shield")):
+    for prefix, mkey in BOARD_MAT.items():
+        if n.startswith(prefix):
+            return "Hardware", mkey
+    if n.startswith("motherboard"):
         return "Hardware", "pcb"
+    if n.startswith("io_shield"):
+        return "Hardware", "dark"                         # black-painted shield, matte
+    if n.startswith("standoff_screw"):
+        return "Hardware", "steel"
+    if n.startswith("standoff_"):
+        return "Hardware", "brass"
     if n.startswith("gpu_now"):
         return "Hardware", "gpu"
     if n.startswith("radiator") and "frame" not in n:
@@ -146,7 +165,7 @@ CASE_MODULES = [
     ("Window", ("window_bezel", "acrylic", "light_window", "dowel_window")),
     ("Rear panel", ("rear_panel", "psu_bracket", "gpu_carrier", "gpu_slot_cover")),
     ("Base", ("bottom_plate", "mesh_bottom", "foot_", "floor_plate", "floor_cover", "floor_beam", "dowel_base")),
-    ("Sled", ("tray_",)),
+    ("Sled", ("tray_", "dowel_tray")),
     ("Interior", ("sleeve_", "psu_", "gpu_support", "cover_top_tray", "cover_left_bar")),
 ]
 
@@ -186,6 +205,16 @@ for o in list(scene.objects):
         target = case_group(case_module(o.name))
     target.objects.link(o)
 
+# board bodies: flat faces (imported smooth normals smear the I/O shield's ports)
+for o in list(scene.objects):
+    if o.type == "MESH" and o.name.lower().startswith(("io_shield", "motherboard")):
+        try:
+            with bpy.context.temp_override(object=o, active_object=o, selected_objects=[o]):
+                bpy.ops.mesh.customdata_custom_splitnormals_clear()
+        except Exception:
+            pass
+        o.data.shade_flat()
+
 # main scene: envelopes excluded (per view layer, so the "Frame + hardware"
 # scene below can still show them); the frame stays visible
 for cname in ("Envelopes",):
@@ -201,9 +230,13 @@ def world_bbox(o):
             Vector((max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts))))
 
 
-def add(obj_fn, mat, col="Hardware", **kw):
+def add(obj_fn, mat, col="Hardware", name=None, **kw):
+    """Render-only detail; `name` starts with its part's name, so hiding the part by
+    name (e.g. gpu_now) hides its dressing too."""
     obj_fn(**kw)
     o = bpy.context.active_object
+    if name:
+        o.name = name
     o.data.materials.append(mat)
     for c in list(o.users_collection):
         c.objects.unlink(o)
@@ -220,14 +253,14 @@ if gpu:
     r = min(0.047, (hi_.z - lo_.z) / 2 - 0.01)
     for i in range(3):
         xc = lo_.x + L * (i + 0.5) / 3
-        add(bpy.ops.mesh.primitive_cylinder_add, MAT["gpu_fan"], radius=r, depth=0.003,
+        add(bpy.ops.mesh.primitive_cylinder_add, MAT["gpu_fan"], name=f"gpu_now_fan_{i + 1}", radius=r, depth=0.003,
             location=(xc, fy - 0.0015, zc), rotation=(math.radians(90), 0, 0), vertices=48)
-        add(bpy.ops.mesh.primitive_cylinder_add, MAT["hub"], radius=r * 0.3, depth=0.002,
+        add(bpy.ops.mesh.primitive_cylinder_add, MAT["hub"], name=f"gpu_now_hub_{i + 1}", radius=r * 0.3, depth=0.002,
             location=(xc, fy - 0.0035, zc), rotation=(math.radians(90), 0, 0), vertices=32)
-        add(bpy.ops.mesh.primitive_torus_add, MAT["hub"], major_radius=r, minor_radius=0.002,
+        add(bpy.ops.mesh.primitive_torus_add, MAT["hub"], name=f"gpu_now_rim_{i + 1}", major_radius=r, minor_radius=0.002,
             location=(xc, fy - 0.002, zc), rotation=(math.radians(90), 0, 0))
     # RGB light bar along the top edge of the shroud (like the TUF card)
-    add(bpy.ops.mesh.primitive_cube_add, MAT["light"], size=1, location=((lo_.x + hi_.x) / 2, fy - 0.0005, hi_.z - 0.006),
+    add(bpy.ops.mesh.primitive_cube_add, MAT["light"], name="gpu_now_light", size=1, location=((lo_.x + hi_.x) / 2, fy - 0.0005, hi_.z - 0.006),
         scale=(L - 0.04, 0.002, 0.004))
 
 pump = bpy.data.objects.get("pump")
@@ -235,9 +268,9 @@ if pump:
     lo_, hi_ = world_bbox(pump)
     c_ = (lo_ + hi_) / 2
     rr = (hi_.x - lo_.x) * 0.38
-    add(bpy.ops.mesh.primitive_torus_add, MAT["rgb"], major_radius=rr, minor_radius=0.0025,
+    add(bpy.ops.mesh.primitive_torus_add, MAT["rgb"], name="pump_ring", major_radius=rr, minor_radius=0.0025,
         location=(c_.x, lo_.y - 0.002, c_.z), rotation=(math.radians(90), 0, 0))
-    add(bpy.ops.mesh.primitive_cylinder_add, MAT["hub"], radius=rr * 0.75, depth=0.002,
+    add(bpy.ops.mesh.primitive_cylinder_add, MAT["hub"], name="pump_cap", radius=rr * 0.75, depth=0.002,
         location=(c_.x, lo_.y - 0.001, c_.z), rotation=(math.radians(90), 0, 0), vertices=48)
 
 # --- framing ---------------------------------------------------------------

@@ -13,10 +13,11 @@ from pathlib import Path
 from build123d import Compound, Plane, Pos, Rot, export_gltf, export_step, export_stl, mirror
 
 from . import params as P
-from . import brackets, exterior, shell
+from . import board, brackets, exterior, shell
+from . import printed as printed_mod
 from .frame import build_frame
 from .parts import block, fan, fan_ring, place_min
-from .printed import coupon_inserts, coupon_sleeves, motherboard_tray
+from .printed import coupon_inserts, coupon_sleeves, motherboard_tray, sled_hardware
 
 OUT = Path(__file__).resolve().parent.parent / "build"
 BED = 256.0
@@ -31,11 +32,8 @@ def components():
     """Bought hardware as envelopes."""
     c = {}
     board_y = P.TRAY_Y + P.TRAY_T + P.STANDOFF
-    board_x0 = P.BOARD_REAR_X - P.BOARD_W
-    c["motherboard"] = block("motherboard", (P.BOARD_W, P.BOARD_T, P.BOARD_L),
-                             (board_x0, board_y, P.BOARD_Z0), (0.1, 0.1, 0.1))
-    c["io_shield"] = block("io_shield", (8, P.IO_H, P.IO_L),
-                           (P.BOARD_REAR_X - 8, board_y + P.BOARD_T, P.BOARD_Z0), GREY)
+    c.update(board.motherboard())                                 # simplified TUF X670E-Plus, several bodies
+    c["io_shield"] = board.io_shield()
     sx = P.BOARD_REAR_X - P.SOCKET_FROM_REAR
     sz = P.BOARD_Z0 + P.SOCKET_FROM_IO_EDGE
     c["pump"] = block("pump", (P.PUMP_SIZE, P.PUMP_H, P.PUMP_SIZE),
@@ -106,9 +104,15 @@ def overlap(a, b):
 
 # envelopes and keep-out zones: only checked against real parts
 SOFT = {"gpu_space_360", "gpu_cable_zone", "psu_cable_zone", "riser_path_zone"}
+BOARD_GROUP = ("motherboard", "io_shield", "pump")   # the board's bodies, its I/O and the pump on it: not checked against each other
 EXPECTED = {
-    frozenset(("motherboard", "io_shield")), frozenset(("motherboard", "pump")),
-    frozenset(("io_shield", "pump")), frozenset(("gpu_now", "gpu_space_360")),
+    frozenset(("riser_male", "motherboard_metal")),      # the riser plugs into the board's x16 slot
+    frozenset(("riser_male", "motherboard_trim")),       # ... next to its latch
+    # the board's I/O cover (34 mm tall, estimate) ends at the bottom corner of the
+    # 4-slot 150 mm card space and the rear end of the cable zone: see Clearances
+    frozenset(("gpu_space_360", "motherboard_heatsinks")), frozenset(("gpu_cable_zone", "motherboard_heatsinks")),
+    frozenset(("gpu_cable_zone", "motherboard_trim")),
+    frozenset(("gpu_now", "gpu_space_360")),
     frozenset(("gpu_now", "gpu_cable_zone")), frozenset(("gpu_space_360", "gpu_cable_zone")),
     frozenset(("psu", "psu_cable_zone")),
     # the cradle and its side liners hold the current card, inside the 4-slot envelope
@@ -243,6 +247,7 @@ def main():
     comps = components()
     printed = printed_parts(frame)
     hw = shell.hardware()
+    hw.update(sled_hardware())
     outside = hull_check(printed)
     floating = frame_check(frame)
     frame = [to_world(f) for f in frame]
@@ -264,7 +269,13 @@ def main():
               f"- GPU (360 mm space) fans to window frame face: {gpu_gap:.1f} mm (min {P.WINDOW_GAP_MIN:.0f})",
               f"- GPU riser arm to top fans: {brackets.TOP_FAN_Z0 - exterior.GPU_ARM[2]:.1f} mm",
               f"- GPU (current card) bottom edge to pump top: {P.GPU_EDGE_Z - P.GPU_NOW[1] - comps['pump'].bounding_box().max.Z:.1f} mm",
-              f"- Radiator top to top rail: {P.FRAME_H - P.PROFILE - (P.RAD_Z0 + P.RAD_L):.1f} mm", ""]
+              f"- Radiator top to top rail: {P.FRAME_H - P.PROFILE - (P.RAD_Z0 + P.RAD_L):.1f} mm",
+              f"- Board I/O cover (top {board.H_IO:.0f} mm above the board, estimate) to the current card's bottom edge: "
+              f"{P.GPU_EDGE_Z - P.GPU_NOW[1] - (P.BOARD_Z0 + board.IO_COVER_W):.1f} mm; a 4-slot card 150 mm tall would "
+              f"overlap it by {board.SURF_Y + board.H_IO - shell.GPU_BAY_Y0:.0f} mm at its bracket end",
+              f"- Sled: {printed_mod.SLED_Z1 - printed_mod.SLED_Z0:.0f} mm tall in a {P.FRAME_H - 2 * P.PROFILE:.0f} mm window opening; "
+              f"lifted {printed_mod.SLED_LIFT:.0f} mm it clears the floor fans by {printed_mod.SLED_Z0 + printed_mod.SLED_LIFT - P.FAN140_T:.0f} "
+              f"and the top fans by {brackets.TOP_FAN_Z0 - printed_mod.SLED_Z1 - printed_mod.SLED_LIFT:.0f} mm (path: tools/sled_path.py)", ""]
 
     # collisions: everything against everything except frame-frame
     allp = {**comps, **printed, **hw}
@@ -272,7 +283,7 @@ def main():
     hits = []
     for i, a in enumerate(names):
         for b in names[i + 1:]:
-            if frozenset((a, b)) in EXPECTED:
+            if frozenset((a, b)) in EXPECTED or (a.startswith(BOARD_GROUP) and b.startswith(BOARD_GROUP)):
                 continue
             v = overlap(allp[a], allp[b])
             if v > 1.0:
