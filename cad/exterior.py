@@ -686,8 +686,10 @@ def floor_covers():
     it carries the GPU support pillar (4 x M4 into inserts) and the covers'
     front edge. The covers (one per floor fan, split between them, plus the
     front-left zone) rest on ribs on the rails' tops with pegs in the top
-    slots, on the beam and on TPU pads on the floor fans' frame corners; they
-    lift out by hand (cover 1 is held by the pillar)."""
+    slots, on the beam and, along the tray, on a ledge of the lower tray tile
+    (x 178..409); one TPU pad on floor fan 1's front corner bridges the gap
+    between the beam and the ledge. They don't touch the fans otherwise and
+    lift out by hand (cover 1 around the pillar)."""
     from .shell import GPU_PILLAR_BOLTS, gpu_pillar_foot
     z0, z1, rt = P.MAIN_FLOOR_Z - 2, P.MAIN_FLOOR_Z, S        # cover 28..30, rail tops 20
     out = {}
@@ -730,12 +732,8 @@ def floor_covers():
     left = pegs(left, [(40.0, P.TRAY_Y - S / 2), (150.0, P.TRAY_Y - S / 2)])
     left -= box(P.LEFT_BAR_X - 0.5, -1, rt - 10, P.LEFT_BAR_X + S + 1, S + 0.5, z1 + 1)   # left bar post
     out.update(one("floor_cover_left", left))
-    k = 0
-    for x0 in (130.0, 270.0):                                                 # TPU pads on the floor fans' corners
-        for dx in (4.5, P.FAN140 - 4.5):
-            for y in (SIDE_FAN_Y0 + 4.5, SIDE_FAN_Y0 + P.FAN140 - 4.5):
-                k += 1
-                out.update(one(f"floor_cover_pad_{k}", cyl("z", (x0 + dx, y, (P.FAN140_T + z0) / 2), 3.0, z0 - P.FAN140_T), TPU))
+    x0 = FLOOR_TOP_FAN_XC[0] - P.FAN140 / 2                                   # beam .. tray ledge: one TPU pad on fan 1's corner
+    out.update(one("floor_cover_pad_1", cyl("z", (x0 + 4.5, SIDE_FAN_Y0 + 4.5, (P.FAN140_T + z0) / 2), 3.0, z0 - P.FAN140_T), TPU))
     return out
 
 

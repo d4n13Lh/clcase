@@ -103,6 +103,9 @@ def motherboard_tray():
             for sx in SLED_BOTTOM_SCREWS:
                 skirt -= Pos(sx, y0 - 1, P.PROFILE / 2) * Rot(X=-90) * Cylinder(M5_CLEAR / 2, t + 2, align=(Align.CENTER, Align.CENTER, Align.MIN))
             tile += skirt
+            # ledge on the front face carries the floor covers' tray-side edge
+            # (z 25..28: above the floor fans, under the covers)
+            tile += Pos(x0 + 0.5, y0 + t, P.MAIN_FLOOR_Z - 5) * Box(SLED_BOTTOM_X1 - x0 - 1, 4, 3, align=MIN3)
         parts[name] = tile
 
     # cut-outs: CPU backplate access, EPS pass-through below the board,
