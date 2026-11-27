@@ -6,7 +6,8 @@ Then open build/case.blend (or run this script from Blender / Blender MCP).
 Collections:
   Case        printed parts, grouped by module (Front, Top, Left panel, Window,
               Rear panel, Base, Sled, Interior): hide a whole module with its eye icon
-  Hardware    board, GPU, PSU, radiator, fans (RGB fans glow green)
+  Hardware    grouped: Motherboard, CPU cooler, GPU + riser, PSU, Front / Floor /
+              Top fans, LED strips, Small parts (RGB fans glow green)
   Frame       2020 aluminium skeleton (visible in the main scene too; also
               in the "Frame + hardware" scene, pick it top right)
   Envelopes   GPU 360 mm space and cable keep-out zones (hidden by default)
@@ -142,7 +143,7 @@ def classify(name):
         return "Hardware", "gpu"
     if n.startswith("radiator") and "frame" not in n:
         return "Hardware", "rad"
-    if n.startswith(("pump", "psu")) and not n.startswith("psu_cradle"):
+    if n.startswith("pump") or re.match(r"^psu(\.\d+)?$", n):         # the PSU itself, not its printed bracket / cradle
         return "Hardware", "dark"
     if n.endswith("_steel") or n.startswith(("front_io_module", "power_microswitch", "gpu_screw", "win_magnet")):
         return "Hardware", "steel"
@@ -192,6 +193,34 @@ def case_group(mod):
 for mod, _ in CASE_MODULES:          # fixed order in the Outliner
     case_group(mod)
 
+# Hardware sub-groups (child collections of "Hardware"): hide e.g. the GPU or the top fans at once
+HARDWARE_GROUPS = [
+    ("Motherboard", ("motherboard", "io_shield", "standoff")),
+    ("CPU cooler", ("pump", "radiator", "rad_fan")),
+    ("GPU + riser", ("gpu_now", "gpu_screw", "riser_")),
+    ("PSU", ("psu",)),
+    ("Front fans", ("front_fan",)),
+    ("Floor fans", ("floor_fan",)),
+    ("Top fans", ("top_fan",)),
+    ("LED strips", ("led_strip",)),
+    ("Small parts", ("win_magnet", "power_microswitch", "front_io_module")),
+]
+_hw_groups = {}
+
+
+def hw_group(name):
+    n = name.lower()
+    grp = next((g for g, prefixes in HARDWARE_GROUPS if n.startswith(prefixes)), "Other hardware")
+    if grp not in _hw_groups:
+        c = bpy.data.collections.new(grp)
+        cols["Hardware"].children.link(c)
+        _hw_groups[grp] = c
+    return _hw_groups[grp]
+
+
+for _, prefixes in HARDWARE_GROUPS:  # fixed order in the Outliner
+    hw_group(prefixes[0])
+
 for o in list(scene.objects):
     if o.type != "MESH":
         continue
@@ -203,6 +232,8 @@ for o in list(scene.objects):
     target = cols[cname]
     if cname == "Case":                                  # sub-group by module so each can be hidden at once
         target = case_group(case_module(o.name))
+    elif cname == "Hardware":
+        target = hw_group(o.name)
     target.objects.link(o)
 
 # board bodies: flat faces (imported smooth normals smear the I/O shield's ports)
@@ -240,7 +271,7 @@ def add(obj_fn, mat, col="Hardware", name=None, **kw):
     o.data.materials.append(mat)
     for c in list(o.users_collection):
         c.objects.unlink(o)
-    cols[col].objects.link(o)
+    (hw_group(o.name) if col == "Hardware" else cols[col]).objects.link(o)
     return o
 
 
