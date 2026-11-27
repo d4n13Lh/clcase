@@ -390,10 +390,9 @@ def rail_covers():
 
 def hardware():
     out = {}
-    # power micro switch (Omron D2F-01 size) on the back of the front cover, behind the button
-    from .exterior import BUTTON_Z, button_fin_y
-    yf, zc = button_fin_y(), sum(BUTTON_Z) / 2
-    out.update(one("power_microswitch", box(-4.5, yf - 2.9, zc - 6.4, 2.0, yf + 2.9, zc + 6.4), METAL))   # in the front plate's switch window
+    # power button: MX key switch in its holder behind the front plate, 2 ARGB LEDs, screws
+    from .exterior import button_hardware
+    out.update(button_hardware())
     from .exterior import DOWEL_D, DOWEL_L, DOWEL_X, FRONT_DOWELS
     for i, (y, z) in enumerate(FRONT_DOWELS):                      # steel dowels across the front plate's seams
         out.update(one(f"dowel_front_{i+1}", cyl("z", (DOWEL_X, y, z), DOWEL_D / 2, DOWEL_L), METAL))

@@ -12,7 +12,7 @@ How to read this file: §0 is the current design at a glance; §3–§8 are kept
 - **Frame:** 2020 slot-6 aluminium, 19 pieces, 6.82 m (4 × 470, 3 × 430, 6 × 390, 1 × 258, 4 × 240, 1 × 90); every member touches ≥ 2 others. No aluminium visible from outside or through the window.
 - **Airflow:** in 3 × 140 front + 2 × 140 floor; out radiator 3 × 120 (left panel) + 2 × 140 top. All 10 fans on printed brackets (side variant top / floor, hat variant front, narrow hat variant radiator).
 - **Dust filters:** mesh printed into the front plate (slicer modifier), the bottom plate (floor filter on 10 magnet pairs) and the two top covers (bar mesh under the slots). The PSU intake in the left panel has none yet.
-- **Front:** magnetic fin cover (17 blades) over the 10 mm front plate; power button = lit plunger in the cover pressing a micro switch on the plate.
+- **Front:** magnetic fin cover (17 blades) over the 10 mm front plate; power button = lit plunger (2 mm proud) in the cover pressing a Cherry MX2A Blue key switch held behind the plate, lit by 2 addressable LEDs on their own ARGB header.
 - **Top:** 10 mm top fan plate on the rails, two magnetic top covers (12 magnet pairs), top light line.
 - **Left panel:** 4 tiles, 16 countersunk M5 into the frame's outer slots; prints standing on its front / rear edge.
 - **Window:** one removable module (4 mm acrylic VHB-bonded into a printed ring; 2 snap pegs, 4 magnet pairs). Light lines along the window's rear and bottom edge and the top, lit by 5 V COB LED strips.
@@ -144,7 +144,7 @@ Upgrade headroom (decided):
 | D5 | Cooling | Air / AIO (size) / custom loop. Airflow direction | AIO 360 (existing). **Concept D-open (decided)**: AIO 360 radiator vertical, tubes down, on the left wall of the main chamber's front-left zone, **exhaust** through the left panel, 3× RGB 120 PWM fans on the inside (visible through the window). Asymmetric front with control column | See concepts.html |
 | D6 | Fan configuration | Placement and direction of 6× 140 mm + AIO 3× 120 mm. Intake / exhaust balance | **In:** 3× 140 front (decided) + 2× 140 floor. **Out:** radiator 3× 120 (left) + 2× 140 top. ~balanced | GPU-heat baffle at GPU front end to keep flow-through air away from the radiator. Tune curves to favour front intake. Silent Wings 3 become spares | Previous case used 3 front in, 2 bottom, 1 rear out (reference only) |
 | D7 | Dust filtration | None / slide-out / magnetic | **Mesh printed into the parts with the openings:** front plate (slicer modifier), bottom plate (= floor filter, hangs on magnets), top covers (two crossed bar layers under the slots). PSU intake: open item | Nothing loose to lose; each mesh covers its whole panel, so no air bypasses it |
-| D8 | Front I/O | Ports, power button, LED | **Decided (v3.3):** no front ports for now. Power button top left in the fin cover: a **slim chamfered island** (14 × 46 mm, 45° corners) around one fin guides a **slim rectangular plunger** (5.4 × 30 mm, translucent green PETG, 25 mm guide, stop flange at the back). The island face is recessed 2.5 mm; the plunger front is flush with the fin fronts (nothing sticks out, still pressable). It presses a sub-miniature micro switch (Omron D2F-01 or similar, Distrelec CH / Reichelt DE) on the fixed front frame; a 3 mm green LED beside it lights the plunger. No wiring in the removable cover. Switch → F_PANEL PWR_SW, LED → PWR_LED | Ports can be added later |
+| D8 | Front I/O | Ports, power button, LED | **Decided (2026-11-27, replaces the micro-switch design):** no front ports for now. Power button top left in the fin cover: a **slim chamfered island** (14 × 50 mm, flush with the fin fronts so the cover prints flat) around one fin guides a **slim plunger** (5.4 × 30 mm, **2 mm proud**: clicks at 1.4 mm, the island stops the finger at 2.0). Translucent PETG core with a **black sleeve** (2nd material): only the front face glows. **Cherry MX2A Blue** (MX2A-E1NW, clicky) clipped into a printed holder behind the front plate; the plunger rests on its stem pressed in 0.8 mm (no rattle, its flange closes the guide gap to light) and the switch is the end stop (bottoms out at 3.2 mm). A retainer in the island's back keeps the plunger in with the cover off. **2 × WS2812D-F5** addressable LEDs above / below the switch on their **own ARGB Gen2 header**; no dedicated power LED (F_PANEL PWR_LED unused: set the lighting off in sleep / soft-off so lit = running). Light-tight: solid plate around the button, openings inside the island. No wiring in the removable cover. Switch → F_PANEL PWR_SW | Ports can be added later |
 | D9 | Panel attachment | Screws / magnets / snap-fit / tool-less | **Decided:** window = one removable module (acrylic VHB-bonded into a printed ring; snap pegs at the bottom, magnet pairs at the top, tip out and lift; see 2026-11-27); left panel = 16 countersunk M5 into the exposed outer slots; front fin cover (exchangeable) + top covers = N52 magnets + locating pins; front plate = M5 button heads in counterbores; rear panel tiles, PSU bracket and GPU carrier = countersunk M5; bottom plate (floor filter) = magnets (the slide-out drawer was dropped) | Must stay secure when the case is carried. All panels also hide the aluminium |
 | D10 | Window | None / acrylic / tempered glass | **Acrylic** | Light, cuttable to any shape (laser-cut service or DIY), not limited by bed size. 3–4 mm thick. **Clear.** Bonded with clear VHB tape into a printed ring (no holes), the ring held by magnets + snap pegs. Light lines under its edge zone, lit by LED strips in the profile slots. Scratches easily, so keep the protective film on until final assembly |
 | D11 | Cable management | PSU shroud, tie points, grommets | **Dual chamber:** PSU and cable slack in the rear chamber; neon green grommet strips (3 slots each) in front of the sled; EPS pass-through below and header pass-through above the board; CPU backplate cut-out. Tie points: open | |
@@ -190,6 +190,7 @@ Upgrade headroom (decided):
 - [ ] PCIe slot section and I/O cutout section
 - [ ] PSU mount section
 - [ ] Panel attachment (magnets / clips) test
+- [ ] Power button: `coupon_mx_cutouts.stl` (13.9 / 14.0 / 14.1 mm in 1.5 mm, set `MX_CUTOUT`), then `coupon_button_island.stl` + `coupon_button_plate.stl` (cut from the real parts, plate solid) with the real plunger (+ sleeve, 2 materials), retainer and switch holder: feel, click point, no rattle, light only through the front face
 
 ### Phase 6 – Full design
 - [x] Complete model v1 (`cad/shell.py`, `cad/printed.py`): 62 printed parts, all ≤ 256 mm, no collisions. Base (floor plate, skirt with side inlets, TPU feet, slide-out filter drawer), top (fan plate on the rails, magnetic cover with vents, neon green handle), front (3 fan tiles on an extra 2020 post, control column with ports + light strip, slotted grille), left panel (radiator + PSU vents), window (4-piece bezel, 400 × 440 × 4 mm acrylic), rear panel (I/O, GPU, PSU openings, vents, bracket pockets), radiator frame, PSU cradle + TPU pads, GPU support pillar, sleeves on visible posts. Metal placeholders: PSU rear bracket, vertical GPU bracket, riser, front I/O module
@@ -223,7 +224,7 @@ Upgrade headroom (decided):
 | Item | Qty | Notes |
 |---|---|---|
 | Filament: PETG-CF black (body, brackets, carrier, sled) | ? kg | estimate from the slicer once the test prints are done |
-| Filament: PETG neon green + translucent green | ? kg | accents, grommet strips, light inserts, power plunger |
+| Filament: PETG neon green + translucent green | ? kg | accents, grommet strips, light inserts, power plunger core |
 | Filament: TPU black | small | feet pads, PSU pad, GPU support pads, floor cover pad |
 | M3 heat-set inserts (standard 5.7 mm, Ø4 hole) | 15 | GPU carrier 13, PSU cradle 2 (also in their rows below); the sled uses the short ones |
 | M3 screws | | per module in the rows below |
@@ -247,7 +248,11 @@ Upgrade headroom (decided):
 | Rear panel: M5 countersunk + T-nuts | 13 | 4 tiles into the rear posts / rails / post_tray_rear |
 | Left panel: M5 countersunk + T-nuts | 16 | 4 tiles into the front-left post, left bar (shared), rear-left post, left rails |
 | Left panel: dowel pins Ø3 × 16 | 10 | horizontal seam (rims, ribs, bar strip) and the bar seam |
-| Power switch: micro switch Omron D2F-01 (or similar) + 3 mm green LED | 1 + 1 | behind the power-button plunger (D8); no front ports |
+| Power switch: Cherry MX2A Blue (MX2A-E1NW), plate mount | 1 | in the button's switch holder (D8); 2 wires to F_PANEL PWR_SW; no front ports |
+| Power button LEDs: WS2812D-F5 (5 mm through-hole, addressable) | 2 | chained, above / below the switch; on their own 3-pin ARGB Gen2 header |
+| Power button: 3-pin ARGB extension cable | 1 | header → button (5 V, data, GND) |
+| Power button: M2 × 6 countersunk self-tapping (DIN 7982) | 2 | retainer into the island |
+| Power button: short M3 heat-set inserts + M3 × 6 button head | 2 + 2 | switch holder onto the front plate's back |
 | 120 mm RGB PWM radiator fans | 3 | high static pressure, same lighting connector as the 140s |
 | 140 mm RGB PWM fan (same model as existing) | 1 | for the 3rd front fan |
 | PCIe riser | 1 | **to choose** (§8); modelled: be quiet! Riser Cable 5.0 (BGA15), 180 mm |
@@ -302,6 +307,7 @@ Upgrade headroom (decided):
 - [ ] **Window module test:** print a ring corner with 2 magnet pairs and a snap peg; check the pull (tips out by hand, stays put when bumped) and the peg's fit in the post slot.
 - [ ] **LED strips:** measure the bought strip's width / thickness (must pass the 6.2 mm slot opening, ≤ ~6 mm) and size the insert stems and the top strip's seat from it.
 - [ ] **GPU fit check:** real card's lowest point vs. the cradle; bracket/tab with a printed test piece of the carrier's bay corner.
+- [ ] **Power button switch:** measure the MX2A Blue's stem height above its mounting face (model: 10.2 mm, estimate) and set `MX_STEM_H`; the rest press-in (0.8 mm) depends on it.
 - [ ] **BOM:** CH/DE supplier for every item.
 
 ## 9. Sources
@@ -496,3 +502,13 @@ The production check found the sled couldn't get into the case (468 mm tall vs t
 - Pump block from the spec (80 × 80 × 54 + fittings to 94.5) instead of the 72 × 72 × 70 guess; fitting side toward the board's top edge (down in the case), elbows turned diagonally toward the front.
 - **Tubes** (`cad/cooler.py`, `aio_tube_1/2`): from the pump's elbows forward and down, under the GPU and clear of its support pillar (~5 mm), into the tube tank beside the bottom radiator fan (~2.6 mm). Lengths 292 / 367 mm of 400, tightest bend ~47 mm, ≥ 5 mm apart. The fitting positions on the tank and the block are estimated from review photos: check them on the cooler.
 - Sled service: the pump is parked on its tubes (tools/sled_path.py treats both as moved out of the way).
+
+### Power button: MX key switch, ARGB lit (2026-11-27)
+Validation found the micro-switch button could not work: the plunger stopped 5 mm short of the D2F-01 (its flange hit the plate after 2 mm), the switch was not mounted, the plunger fell out of the removed cover and rattled, and light would have leaked into the plate's mesh and the neighbouring fin gaps. The D2F also allows only 0.25 mm of overtravel against a ±0.3 mm operating point, so a fixed stop could never hit it reliably.
+- **Switch:** Cherry MX2A Blue (2.2 mm to the click, 4 mm travel, 25 / 50 / 60 cN). A key switch is its own end stop and has 1.8 mm beyond the click, so nothing needs adjusting. It clips into the 1.5 mm web of `button_switch_holder` (14 mm cutout), screwed to the plate's back with 2 × M3 into short inserts; the top housing sits in a 16 mm cavity behind the plate's solid front.
+- **Plunger** (`light_power_button` + `power_button_sleeve`): 2 mm proud of the flush island, 0.6 mm front chamfer, translucent core with a 0.8 mm black side sleeve (2 materials, printed front face down). Flange with a 40° tapered front seats in a matching taper (light seal, centring); a round Ø5.4 tail (like a keycap stem) rests on the stem pressed in 0.8 mm. Click at 1.4 mm, island stop at 2.0, switch bottoms out at 3.2, retainer at 4.0.
+- **Retainer** (`button_retainer`): 1.5 mm plate flush in the island's back, 2 × M2 countersunk self-tapping, windows for the light and the tail.
+- **Light:** 2 × WS2812D-F5 in stepped bores above / below the switch (flanges clamped by the holder, legs through slots), own ARGB header, no power LED. The front plate has no mesh infill within 3 mm of the island; the openings sit ≥ 3 mm inside the island and inside the plunger's flange (checked in `report.md`).
+- **Checks** (`report.md` → Power button): the plunger is moved in the model (seated at rest, free over 4 mm, held by the retainer), the tail meets the stem, the openings sit inside the island / flange.
+- **Test prints:** `coupon_mx_cutouts`, `coupon_button_island`, `coupon_button_plate` (Phase 5).
+- **Open:** the MX stem height is an estimate (10.2 mm): measure the switch and set `MX_STEM_H` (§8).

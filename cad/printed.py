@@ -226,6 +226,22 @@ def coupon_inserts():
     return {"coupon_inserts": plate}
 
 
+def coupon_mx_cutouts():
+    """MX switch cutouts 13.9 / 14.0 / 14.1 mm in a plate as thick as the
+    power-button holder's web, labelled: pick the one the switch clips into
+    firmly and set exterior.MX_CUTOUT."""
+    from .exterior import MX_PLATE_T
+    sizes = [13.9, 14.0, 14.1]
+    plate = Box(20 * len(sizes) + 4, 26, MX_PLATE_T, align=MIN3)
+    for i, s in enumerate(sizes):
+        cx = 12 + i * 20
+        plate -= Pos(cx, 10, -1) * Box(s, s, MX_PLATE_T + 2, align=(Align.CENTER, Align.CENTER, Align.MIN))
+        plate -= Pos(cx, 22.5, MX_PLATE_T - 0.4) * extrude(Text(f"{s:.1f}", font_size=3.5), amount=0.5)
+    plate.label = "coupon_mx_cutouts"
+    plate.color = BODY
+    return {"coupon_mx_cutouts": plate}
+
+
 def coupon_sleeves():
     """Clip-on covers for 2020 profile with three clearances, 25 mm long.
 

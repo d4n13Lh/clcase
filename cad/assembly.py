@@ -19,7 +19,7 @@ from . import board, brackets, cooler, exterior, shell
 from . import printed as printed_mod
 from .frame import build_frame
 from .parts import block, fan, fan_ring, place_min
-from .printed import coupon_inserts, coupon_sleeves, motherboard_tray, sled_hardware
+from .printed import coupon_inserts, coupon_mx_cutouts, coupon_sleeves, motherboard_tray, sled_hardware
 
 OUT = Path(__file__).resolve().parent.parent / "build"
 BED = 256.0
@@ -199,7 +199,69 @@ def bezel_pair(p1, p3, gap=11.0, pitch=25.0):
     return pair
 
 
-HULL_EXEMPT = ("foot_",)   # meant to stand proud of the outline
+HULL_EXEMPT = ("foot_", "light_power_button", "power_button_sleeve")   # meant to stand proud of the outline
+
+
+def button_check(printed, hw):
+    """Power button (design coordinates): moves the plunger in the model to
+    check its rest seat, free travel and retention, checks the tail on the
+    stem and that the light openings sit inside the island and the flange."""
+    E = exterior
+    plunger = printed["light_power_button"] + printed["power_button_sleeve"]
+    ret = printed["button_retainer"]
+    cover = [p for n, p in printed.items() if n.startswith("front_cover_") and bbox_overlap(p, plunger)]
+
+    def hit(dx, parts):
+        moved = Pos(dx, 0, 0) * plunger
+        return sum(overlap(moved, p) for p in parts)
+
+    seated = hit(-0.05, cover) > 0.01 and hit(0, cover + [ret]) < 0.01
+    free = hit(E.BUTTON_TRAVEL - 0.05, cover + [ret]) < 0.01
+    captive = hit(E.BUTTON_TRAVEL + 0.1, [ret]) > 0.01
+    on_stem = abs(printed["light_power_button"].bounding_box().max.X - hw["power_switch"].bounding_box().min.X) < 0.01
+    yf, zc = E.button_centre()
+    holes = [(yf, zc, E.TAIL_D / 2 + 0.4)] + [(yf, zc + s * E.LED_DZ, E.LED_D / 2 + 0.1) for s in (-1, 1)]
+
+    def margin(outline, y, z, r):                         # distance inside a chamfered rectangle centred on the button
+        w, h, c = outline
+        a, b, dy, dz = w / 2, h / 2, abs(y - yf), abs(z - zc)
+        return min(a - dy, b - dz, (a + b - c - dy - dz) / 2 ** 0.5) - r
+
+    m_island = min(margin(E.island_outline(0), *q) for q in holes)
+    m_flange = min(margin(E.plunger_outline(E.FLANGE_GROW), *q) for q in holes[1:])
+    click, bottom = E.MX_PRETRAVEL - E.MX_PRELOAD, E.MX_TRAVEL - E.MX_PRELOAD
+
+    def ok(b):
+        return "ok" if b else "**FAIL**"
+
+    return ["## Power button", "",
+            f"- Plunger {E.PLUNGER_PROUD:.1f} mm proud of the island; its tail rests on the MX switch's stem, pressed in "
+            f"{E.MX_PRELOAD:.1f} mm: {ok(on_stem)}",
+            f"- Clicks after {click:.1f} mm (front still {E.PLUNGER_PROUD - click:.1f} mm proud); the island stops a finger at "
+            f"{E.PLUNGER_PROUD:.1f} mm; the switch bottoms out at {bottom:.1f} mm; the flange would reach the retainer at "
+            f"{E.BUTTON_TRAVEL:.1f} mm",
+            f"- Seated on its taper at rest: {ok(seated)}; free over the whole travel: {ok(free)}; held by the retainer "
+            f"with the cover off: {ok(captive)}",
+            f"- Light / tail openings in the plate's front face {m_island:.1f} mm inside the island (min 3): {ok(m_island >= 3)}; "
+            f"LED windows {m_flange:.1f} mm inside the plunger's flange: {ok(m_flange >= 0)}",
+            f"- Stem height {E.MX_STEM_H:.1f} mm above the mounting face is an ESTIMATE: measure the real switch and set MX_STEM_H", ""]
+
+
+def button_coupons(printed):
+    """Power button test prints cut from the real parts (design coordinates):
+    the island block of the fin cover, and the front plate around the switch
+    (printed solid, no mesh modifier)."""
+    E = exterior
+    yf, zc = E.button_centre()
+    hz = (E.BUTTON_Z[1] - E.BUTTON_Z[0]) / 2 + 2
+    win_c = shell.box(E.X_F - 1, yf - E.ISLAND_W / 2 - 0.5, zc - hz, E.COVER_BACK + 1, yf + E.ISLAND_W / 2 + 0.5, zc + hz)
+    win_p = shell.box(E.FRONT_IN - 1, yf - 18, zc - hz, 3, yf + 18, zc + hz)
+    cover = [p for n, p in printed.items() if n.startswith("front_cover_") and bbox_overlap(p, win_c)]
+    plate = [p for n, p in printed.items() if n.startswith(("mesh_cover_front_", "mesh_front_")) and bbox_overlap(p, win_p)]
+    c = sum(cover[1:], cover[0]) & win_c
+    p = sum(plate[1:], plate[0]) & win_p
+    c.label, p.label = "coupon_button_island", "coupon_button_plate"
+    return {c.label: c, p.label: p}
 
 
 def hull_check(printed):
@@ -258,6 +320,8 @@ def main():
     hw.update(sled_hardware())
     outside = hull_check(printed)
     floating = frame_check(frame)
+    button = button_check(printed, hw)
+    coupons = {k: to_world(v) for k, v in button_coupons(printed).items()}
     frame = [to_world(f) for f in frame]
     comps, printed, hw = ({k: to_world(v) for k, v in d.items()} for d in (comps, printed, hw))
 
@@ -307,6 +371,7 @@ def main():
     lines += ["## Collisions", ""] + (hits or ["None."]) + [""]
     lines += ["## Outside the hull", ""] + (outside or ["None."]) + [""]
     lines += ["## Frame members touching fewer than 2 others", ""] + (floating or ["None."]) + [""]
+    lines += button
 
     # print files
     stl = OUT / "stl"
@@ -331,7 +396,17 @@ def main():
             continue
         if name.startswith(("mesh_front", "mesh_bottom", "mesh_top")):   # printed with their tile / plate / cover
             continue
-        if name == "window_bezel_3":                         # printed with window_bezel_1
+        if name in ("window_bezel_3", "power_button_sleeve"):   # printed with window_bezel_1 / the plunger
+            continue
+        if name == "light_power_button":                  # front face on the bed; core + black sleeve, 2 materials
+            r = Rot(Y=-90)
+            sleeve = printed["power_button_sleeve"]
+            whole = r * (part + sleeve)
+            mn = whole.bounding_box().min
+            shift = Pos(-mn.X, -mn.Y, -mn.Z)
+            emit(name, shift * whole, "light_power_button (+ power_button_sleeve: 2 materials, front face down)")
+            export_stl(shift * (r * part), str(stl / f"{name}.stl"))            # the core alone (emit wrote both)
+            export_stl(shift * (r * sleeve), str(stl / "power_button_sleeve.stl"))
             continue
         if name == "window_bezel_1":
             emit("window_bezel_bottom_pair", bezel_pair(part, printed["window_bezel_3"]),
@@ -377,8 +452,10 @@ def main():
     from build123d import Align, Box
     export_stl(Box(64, 64, exterior.FRONT_MESH_T, align=(Align.MIN,) * 3), str(stl / "coupon_mesh.stl"))   # 2 mm solid rim
     export_stl(Pos(2, 2, 0) * Box(60, 60, exterior.FRONT_MESH_T, align=(Align.MIN,) * 3), str(stl / "coupon_mesh_modifier.stl"))
-    for name, part in {**coupon_inserts(), **coupon_sleeves()}.items():
+    for name, part in {**coupon_inserts(), **coupon_sleeves(), **coupon_mx_cutouts()}.items():
         export_stl(place_min(part, 0, 0, 0), str(stl / f"{name}.stl"))
+    for name, part in coupons.items():                    # power button: front face on the bed, like their parts
+        export_stl(place_min(Rot(Y=-90) * part, 0, 0, 0), str(stl / f"{name}.stl"))
     lines += [f"## Printed parts ({len(rows)})", "",
               "Support = faces pointing down steeper than 45° above the bed, in the exported orientation.", "",
               "| Part | Print size (mm) | Support (cm²) |", "|---|---|---|"] + rows

@@ -10,7 +10,7 @@ LED strip behind each.
 from functools import lru_cache
 
 from build123d import (
-    Align, Axis, Cone, Plane, Polyline, Pos, Rot, chamfer, extrude, loft, make_face, offset,
+    Align, Axis, Color, Cone, Plane, Polyline, Pos, Rot, chamfer, extrude, loft, make_face, offset,
 )
 
 from . import params as P
@@ -35,18 +35,43 @@ CH_FL, CH_FR = 0.0, 0.0       # front vertical edges: square
 CH_KL, CH_KR = 0.0, 0.0       # rear vertical edges: square
 FRONT_IN = P.FRONT_FAN_X0                   # inner face of the front panel
 
-# front I/O on the top, just behind the facet (clear of the front fans and the
-# top fans; the module drops into the hollow top cover)
-# power button: a slim chamfered island in the fins (top left) guides a slim
-# rectangular plunger (translucent green PETG, lit from behind) that presses a
-# sub-miniature micro switch (e.g. Omron D2F-01) on the fixed front frame.
-# No wiring in the removable cover. No front ports for now.
+# Power button (no front ports): a slim chamfered island in the fins (top left,
+# flush with the fin fronts so the cover prints flat) guides a slim plunger,
+# 2 mm proud, that presses a Cherry MX2A Blue key switch held behind the fixed
+# front plate. The switch is the end stop (made to be bottomed out); the
+# plunger rests on its stem pressed in a little, so it doesn't rattle and its
+# flange closes the guide gap to light. Two addressable LEDs (WS2812D-F5, own
+# ARGB header) light the plunger from behind; only its front face glows (black
+# sleeve, 2nd material). No wiring in the removable cover.
 BUTTON_Y = 60.0                             # centred on the fin nearest this y (top left, no fan behind)
-BUTTON_Z = (400.0, 446.0)                   # island height
+BUTTON_Z = (398.0, 448.0)                   # island height
 ISLAND_W, ISLAND_CH = 14.0, 3.5             # slim chamfered bar around the fin
 PLUNGER_W, PLUNGER_H, PLUNGER_CH = 5.4, 30.0, 1.5
-BUTTON_TRAVEL = 1.5
-ISLAND_RECESS = 0.0                         # island flush with the fin fronts and the frame (flat front, prints flat); plunger flush too
+PLUNGER_PROUD = 2.0                         # front face proud of the island: the island stops a finger after the click
+PLUNGER_FRONT_CH = 0.6
+PLUNGER_SLEEVE = 0.8                        # opaque side wall (black PETG, multi-material print): only the front face glows
+GUIDE_CLEAR = 0.3
+FLANGE_GROW, FLANGE_TAPER_L, FLANGE_T = 2.0, 2.4, 2.9   # flange 2 mm wider all round, front tapered (40° off the axis:
+                                            # prints front face down without support; seats in a matching taper)
+RETAINER_T = 1.5                            # screwed into the island's back: keeps the plunger in with the cover off
+RETAINER_SCREW_DZ = 20.65                   # 2 x M2 x 6 countersunk self-tapping, above / below the flange pocket
+# Cherry MX2A Blue (MX2A-E1NW, clicky, black housing)
+MX_PRETRAVEL, MX_TRAVEL = 2.2, 4.0          # datasheet
+MX_PRELOAD = 0.8                            # stem pressed in by the plunger at rest (stays well short of the click)
+BUTTON_TRAVEL = MX_TRAVEL                   # flange-to-retainer gap at rest: the switch bottoms out first
+MX_STEM_H = 10.2      # ESTIMATE, measure the real switch: mounting face (plate top) to stem top, unpressed
+                      # (Cherry: 18.5 overall - 3.3 pins - 5.0 plate top to PCB top)
+MX_HOUSING_H = 6.6    # ESTIMATE: mounting face to the top housing's top
+MX_BELOW, MX_PINS = 5.0, 3.3                # mounting face to the housing bottom (= plate top to PCB top), pins
+MX_W, MX_CUTOUT, MX_PLATE_T = 15.6, 14.0, 1.5
+STEM_FREE_X = -9.5                          # free stem top 0.5 behind the plate's front face: nothing sticks out with the cover off
+MX_MOUNT_X = STEM_FREE_X + MX_STEM_H        # switch mounting face (front of the holder's 1.5 mm web)
+TAIL_D = 5.4                                # round like a keycap stem, so it follows the stem into the housing
+# WS2812D-F5 addressable LEDs, chained, above and below the switch
+LED_D, LED_FLANGE_D, LED_FLANGE_T, LED_L = 5.0, 5.8, 1.0, 8.7
+LED_DZ = 12.5
+# switch holder (black PETG) on the plate's back: 2 x M3 x 6 button heads into short heat-set inserts
+HOLDER_W, HOLDER_H, HOLDER_SCREW_DY = 32.0, 40.0, 12.5
 
 
 
@@ -620,6 +645,185 @@ def button_fin_y():
     return min(centres, key=lambda c: abs(c - BUTTON_Y))
 
 
+# --- Power button -------------------------------------------------------------
+# x stack (front to back): plunger front, island face (X_F), guide, tapered
+# flange seat, flange pocket (BUTTON_TRAVEL of free travel), retainer in the
+# island's back, front plate (solid front with the light / tail openings,
+# switch cavity behind), switch holder on the plate's back.
+
+X_PLUNGER_FRONT = X_F - PLUNGER_PROUD
+X_RETAINER = COVER_BACK - RETAINER_T                    # retainer's front face
+X_FLANGE_BACK = X_RETAINER - BUTTON_TRAVEL              # flange back face at rest
+X_FLANGE_FRONT = X_FLANGE_BACK - FLANGE_T
+X_TAIL_END = STEM_FREE_X + MX_PRELOAD                   # = the pressed-in stem top at rest
+X_CAVITY = MX_MOUNT_X - MX_HOUSING_H - 0.3              # front of the switch cavity in the plate
+TAPER_K = FLANGE_TAPER_L / FLANGE_GROW                  # axial mm per radial mm of the flange taper
+
+
+def button_centre():
+    return button_fin_y(), sum(BUTTON_Z) / 2
+
+
+def plunger_outline(g):
+    """(w, h, chamfer) of the plunger outline grown by g all round (a true
+    parallel offset of the chamfered rectangle, so clearances are even)."""
+    return PLUNGER_W + 2 * g, PLUNGER_H + 2 * g, PLUNGER_CH + g * (2 - 2 ** 0.5)
+
+
+def island_outline(g):
+    return ISLAND_W + 2 * g, BUTTON_Z[1] - BUTTON_Z[0] + 2 * g, ISLAND_CH + g * (2 - 2 ** 0.5)
+
+
+def _yz(face, x):
+    """(y, z) sketch -> plane x = const."""
+    return Pos(x, 0, 0) * (Rot(Z=90) * Rot(X=90) * face)
+
+
+def _btn_face(w, h, ch):
+    yf, zc = button_centre()
+    return make_face(Polyline(*_chamfered(yf - w / 2, zc - h / 2, yf + w / 2, zc + h / 2, ch, ch, ch, ch), close=True))
+
+
+def _btn_prism(outline, x0, x1):
+    return Pos(x0, 0, 0) * (Rot(Z=90) * Rot(X=90) * extrude(_btn_face(*outline), amount=x1 - x0))
+
+
+def _btn_taper(o0, x0, o1, x1):
+    return loft([_yz(_btn_face(*o0), x0), _yz(_btn_face(*o1), x1)])
+
+
+def button_plunger():
+    """(core, sleeve). Core (translucent PETG): the bar, the flange with its
+    tapered front and the round tail onto the switch's stem. Sleeve (black
+    PETG, printed with it): the bar's side walls, so only the front face
+    glows. Prints front face down; the flange taper needs no support."""
+    xf, xb, x0 = X_FLANGE_FRONT, X_FLANGE_BACK, X_PLUNGER_FRONT
+    body = _btn_taper(plunger_outline(-PLUNGER_FRONT_CH), x0, plunger_outline(0), x0 + PLUNGER_FRONT_CH)
+    body += _btn_prism(plunger_outline(0), x0 + PLUNGER_FRONT_CH, xf)
+    inner = _btn_prism(plunger_outline(-PLUNGER_SLEEVE), x0 - 1, xf + 1)
+    sleeve = body - inner
+    core = body & inner
+    core += _btn_taper(plunger_outline(0), xf, plunger_outline(FLANGE_GROW), xf + FLANGE_TAPER_L)
+    core += _btn_prism(plunger_outline(FLANGE_GROW), xf + FLANGE_TAPER_L, xb)
+    yf, zc = button_centre()
+    core += cyl("x", ((xb - 0.01 + X_TAIL_END) / 2, yf, zc), TAIL_D / 2, X_TAIL_END - xb + 0.01)
+    return core, sleeve
+
+
+def button_cover_cuts():
+    """(island, cut) for the fin cover: the island around the button's fin,
+    then the guide, the tapered flange seat (the flange's taper extended, so
+    they touch at rest), the flange pocket, the retainer recess and the
+    retainer's two M2 pilot holes."""
+    k, g0, g1 = TAPER_K, GUIDE_CLEAR, FLANGE_GROW + GUIDE_CLEAR
+    xs0, xs1 = X_FLANGE_FRONT + g0 * k, X_FLANGE_FRONT + g1 * k
+    island = _btn_prism(island_outline(0), X_F + FIN_INSET, COVER_BACK)
+    cut = _btn_prism(plunger_outline(g0), X_F - 1, xs0)
+    cut += _btn_taper(plunger_outline(g0), xs0, plunger_outline(g1), xs1)
+    cut += _btn_prism(plunger_outline(g1), xs1, COVER_BACK + 1)
+    cut += _btn_prism(island_outline(-1.0), X_RETAINER, COVER_BACK + 1)
+    yf, zc = button_centre()
+    for s in (-1, 1):
+        cut += cyl("x", (COVER_BACK - 3.5, yf, zc + s * RETAINER_SCREW_DZ), 0.85, 8.0)   # 7.5 deep
+    return island, cut
+
+
+def button_retainer():
+    """Black PETG plate in the island's back (flush with the cover's back
+    face): stops the plunger after BUTTON_TRAVEL with the cover off. Windows
+    for the light and the tail; 2 x M2 x 6 countersunk self-tapping screws."""
+    yf, zc = button_centre()
+    r = _btn_prism(island_outline(-1.2), X_RETAINER, COVER_BACK)
+    xm = (X_RETAINER + COVER_BACK) / 2
+    r -= cyl("x", (xm, yf, zc), TAIL_D / 2 + 0.4, RETAINER_T + 2)
+    for s in (-1, 1):
+        r -= cyl("x", (xm, yf, zc + s * LED_DZ), LED_D / 2 + 0.3, RETAINER_T + 2)
+        z = zc + s * RETAINER_SCREW_DZ
+        r -= cyl("x", (xm, yf, z), 1.1, RETAINER_T + 2)
+        r -= Pos(COVER_BACK - 0.9, yf, z) * (Rot(Y=90) * Cone(1.1, 2.05, 0.95, align=(Align.CENTER, Align.CENTER, Align.MIN)))
+    return r
+
+
+def button_plate_cuts():
+    """(pad, cut) for the front plate. pad: no mesh infill around the button,
+    3 mm beyond the island, so no light gets into the open mesh. cut: the tail
+    hole and the LED bores through the solid front (all inside the island's
+    outline), the switch cavity from the back (wider than the island, hidden
+    behind the solid front) and the holder's two insert holes."""
+    yf, zc = button_centre()
+    m = 3.0
+    pad = box(FRONT_IN - 1, yf - ISLAND_W / 2 - m, BUTTON_Z[0] - m,
+              FRONT_IN + FRONT_MESH_T + 1, yf + ISLAND_W / 2 + m, BUTTON_Z[1] + m)
+    x0 = FRONT_IN - 1
+    cut = cyl("x", ((x0 + X_CAVITY + 0.5) / 2, yf, zc), TAIL_D / 2 + 0.4, X_CAVITY + 0.5 - x0)
+    h = MX_W / 2 + 0.2
+    cut += box(X_CAVITY, yf - h, zc - h, 1, yf + h, zc + h)
+    d = P.INSERT_M3S_L + 0.5                                                     # short M3 inserts: 1.5 mm floor left
+    for s in (-1, 1):
+        z = zc + s * LED_DZ
+        cut += cyl("x", ((x0 - LED_FLANGE_T) / 2, yf, z), LED_D / 2 + 0.1, -LED_FLANGE_T - x0)   # bulb, open to the front
+        cut += cyl("x", (0.0, yf, z), LED_FLANGE_D / 2 + 0.1, 2 * LED_FLANGE_T)                  # flange seat from the back
+        cut += cyl("x", ((-d + 1) / 2, yf + s * HOLDER_SCREW_DY, zc), P.INSERT_M3_D / 2, d + 1)
+    return pad, cut
+
+
+def button_holder():
+    """Switch holder (black PETG) on the plate's back: the MX switch clips into
+    its 1.5 mm web (14 mm cutout); its front face holds the two LEDs' flanges
+    in their seats, the legs pass through slots. 2 x M3 x 6 button heads into
+    short heat-set inserts in the plate."""
+    assert MX_MOUNT_X >= 0, "MX_STEM_H < 9.5: the switch face would sit inside the plate; move STEM_FREE_X forward"
+    yf, zc = button_centre()
+    x1 = MX_MOUNT_X + MX_PLATE_T
+    hd = box(0, yf - HOLDER_W / 2, zc - HOLDER_H / 2, x1, yf + HOLDER_W / 2, zc + HOLDER_H / 2)
+    h, c = MX_W / 2 + 0.2, MX_CUTOUT / 2
+    if MX_MOUNT_X > 0.05:
+        hd -= box(-1, yf - h, zc - h, MX_MOUNT_X, yf + h, zc + h)                 # foot of the top housing
+    hd -= box(-1, yf - c, zc - c, x1 + 1, yf + c, zc + c)
+    for s in (-1, 1):
+        z = zc + s * LED_DZ
+        hd -= box(-1, yf - 2.5, z - 0.6, x1 + 1, yf + 2.5, z + 0.6)              # LED legs
+        hd -= cyl("x", (x1 / 2, yf + s * HOLDER_SCREW_DY, zc), 1.7, x1 + 2)
+    return hd
+
+
+def button_hardware():
+    """The MX switch (stem pressed in by MX_PRELOAD, as at rest), the two LEDs
+    and the screws."""
+    from .shell import METAL
+    yf, zc = button_centre()
+    out = {}
+    xm, h, b = MX_MOUNT_X, MX_W / 2, 6.95
+    xt = xm - MX_HOUSING_H
+    sw = box(xt, yf - h, zc - h, xm, yf + h, zc + h)                             # top housing (envelope)
+    sw += box(xm - 0.01, yf - b, zc - b, xm + MX_BELOW, yf + b, zc + b)          # bottom housing, through the cutout
+    sw += box(X_TAIL_END, yf - 2.0, zc - 0.65, xt + 0.01, yf + 2.0, zc + 0.65)  # stem cross
+    sw += box(X_TAIL_END, yf - 0.65, zc - 2.0, xt + 0.01, yf + 0.65, zc + 2.0)
+    xp = xm + MX_BELOW
+    sw += cyl("x", (xp + 1.49, yf, zc), 2.0, 3.0)                                # centre post
+    for dy, dz in ((-3.81, 2.54), (2.54, 5.08)):                                 # contacts: wires soldered on
+        sw += cyl("x", (xp + MX_PINS / 2 - 0.01, yf + dy, zc + dz), 0.75, MX_PINS)
+    out.update(one("power_switch", sw, METAL))
+    led = Color(0.3, 1.0, 0.35)
+    for i, s in enumerate((-1, 1)):
+        z = zc + s * LED_DZ
+        bulb = LED_L - LED_FLANGE_T
+        lt = cyl("x", (-LED_FLANGE_T - bulb / 2, yf, z), LED_D / 2, bulb)
+        lt += cyl("x", (-LED_FLANGE_T / 2, yf, z), LED_FLANGE_D / 2, LED_FLANGE_T)
+        lt += box(-0.01, yf - 2.15, z - 0.25, 6.0, yf + 2.15, z + 0.25)          # legs DOUT / VDD / GND / DIN, cut after soldering
+        out.update(one(f"power_led_{i + 1}", lt, led))
+    x1 = MX_MOUNT_X + MX_PLATE_T
+    for i, s in enumerate((-1, 1)):
+        z = zc + s * RETAINER_SCREW_DZ
+        scr = Pos(COVER_BACK - 0.9, yf, z) * (Rot(Y=90) * Cone(0.8, 1.9, 0.9, align=(Align.CENTER, Align.CENTER, Align.MIN)))
+        scr += cyl("x", (COVER_BACK - 0.9 - 2.55 + 0.01, yf, z), 0.8, 5.1)       # M2 x 6 countersunk self-tapping (core)
+        out.update(one(f"button_screw_{i + 1}", scr, METAL))
+        y = yf + s * HOLDER_SCREW_DY
+        hs = cyl("x", (x1 + 0.825, y, zc), 2.85, 1.65) + cyl("x", (x1 - 3.0 + 0.01, y, zc), 1.5, 6.0)   # M3 x 6 button head
+        out.update(one(f"button_holder_screw_{i + 1}", hs, METAL))
+    return out
+
+
 # front cover screws (y, z) into the front-face slots: left post, front bar,
 # right post, front bottom / top rails
 FRONT_COVER_SCREWS = [(S / 2, 60.0), (S / 2, 410.0), (P.TRAY_Y - S / 2, 60.0), (P.TRAY_Y - S / 2, 410.0),
@@ -689,10 +893,9 @@ def front_panel():
     for y in EDGE_MAG_Y:                                                       # magnets in the top / bottom edge
         for z0, z1 in ((H - EDGE_MAG[2], H + 0.01), (-0.01, EDGE_MAG[2])):
             fc -= box(FRONT_IN / 2 - EDGE_MAG[1] / 2, y - EDGE_MAG[0] / 2, z0, FRONT_IN / 2 + EDGE_MAG[1] / 2, y + EDGE_MAG[0] / 2, z1)
-    yf = button_fin_y()
-    sw = box(FRONT_IN - 1, yf - 4, BUTTON_Z[0] + 6, 1, yf + 4, BUTTON_Z[1] - 6)   # switch lever + LED window
-    fc -= sw
-    mesh -= sw
+    pad, cut = button_plate_cuts()                                             # power button: solid round it, light-tight
+    mesh -= pad
+    fc -= cut
     for y, z in FRONT_DOWELS:                                                  # teardrop holes (tip to the back = up in the print)
         r = DOWEL_D / 2 + 0.05
         k = r / 2 ** 0.5
@@ -742,25 +945,18 @@ def front_panel():
         cover -= inner & box(X_F - 1, Y_L - 1, Z_BOT - 1, X_F + FIN_INSET, Y_R + 1, Z_TOP + 1)   # blades behind the frame face
     for y, z in MAG_POS:
         cover -= cyl("x", (COVER_BACK - MAGNET[1] / 2 + 0.01, y, z), MAGNET[0] / 2, MAGNET[1])
-    # power button: slim chamfered island around one fin + slim plunger
-    yf = button_fin_y()
-    zb0, zb1 = BUTTON_Z
-    zc = (zb0 + zb1) / 2
-    xf = X_F + FIN_INSET
-
-    def yz_prism(w, h, ch, x0, x1):
-        f = make_face(Polyline(*_chamfered(yf - w / 2, zc - h / 2, yf + w / 2, zc + h / 2, ch, ch, ch, ch), close=True))
-        return Pos(x0, 0, 0) * (Rot(Z=90) * Rot(X=90) * extrude(f, amount=x1 - x0))
-
-    cover += yz_prism(ISLAND_W, zb1 - zb0, ISLAND_CH, xf + ISLAND_RECESS, COVER_BACK)
-    cover -= yz_prism(PLUNGER_W + 0.6, PLUNGER_H + 0.6, PLUNGER_CH, xf - 1, COVER_BACK + 1)          # guide
-    cover -= yz_prism(PLUNGER_W + 4.6, PLUNGER_H + 4.6, PLUNGER_CH, COVER_BACK - 4, COVER_BACK + 1)  # flange pocket
+    # power button: island around one fin, guide, flange seat and pocket, retainer recess
+    island, cut = button_cover_cuts()
+    cover += island
+    cover -= cut
     for z in FRONT_SPLIT_Z:                                   # seams shown as deliberate grooves
         cover -= _seam_groove(z)
     out.update(split("front_cover", cover, ys=[(Y_L + Y_R) / 2], zs=FRONT_SPLIT_Z))   # y 139: centre of the case and of the middle blade; z on the ribs
-    plunger = yz_prism(PLUNGER_W, PLUNGER_H, PLUNGER_CH, xf, COVER_BACK - 2)   # flush with the fin fronts, proud of the recessed island
-    plunger += yz_prism(PLUNGER_W + 4, PLUNGER_H + 4, PLUNGER_CH, COVER_BACK - 3.8, COVER_BACK - 2)   # stop flange
-    out.update(light("light_power_button", plunger))                           # translucent: glows from the LED behind
+    core, sleeve = button_plunger()
+    out.update(light("light_power_button", core))                              # translucent: lit by the LEDs behind
+    out.update(one("power_button_sleeve", sleeve))                             # black side walls, printed with it
+    out.update(one("button_retainer", button_retainer()))
+    out.update(one("button_switch_holder", button_holder()))
     return out
 
 

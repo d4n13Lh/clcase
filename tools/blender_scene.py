@@ -94,7 +94,7 @@ MAT = {
 BOARD_MAT = {"motherboard_heatsinks": "mb_heatsink", "motherboard_trim": "mb_trim", "motherboard_metal": "mb_metal",
              "motherboard_connectors": "mb_plastic", "motherboard_caps": "mb_gold", "motherboard_led": "mb_led"}
 
-ACCENT_NAMES = ("tray_strip", "gpu_support_pillar", "gpu_support_cradle", "power_button")
+ACCENT_NAMES = ("tray_strip", "gpu_support_pillar", "gpu_support_cradle")
 
 
 # outer, mainly decorative printed parts (shown white); structural/internal
@@ -121,7 +121,7 @@ def classify(name):
         return "Case", "acrylic"
     if n.startswith(("front_light_strip", "light_")):
         return "Case", "light"
-    if n.startswith("led_strip"):
+    if n.startswith(("led_strip", "power_led")):
         return "Hardware", "light"
     if n.startswith(ACCENT_NAMES):
         return "Case", "accent"
@@ -144,9 +144,9 @@ def classify(name):
         return "Hardware", "gpu"
     if n.startswith("radiator") and "frame" not in n:
         return "Hardware", "rad"
-    if n.startswith("pump") or re.match(r"^psu(\.\d+)?$", n):         # the PSU itself, not its printed bracket / cradle
+    if n.startswith(("pump", "power_switch")) or re.match(r"^psu(\.\d+)?$", n):         # the PSU itself, not its printed bracket / cradle
         return "Hardware", "dark"
-    if n.endswith("_steel") or n.startswith(("front_io_module", "power_microswitch", "gpu_screw", "win_magnet")):
+    if n.endswith("_steel") or n.startswith(("front_io_module", "button_screw", "button_holder_screw", "gpu_screw", "win_magnet")):
         return "Hardware", "steel"
     if n.startswith("riser_"):
         return "Hardware", "riser"
@@ -163,7 +163,7 @@ for cname in ("Case", "Carriers", "Hardware", "Frame", "Envelopes"):
 
 # Case sub-groups (child collections of "Case")
 CASE_MODULES = [
-    ("Front", ("front_cover", "mesh_cover_front", "mesh_front", "light_power", "dowel_front")),
+    ("Front", ("front_cover", "mesh_cover_front", "mesh_front", "light_power", "power_button", "button_", "dowel_front")),
     ("Top", ("top_cover", "top_fan_plate", "mesh_top", "light_top")),
     ("Left panel", ("left_panel", "dowel_left")),
     ("Window", ("window_bezel", "acrylic", "light_window", "dowel_window")),
@@ -206,7 +206,7 @@ HARDWARE_GROUPS = [
     ("Floor fans", ("floor_fan",)),
     ("Top fans", ("top_fan",)),
     ("LED strips", ("led_strip",)),
-    ("Small parts", ("win_magnet", "power_microswitch", "front_io_module")),
+    ("Small parts", ("win_magnet", "power_switch", "power_led", "button_screw", "button_holder_screw", "front_io_module")),
 ]
 _hw_groups = {}
 
