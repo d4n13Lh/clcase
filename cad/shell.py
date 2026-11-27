@@ -370,6 +370,9 @@ def sleeves(frame_parts):
     return out
 
 
+RAIL_COVER_X = (40.0, 110.0)          # cover_top_tray_rail: M5 button heads into its slot
+
+
 def rail_covers():
     """Printed covers over aluminium that would show through the window, each
     fixed with 2 M5 button heads into drop-in T-nuts in the covered face's slot:
@@ -380,7 +383,7 @@ def rail_covers():
     t, c = 2.0, 0.2
     y0 = P.TRAY_Y + c
     strip = box(S, y0, H - S, 130.0, y0 + t, H)
-    for x in (40.0, 110.0):
+    for x in RAIL_COVER_X:
         strip -= cyl("y", (x, y0 + t / 2, H - S / 2), P.M5_CLEAR / 2, t + 2)
     out.update(one("cover_top_tray_rail", strip))
     return out

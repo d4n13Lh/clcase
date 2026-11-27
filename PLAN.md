@@ -213,57 +213,8 @@ All test prints (13: files, what each decides, pass criteria) and the log of res
 
 ---
 
-## 6. Bill of materials (draft)
-| Item | Qty | Notes |
-|---|---|---|
-| Filament: PETG-CF black (body, brackets, carrier, sled) | ? kg | estimate from the slicer once the test prints are done |
-| Filament: PETG neon green + translucent green | ? kg | accents, grommet strips, light inserts, power plunger core |
-| Filament: TPU black | small | feet pads, PSU pad, GPU support pads, floor cover pad |
-| M3 heat-set inserts (standard 5.7 mm, Ø4 hole) | 15 | GPU carrier 13, PSU cradle 2 (also in their rows below); the sled uses the short ones |
-| M3 screws | | per module in the rows below |
-| Sled: brass standoffs M3 × 6 female-female, 5.5 mm hex | 9 | on the tray; ATX nominal is 6.35, the board sits 0.35 mm lower |
-| Sled: M3 × 8 countersunk ISO 10642 | 9 | standoffs, from the tray's back, flush |
-| Sled: M3 × 4 pan / button head | 9 | board into the standoffs (longer ones meet the back screws) |
-| Sled: dowel pins Ø4 × 20 | 4 | tile seam (glued) |
-| Sled: short M3 heat-set inserts (≤ 4 mm long, Ø4 hole) | 9 | grommet strips (6) and floor-cover ledge (3); the 5 mm plate is too thin for the 5.7 mm ones |
-| Sled: M3 × 6 button head / M3 × 6 countersunk | 6 / 3 | grommet strips / ledge |
-| Sled: M5 button head + drop-in T-nuts | 5 | into the tray posts' front slots (rear two with a ball-end hex key) |
-| Earth bond: 1.5 mm² green-yellow wire, ring terminals M5 / No. 6 | 1 | PSU housing screw → frame T-nut (the printed PSU bracket doesn't earth the frame) |
-| PSU screws (6-32 UNC, countersunk) | 4 | |
-| Top covers: magnets 10 × 3 mm / 10 × 2 mm N52 | 12 / 12 | 12 pairs: bosses under the covers ↔ the top fan plate |
-| Fin cover: block magnets 10 × 5 × 3 mm N52 | 8 | 4 pairs: front plate's top / bottom edges ↔ the cover (2 more pairs under consideration, §8) |
-| Front plate: dowel pins Ø3 × 16 | 8 | z seams |
-| Base: magnets 10 × 3 mm | 20 | 10 pairs: bottom plate ↔ floor tiles (6) / floor brackets (4) |
-| Base: dowel pins Ø3 × 16 | 7 | floor tile seams |
-| Base: M5 button head + T-nut | 13 + 4 + 4 | floor tiles (from below), floor beam (from above), PSU cradle (side slots) |
-| Base: M4 heat-set inserts + M4 × 12 | 4 | GPU support pillar on the floor beam |
-| Base: M3 heat-set inserts + M3 × 12 | 2 | floor tile's left band into the PSU cradle |
-| Rear panel: M5 countersunk + T-nuts | 13 | 4 tiles into the rear posts / rails / post_tray_rear |
-| Left panel: M5 countersunk + T-nuts | 16 | 4 tiles into the front-left post, left bar (shared), rear-left post, left rails |
-| Left panel: dowel pins Ø3 × 16 | 10 | horizontal seam (rims, ribs, bar strip) and the bar seam |
-| Power switch: Cherry MX2A Blue (MX2A-E1NW), plate mount | 1 | in the button's switch holder (D8); 2 wires to F_PANEL PWR_SW; no front ports |
-| Power button LEDs: WS2812D-F5 (5 mm through-hole, addressable) | 2 | chained, above / below the switch; on their own 3-pin ARGB Gen2 header |
-| Power button: 3-pin ARGB extension cable | 1 | header → button (5 V, data, GND) |
-| Power button: M2 × 6 countersunk self-tapping (DIN 7982) | 2 | retainer into the island |
-| Power button: short M3 heat-set inserts + M3 × 6 button head | 2 + 2 | switch holder onto the front plate's back |
-| 120 mm RGB PWM radiator fans | 3 | high static pressure, same lighting connector as the 140s |
-| 140 mm RGB PWM fan (same model as existing) | 1 | for the 3rd front fan |
-| PCIe riser | 1 | **to choose** (§8); modelled: be quiet! Riser Cable 5.0 (BGA15), 180 mm |
-| GPU mount: M3 heat-set inserts (Ruthex) | 13 | 4 in the carrier's ledge, 9 in the arm (riser adapter) |
-| GPU mount: M3 × 6 button head ISO 7380, black | 4 | bracket tabs / blanking cover |
-| GPU mount: M5 countersunk + T-nuts | 4 | carrier to post_tray_rear and post_rear_right |
-| GPU support: M6 × 20 + M6 heat-set insert, 4 × M3 × 10 + nuts | 1 set | cradle adjuster, pillar through the floor cover |
-| **Frame** | | |
-| 2020 profile, Nut 6 B-type, black anodised, cut to length, both ends tapped M5 | 19 pcs, 6.82 m | 4 × 470, 3 × 430, 6 × 390, 1 × 258, 4 × 240, 1 × 90 (cut list in `build/report.md`) |
-| 3-way corner connectors 2020 (or angle brackets ~24) | 8 | for the box corners |
-| T-nuts / Hammermuttern Nut 6, M4 or M5 | ~100 | spring-loaded type can be added after assembly |
-| Button-head screws ISO 7380, black, M4/M5 × 8–12 | ~100 | |
-| Suppliers to check (CH delivery, customs) | | DE: Dold Mechatronik, Motedis, alu-verkauf.de · CH: waerchzueg.ch · buy profile + nuts + brackets from one system/shop |
-| Acrylic window panel | 1 | 4 mm clear, laser-cut 425 × 459 mm to the hull outline (`acrylic_window`), no holes |
-| Window: clear VHB tape 0.5 mm (e.g. 3M 4905), 12 mm wide | ~3.5 m | acrylic into the bezel ring's rebate, strips beside the light lines (not over them) |
-| Window: block magnets 10 × 5 × 3 mm N52 | 8 | 4 pairs: ring rim above the acrylic ↔ top fan plate's edge |
-| Window: dowel pins Ø3 × 16 | 2 | ring's x seam (top strip, bottom rim) |
-| LED strip: 5 V addressable COB, 5 mm wide (WS2812B type) | ~1.2 m | light lines: window rear 395 + bottom 370 + top 360 mm; 3-pin ARGB header (check its current rating) |
+## 6. Bill of materials
+**[BOM.md](BOM.md)**, generated from the model by every build (`cad/bom.py`): frame and cut list, every screw by size and length with where it goes, T-nuts, inserts, dowels, magnets, electrical and lighting, window, consumables (filament as a solid-model upper bound), all printed parts with material and print size, what is already owned, open items and suppliers. `build/report.md` → BOM check confirms that every modelled hardware part is listed and the counts match.
 
 ---
 

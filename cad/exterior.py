@@ -494,6 +494,14 @@ def base_parts():
 
 # --- Top -----------------------------------------------------------------
 
+def top_plate_bolts():
+    """RAIL_BOLTS that the top fan plate uses: not under a top bracket's pocket."""
+    from .brackets import bracket_footprints
+    fps = [f.bounding_box() for f in bracket_footprints("top")]
+    return [(x, y) for x, y in RAIL_BOLTS
+            if not any(b.min.X - 6 < x < b.max.X + 6 and b.min.Y - 6 < y < b.max.Y + 6 for b in fps)]
+
+
 def top_fan_plate():
     """Continuous top plate on the top rails (10 mm), bolted (M5 heads in
     counterbores). Pockets underneath take the top fan brackets, openings
@@ -507,10 +515,7 @@ def top_fan_plate():
         p -= fp & box(-1000, -1000, -1000, 1000, 1000, H + 5.3)               # pocket only up to 0.3 above the bracket
     for xc in FLOOR_TOP_FAN_XC:
         p -= cyl("z", (xc, SIDE_FAN_YC, H + t / 2), P.FAN140 / 2 - 4, t + 2)
-    for x, y in RAIL_BOLTS:
-        if any(f.bounding_box().min.X - 6 < x < f.bounding_box().max.X + 6 and
-               f.bounding_box().min.Y - 6 < y < f.bounding_box().max.Y + 6 for f in fps):
-            continue
+    for x, y in top_plate_bolts():
         p -= cyl("z", (x, y, H + t / 2), P.M5_CLEAR / 2, t + 2)
         p -= cyl("z", (x, y, top - 3.5 + 0.01), 5.3, 7.0)                   # head 7 mm deep
     for x, y in TOP_MAGS:

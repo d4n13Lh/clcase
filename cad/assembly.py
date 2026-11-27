@@ -15,7 +15,7 @@ from pathlib import Path
 from build123d import Color, Compound, Plane, Pos, Rot, export_gltf, export_step, export_stl, mirror
 
 from . import params as P
-from . import board, brackets, cooler, coupons, exterior, shell
+from . import board, bom, brackets, cooler, coupons, exterior, shell
 from . import printed as printed_mod
 from .frame import build_frame
 from .parts import block, fan, fan_ring, place_min
@@ -305,6 +305,8 @@ def main():
     floating = frame_check(frame)
     button = button_check(printed, hw)
     cut_coupons = coupons.cut_coupons(printed)                  # design coordinates, exported after the parts
+    bill, bill_rows, _ = bom.build(printed, frame, cut)          # BOM.md, written after the export (print sizes)
+    bill_check = bom.bom_check(bill, hw)
     frame = [to_world(f) for f in frame]
     comps, printed, hw = ({k: to_world(v) for k, v in d.items()} for d in (comps, printed, hw))
 
@@ -355,6 +357,7 @@ def main():
     lines += ["## Outside the hull", ""] + (outside or ["None."]) + [""]
     lines += ["## Frame members touching fewer than 2 others", ""] + (floating or ["None."]) + [""]
     lines += button
+    lines += bill_check
 
     # print files
     stl = OUT / "stl"
@@ -362,11 +365,13 @@ def main():
     for old in stl.glob("*.stl"):
         old.unlink()
     rows, too_big, supported = [], [], []
+    sizes = {}                                            # print size per exported part (BOM.md)
     rots = {}                                             # print rotation per part (the cut coupons use them)
 
     def emit(name, flat, label=None, mesh=False, extra=()):
         """extra: bodies printed with the part (overlapping, merged by the slicer)."""
         s = flat.bounding_box().size
+        sizes[name] = s
         a = None if mesh else support_area(flat)
         rows.append(f"| {label or name} | {s.X:.0f} × {s.Y:.0f} × {s.Z:.0f} | {'mesh' if a is None else f'{a:.0f}'} |")
         if max(s.X, s.Y) > BED or s.Z > BED:
@@ -471,6 +476,7 @@ def main():
     lines += ["", "Too big for the printer: " + (", ".join(ctoo) if ctoo else "none"), ""]
 
     report = "\n".join(lines) + "\n"
+    bom.write(OUT.parent / "BOM.md", bill, bill_rows, None, printed, sizes)
     (OUT / "report.md").write_text(report)
     print(report)
 
