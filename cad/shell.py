@@ -393,6 +393,24 @@ def hardware():
         out.update(one(f"dowel_base_{i+1}", cyl(ax, (x, y, -FLOOR_T / 2), DOWEL_D / 2, DOWEL_L), METAL))
     for i, (ax, x, y, z) in enumerate(LEFT_DOWELS):                # ... and the left panel's
         out.update(one(f"dowel_left_{i+1}", cyl(ax, (x, y, z), DOWEL_D / 2, DOWEL_L), METAL))
+    # window module: dowels in its ring, block-magnet pairs (ring <-> top fan plate edge)
+    from .exterior import (LED_T, LED_W, TOP_LINE_Y, WIN_DOWELS, WIN_LINE_BOTTOM, WIN_LINE_REAR, WIN_MAG,
+                           WIN_MAG_X, WIN_MAG_Z)
+    for i, (ax, x, y, z) in enumerate(WIN_DOWELS):
+        out.update(one(f"dowel_window_{i+1}", cyl(ax, (x, y, z), DOWEL_D / 2, DOWEL_L), METAL))
+    for i, x in enumerate(WIN_MAG_X):
+        for side, y0 in (("bezel", W + 0.1), ("plate", W - 3.1)):
+            out.update(one(f"win_magnet_{side}_{i+1}", box(x - 5, y0, WIN_MAG_Z - 2.5, x + 5, y0 + 3, WIN_MAG_Z + 2.5), METAL))
+    # 5 mm COB LED strips: in the window-side profile slots (on the slot floor),
+    # and on the top fan plate under the top light line
+    led = Color(0.3, 1.0, 0.35)
+    xr, zr0, zr1 = WIN_LINE_REAR
+    zb, xb0, xb1 = WIN_LINE_BOTTOM
+    ys = W - P.SLOT_DEPTH + 0.1
+    out.update(one("led_strip_window_rear", box(xr - LED_W / 2, ys, zr0, xr + LED_W / 2, ys + LED_T, zr1), led))
+    out.update(one("led_strip_window_bottom", box(xb0, ys, zb - LED_W / 2, xb1, ys + LED_T, zb + LED_W / 2), led))
+    out.update(one("led_strip_top", box(40, TOP_LINE_Y - LED_W / 2, H + P.TOP_PLATE_T, 400, TOP_LINE_Y + LED_W / 2,
+                                        H + P.TOP_PLATE_T + LED_T), led))
     # GPU bracket screws: M3 x 6 button heads into inserts in the carrier's ledge
     # (position 0 holds a blanking cover with a 1.7 mm tab)
     bx = P.GPU_BRACKET_X

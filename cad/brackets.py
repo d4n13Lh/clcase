@@ -218,14 +218,14 @@ def bracket_footprints(kind, clear=0.3):
 
 
 # --- mesh inlays (2-3 per side, covering the side) ------------------------------
-# top / bottom: 4 identical, 162 x 236 (two side by side, gap at the centre seam
+# top: 2 identical, 162 x 230 (side by side, gap at the centre seam
 # for the top-cover magnets). The front mesh is part of the front plate (exterior.py).
 IN_T = 3.6
 IN_RIM = 8.0
 MESH_BAR, MESH_PITCH, MESH_LAYER = 0.6, 2.0, 1.0
 IN_POCKET = IN_T + 0.1
-TB_SIZE = (162.0, 236.0)                      # (along x, along y)
-TB_Y = (22.0, 258.0)                          # inside the top cover's rims / the flat bottom
+TB_SIZE = (162.0, 230.0)                      # (along x, along y)
+TB_Y = (22.0, 252.0)                          # inside the top cover's rims, clear of the top light strip's LED strip (y 253.8..258.8)
 TOP_INLAY_X = [(38.0, 200.0), (230.0, 392.0)]         # = the vent field x 38..392, clear of the seam magnets (x 206 / 224)
 
 

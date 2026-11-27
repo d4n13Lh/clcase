@@ -10,7 +10,7 @@ LED strip behind each.
 from functools import lru_cache
 
 from build123d import (
-    Align, Axis, Cone, Polyline, Pos, Rot, chamfer, extrude, loft, make_face, offset,
+    Align, Axis, Cone, Plane, Polyline, Pos, Rot, chamfer, extrude, loft, make_face, offset,
 )
 
 from . import params as P
@@ -193,12 +193,16 @@ def _split_free(free, seams_u=(), seams_v=(), band=SEAM_BAND):
 
 
 def slant_vents(free, w0, w1, axis="x", w=7.0, h=34.0, slant=12.0, pitch_u=14.0, pitch_v=42.0,
-                seams_u=(), seams_v=(), band=SEAM_BAND):
+                seams_u=(), seams_v=(), band=SEAM_BAND, bevel_face=None):
     """Parallelogram slots (MODCASE-style) through w0..w1 along `axis`.
 
     (u, v) are the in-plane axes in xyz order without `axis`. Slots are h
     long along v and lean toward +u; only whole slots inside one of the free
-    (u0, v0, u1, v1) rectangles are kept, centred in each rectangle."""
+    (u0, v0, u1, v1) rectangles are kept, centred in each rectangle.
+    bevel_face (axis "y" only): the slots run through the wall at 45° in u,
+    with their outline exact on this visible face, so a panel printed standing
+    on its u end (slots lying almost flat) prints them without supports."""
+    lean = 0.0 if bevel_face is None else 1.0
     tool = None
     for u0, v0, u1, v1 in _split_free(free, seams_u, seams_v, band):
         nu = int((u1 - u0 - w - slant) // pitch_u) + 1
@@ -210,8 +214,10 @@ def slant_vents(free, w0, w1, axis="x", w=7.0, h=34.0, slant=12.0, pitch_u=14.0,
         for j in range(nv):
             for i in range(nu):
                 u, v = ou + i * pitch_u, ov + j * pitch_v
+                if lean:                             # outline shifts lean·t through the wall; exact on the visible face
+                    u -= lean * (w1 - bevel_face)
                 prism = extrude(make_face(Polyline((u, v), (u + w, v), (u + w + slant, v + h), (u + slant, v + h), close=True)),
-                                amount=w1 - w0)
+                                amount=(w1 - w0) * (1 + lean * lean) ** 0.5, dir=(lean, 0, 1))
                 if axis == "x":                      # (u, v) = (y, z)
                     cell = Pos(w0, 0, 0) * (Rot(Z=90) * Rot(X=90) * prism)
                 elif axis == "y":                    # (u, v) = (x, z)
@@ -234,6 +240,56 @@ RAIL_BOLTS = ([(x, S / 2) for x in (40, 110, 170, 250, 320, 390)]
               + [(x, W - S / 2) for x in (40, 110, 170, 250, 320, 390)]
               + [(S / 2, y) for y in (100, 180)] + [(D - S / 2, y) for y in (100, 180)])
 PLATE_SEAMS_X = [130.0, 270.0]      # between / beside the 140 mm fans (fans at x 130..270, 270..410)
+# 45° chamfer on the top fan plate's two side top edges, filled by the side
+# panels: their chamfer strip necks down to 1.4 mm at the plate's corner
+# without it, 3.5 mm with it (the M5 counterbores at y 10 / 270 keep 1.7 mm)
+PLATE_CH = 3.0
+
+
+def _prism_x(pts_yz, x0, x1):
+    """Prism along x from a (y, z) polygon."""
+    return extrude(Plane.YZ.offset(x0) * make_face(Polyline(*pts_yz, close=True)), amount=x1 - x0)
+
+
+def plate_chamfer(side, cut=False):
+    """The plate's chamfer triangle on the left (y 0) or window (y W) top edge,
+    as a prism over the plate's length. cut=True grows it outward (no slivers)."""
+    top, c, e = H + P.TOP_PLATE_T, PLATE_CH, (1.0 if cut else 0.0)
+    if side == "window":
+        pts = [(W - c - e, top + e), (W + e, top - c - e), (W + e, top + e)]
+    else:
+        pts = [(-e, top - c - e), (c + e, top + e), (-e, top + e)]
+    return _prism_x(pts, -e, D + e)
+
+
+# window module: the acrylic is bonded (VHB) onto the bezel ring; the ring stands
+# on the skirt, snaps into the posts' slots at the bottom and is pulled onto the
+# top fan plate's edge by magnet pairs at the top
+VHB_T = 0.5                                   # clear VHB tape under the acrylic
+WIN_MAG = (10.2, 3.2, 5.2)                    # 10 x 5 x 3 mm block magnets: pocket along x, depth (y), along z
+WIN_MAG_X = (60.0, 160.0, 300.0, 400.0)       # clear of the plate seams (x 130 / 270)
+WIN_MAG_Z = 473.0                             # in the bezel's rim above the acrylic / the plate's edge (z 470..477)
+WIN_PEGS = [(S / 2, 20.0), (D - S / 2, 20.0)]  # snap pegs into the front / rear right posts' outer slots
+WIN_DOWELS = [("x", D / 2, 270.0, 485.0), ("x", D / 2, 283.0, 1.5)]   # across the x seam: in the top strip and the bottom rim
+# light strips under the acrylic, centred on the profile slots: a 5 mm COB
+# LED strip lies in the slot, the translucent insert's stem sits in the slot opening
+WIN_LINE_REAR = (D - S / 2, 45.0, 440.0)      # x (rear right post slot), z0, z1
+WIN_LINE_BOTTOM = (S / 2, 30.0, 400.0)        # z (bottom right rail slot), x0, x1
+LED_W, LED_T = 5.0, 2.0
+TOP_LINE_Y = 256.3                            # top light strip centre (y), LED strip on the top fan plate under it
+TOP_LED_HOLE = (120.0, TOP_LINE_Y)            # its cable goes down through the plate here (clear of the bracket pockets)
+
+
+def slot_peg_y(x, z, face_y, along="z"):
+    """Split snap peg pointing -y into a profile slot whose face is at face_y:
+    neck through the 6.2 opening, barbs behind the lips, split along the slot
+    so the halves flex across it (same as the floor covers' pegs)."""
+    peg = cyl("y", (x, face_y - 2.5, z), 2.8, 5.0)
+    peg += Pos(x, face_y - 5, z) * (Rot(X=-90) * Cone(3.0, 3.8, 1.5, align=(Align.CENTER, Align.CENTER, Align.MIN)))
+    peg += cyl("y", (x, face_y - 3.5 + 0.55, z), 3.8, 1.1)
+    if along == "z":
+        return peg - box(x - 0.75, face_y - 6, z - 6, x + 0.75, face_y - 0.5, z + 6)
+    return peg - box(x - 6, face_y - 6, z - 0.75, x + 6, face_y - 0.5, z + 0.75)
 
 
 def fan_hole_xy(xc, yc, pattern=P.FAN140_HOLES):
@@ -435,6 +491,11 @@ def top_fan_plate():
         p -= cyl("z", (x, y, top - 3.5 + 0.01), 5.3, 7.0)                   # head 7 mm deep: below the inlay rebates
     for x, y in TOP_MAGS:
         p -= cyl("z", (x, y, top - TOP_MAG_PLATE[1] / 2 + 0.01), TOP_MAG_PLATE[0] / 2, TOP_MAG_PLATE[1])
+    p -= plate_chamfer("left", cut=True) + plate_chamfer("window", cut=True)   # the side panels fill these
+    mx, my, mz = WIN_MAG
+    for x in WIN_MAG_X:                                                      # window module magnets, in the plate's edge
+        p -= box(x - mx / 2, W - my, WIN_MAG_Z - mz / 2, x + mx / 2, W + 0.01, WIN_MAG_Z + mz / 2)
+    p -= cyl("z", (TOP_LED_HOLE[0], TOP_LED_HOLE[1], H + t / 2), 3.0, t + 2)   # top light strip's cable, down into the case
     return split("top_fan_plate", clip(p), xs=PLATE_SEAMS_X, ys=[110])
 
 
@@ -450,7 +511,7 @@ def top_cover():
     # the light line and the print seam; where no fan is below, the dark top
     # fan plate shows through
     edge = 6.0
-    yl, yr = fy0 + edge, fy1 - 12.0                          # window side: room for the light line
+    yl, yr = fy0 + edge, fy1 - 20.0                          # window side: room for the light line, its baffle and LED strip
     xf, xr = TOP_SLOT_X
     p -= slant_vents([(xf, yl, xr, yr)], Z_PLATE - 1, Z_TOP + 1, axis="z", h=36.0, pitch_v=43.0,
                      seams_u=[TOP_SEAM_X], band=TOP_SEAM_BAND)
@@ -464,9 +525,13 @@ def top_cover():
     for pr_o, pr_i in zip(inlay_box("mesh_inlay_top", grow=-0.5, t0=-40, t1=0.05),
                           inlay_box("mesh_inlay_top", grow=-(IN_RIM - 1.0), t0=-41, t1=1.0)):
         p += clip((pr_o - pr_i) & box(-1000, -1000, Z_PLATE - 0.09, 1000, 1000, zs_ + 0.5))   # just touches the inlay (top at -0.1)
-    # light line along the window-side edge of the flat top
-    line = box(40, fy1 - 9, Z_TOP - 3, 400, fy1 - 5, Z_TOP + 1)
-    p -= line
+    # light line along the window-side edge of the flat top: a T through the
+    # skin (pushed in from below, glued), lit by a COB strip on the fixed top fan
+    # plate 11 mm below; a baffle wall keeps the light out of the slots
+    yc, zs0 = TOP_LINE_Y, Z_TOP - skin
+    line = box(40, yc - 2, Z_TOP - 3, 400, yc + 2, Z_TOP) + box(40, yc - 3, zs0 - 1, 400, yc + 3, Z_TOP - 3)
+    p -= box(39.95, yc - 2.05, Z_TOP - 3.05, 400.05, yc + 2.05, Z_TOP + 1) + box(39.95, yc - 3.05, zs0 - 1.05, 400.05, yc + 3.05, Z_TOP - 2.95)
+    p += box(40, yc - 4.4, Z_PLATE + 0.6, 400, yc - 3.1, zs0 + 0.01)        # baffle
     out = split("top_cover", p, xs=[TOP_SEAM_X])
     out.update(split("light_top", clip(line), xs=[TOP_SEAM_X], color=ACCENT_TRANS))
     return out
@@ -757,13 +822,22 @@ def left_panel():
     the radiator screws' heads sit in the hollow."""
     p = clip(box(FRONT_IN, Y_L - 1, -P.FLOOR_PLATE_T, D, 0, Z_PLATE))      # from the front panel: no corner gap
     p += _top_strip(Y_L - 1, Y_L + CH_TL)                                    # carries the top-left chamfer
-    hollow = box(FRONT_IN + 30, Y_L + 3, 30, D - 30, 1, H - 30)             # hollow: 3 mm skin, rims carry the chamfers
+    p += plate_chamfer("left")                                               # fills the top fan plate's chamfer
+    hx0, hx1, hz0, hz1 = FRONT_IN + 30, D - 30, 30.0, H - 30
+    hollow = box(hx0, Y_L + 3, hz0, hx1, 1, hz1)                             # hollow: 3 mm skin, rims carry the chamfers
     hollow -= box(P.LEFT_BAR_X, Y_L, 0, P.LEFT_BAR_X + S, 2, H)             # solid over the left bar
     hollow -= box(FRONT_IN, Y_L, LEFT_SEAM[1] - SEAM_BAND, D, Y_L + 7, LEFT_SEAM[1] + SEAM_BAND)   # seam ribs
+    # 45° ends: the tiles print standing on their front / rear edge, where the
+    # hollow's ends would be 7 mm flat ceilings
+    ys, yo = Y_L + 3 - 0.01, 1.0
+    for xe, sgn in ((hx0, -1), (P.LEFT_BAR_X, 1), (P.LEFT_BAR_X + S, -1), (hx1, 1)):
+        k = yo - ys
+        tri = [(xe - sgn * k, ys), (xe + sgn * 0.01, ys), (xe + sgn * 0.01, yo)]
+        hollow -= extrude(Plane.XY.offset(hz0 - 1) * make_face(Polyline(*tri, close=True)), amount=hz1 - hz0 + 2)
     p -= hollow
     p -= slant_vents([(P.RAD_X0 + 6, P.RAD_Z0 + 8, P.RAD_X0 + P.RAD_W - 6, P.RAD_Z0 + P.RAD_L - 8),   # radiator exhaust
                       (D - P.PSU_L + 8, S + 6, D - S - 5, S + P.PSU_W - 6)],                         # PSU intake
-                     Y_L - 2, 1, axis="y", seams_u=[LEFT_SEAM[0]], seams_v=[LEFT_SEAM[1]])
+                     Y_L - 2, 1, axis="y", seams_u=[LEFT_SEAM[0]], seams_v=[LEFT_SEAM[1]], bevel_face=Y_L)
     for x, z in LEFT_SCREWS:
         p -= cyl("y", (x, Y_L / 2, z), P.M5_CLEAR / 2, 14)
         p -= Pos(x, Y_L - 0.01, z) * (Rot(X=-90) * Cone(5.1, P.M5_CLEAR / 2, 2.4, align=(Align.CENTER, Align.CENTER, Align.MIN)))
@@ -785,36 +859,54 @@ LEFT_DOWELS = ([("z", x, Y_L / 2, LEFT_SEAM[1]) for x in (5.0, 175.0, 185.0, D -
 
 ACR_X = (2.0, 428.0)
 ACR_Z = (6.0, 466.0)
-STANDOFFS = [(10.0, 20.0), (420.0, 20.0), (10.0, 450.0), (420.0, 450.0)]
 
 
 def window():
-    """Near-frameless: acrylic covers almost the whole side, held by four
-    corner standoff screws into the right-hand posts. The black bezel behind
-    it hides the frame; light lines glow through the acrylic edge zone."""
+    """Window module, lifted off as one piece: the acrylic (no holes) is
+    bonded with clear VHB tape into the rebate of a printed bezel ring (4
+    pieces glued into one; the acrylic splices the seams, Ø3 dowels where the
+    ring is thick enough: top strip, bottom rim). The ring stands on the
+    skirt's top edge, two snap pegs at the bottom go into the right posts'
+    outer slots, and 4 block-magnet pairs at the top pull it onto the top fan
+    plate's edge. Off: tip the top out, lift. The light lines are T inserts
+    glued into the ring, their stems in the slot openings over COB LED strips
+    lying in the profile slots (the LEDs stay on the frame)."""
     t_acr = P.ACRYLIC_T
-    yb = Y_R - t_acr                                   # bezel / acrylic interface
+    yb = Y_R - t_acr - VHB_T                           # rebate floor: acrylic + tape flush with the outside
     bez = clip(box(FRONT_IN, W, -P.FLOOR_PLATE_T, D, Y_R + 1, Z_PLATE))   # from the front panel: no corner gap
-    bez += _top_strip(Y_R - CH_TR, Y_R + 1)                                  # carries the top window-side chamfer
+    bez += _top_strip(Y_R - CH_TR, Y_R + 1) & box(-1000, -1000, -1000, D, 1000, 1000)   # top chamfer (its last 5 mm over the rear panel belong to the rear panel)
+    bez += plate_chamfer("window")                                           # fills the top fan plate's chamfer
     bez -= box(ACR_X[0], yb, ACR_Z[0], ACR_X[1], Y_R + 2, ACR_Z[1])
     bez -= box(25, W - 1, 25, D - 25, Y_R + 2, H - 25)
-    lines = [box(412, yb - 2, 40, 416, yb, 440), box(30, yb - 2, 12, 400, yb, 16)]
-    for ln in lines:
-        bez -= ln
-    for x, z in STANDOFFS:
-        bez -= cyl("y", (x, W + 3, z), 2.75, 12)
+    # light lines: head (4 wide) to the rebate floor, stem (5.8 wide) through
+    # the ring into the slot opening; channels 0.05 / 0.1 mm oversize
+    xr, zr0, zr1 = WIN_LINE_REAR
+    zb, xb0, xb1 = WIN_LINE_BOTTOM
+    lines = [box(xr - 2, yb - 2.5, zr0, xr + 2, yb, zr1) + box(xr - 2.9, W - 1.6, zr0, xr + 2.9, yb - 2.5, zr1),
+             box(xb0, yb - 2.5, zb - 2, xb1, yb, zb + 2) + box(xb0, W - 1.6, zb - 2.9, xb1, yb - 2.5, zb + 2.9)]
+    bez -= box(xr - 2.05, yb - 2.6, zr0 - 0.05, xr + 2.05, yb + 0.1, zr1 + 0.05)
+    bez -= box(xr - 3.0, W - 0.1, zr0 - 0.05, xr + 3.0, yb - 2.5, zr1 + 0.05)
+    bez -= box(xb0 - 0.05, yb - 2.6, zb - 2.05, xb1 + 0.05, yb + 0.1, zb + 2.05)
+    bez -= box(xb0 - 0.05, W - 0.1, zb - 3.0, xb1 + 0.05, yb - 2.5, zb + 3.0)
+    # cable grooves on the back, from the slots to the window opening at the
+    # rear-bottom corner (the LED strips' leads go into the case there)
+    bez -= box(D - 26, W - 0.01, zr0 - 6, xr + 3, W + 2, zr0 - 0.5)
+    bez -= box(xb1 - 1, W - 0.01, zb - 3, D - 25 + 0.5, W + 2, 26)
+    mx, my, mz = WIN_MAG
+    for x in WIN_MAG_X:                                                      # magnets facing the plate's
+        bez -= box(x - mx / 2, W - 0.01, WIN_MAG_Z - mz / 2, x + mx / 2, W + my, WIN_MAG_Z + mz / 2)
+    for ax, x, y, z in WIN_DOWELS:
+        bez -= cyl(ax, (x, y, z), DOWEL_D / 2 + 0.05, DOWEL_L + 0.4)
+    for x, z in WIN_PEGS:
+        bez += slot_peg_y(x, z, W)
     out = split("window_bezel", bez, xs=[D / 2], zs=[LEFT_SEAM[1]])
-    out.update(split("light_window_rear", lines[0], zs=[240], color=ACCENT_TRANS))
-    out.update(split("light_window_bottom", lines[1], xs=[215], color=ACCENT_TRANS))
-    acr = box(ACR_X[0] + 0.3, yb, ACR_Z[0] + 0.3, ACR_X[1] - 0.3, Y_R, ACR_Z[1] - 0.3)
-    for x, z in STANDOFFS:
-        acr -= cyl("y", (x, Y_R - t_acr / 2, z), 3.0, 10)
+    out.update(split("light_window_rear", lines[0], zs=[LEFT_SEAM[1]], color=ACCENT_TRANS))
+    out.update(split("light_window_bottom", lines[1], xs=[D / 2], color=ACCENT_TRANS))
+    acr = box(ACR_X[0] + 0.3, Y_R - t_acr, ACR_Z[0] + 0.3, ACR_X[1] - 0.3, Y_R, ACR_Z[1] - 0.3)
     # trim to the hull outline on the outer face: straight edges, laser-cuttable
     outer = (hull() & box(X_F - 5, Y_R - 0.2, Z_BOT - 5, X_R + 5, Y_R + 1, Z_TOP + 5)).faces().sort_by(Axis.Y)[-1]
     acr &= extrude(outer, amount=t_acr + 1, dir=(0, -1, 0))
     out.update(one("acrylic_window", acr, ACRYLIC))
-    for i, (x, z) in enumerate(STANDOFFS):
-        out.update(one(f"standoff_cap_{i+1}", cyl("y", (x, Y_R + 2.5, z), 6.5, 5), ACCENT))
     return out
 
 
@@ -822,6 +914,7 @@ def window():
 
 def rear_panel():
     p = clip(box(D, Y_L - 1, -P.FLOOR_PLATE_T, X_R + 1, Y_R + 1, Z_PLATE))
+    p += _top_strip(Y_R - CH_TR, Y_R + 1) & box(D, -1000, -1000, 1000, 1000, 1000)   # window-side top chamfer over the panel (the window module ends at x 430)
     board_y = P.TRAY_Y + P.TRAY_T + P.STANDOFF + P.BOARD_T
     p -= box(D - 1, board_y - 1, P.BOARD_Z0 - 1, X_R + 1, board_y + P.IO_H + 1, P.BOARD_Z0 + P.IO_L + 1)
     p -= box(D - 1, Y_L - 2, -50, X_R + 1, REAR_SEAM[0], REAR_LEFT_Z[0])    # the PSU bracket takes the lower-left corner

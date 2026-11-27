@@ -82,7 +82,7 @@ MAT = {
     "riser": principled("Riser cable", (0.25, 0.2, 0.05), rough=0.6),
 }
 
-ACCENT_NAMES = ("tray_strip", "gpu_support_pillar", "gpu_support_cradle", "power_button", "standoff_cap")
+ACCENT_NAMES = ("tray_strip", "gpu_support_pillar", "gpu_support_cradle", "power_button")
 
 
 # outer, mainly decorative printed parts (shown white); structural/internal
@@ -109,6 +109,8 @@ def classify(name):
         return "Case", "acrylic"
     if n.startswith(("front_light_strip", "light_")):
         return "Case", "light"
+    if n.startswith("led_strip"):
+        return "Hardware", "light"
     if n.startswith(ACCENT_NAMES):
         return "Case", "accent"
     if n.startswith(("foot_", "psu_pad", "gpu_support_pad", "floor_cover_pad")):
@@ -123,7 +125,7 @@ def classify(name):
         return "Hardware", "rad"
     if n.startswith(("pump", "psu")) and not n.startswith("psu_cradle"):
         return "Hardware", "dark"
-    if n.endswith("_steel") or n.startswith(("front_io_module", "power_microswitch", "gpu_screw")):
+    if n.endswith("_steel") or n.startswith(("front_io_module", "power_microswitch", "gpu_screw", "win_magnet")):
         return "Hardware", "steel"
     if n.startswith("riser_"):
         return "Hardware", "riser"
@@ -141,7 +143,7 @@ CASE_MODULES = [
     ("Front", ("front_cover", "mesh_cover_front", "mesh_front", "light_power")),
     ("Top", ("top_cover", "top_fan_plate", "mesh_inlay_top", "light_top")),
     ("Left panel", ("left_panel",)),
-    ("Window", ("window_bezel", "acrylic", "standoff_cap", "light_window")),
+    ("Window", ("window_bezel", "acrylic", "light_window", "dowel_window")),
     ("Rear panel", ("rear_panel", "psu_bracket", "gpu_carrier", "gpu_slot_cover")),
     ("Base", ("bottom_plate", "mesh_bottom", "foot_", "floor_plate", "floor_cover", "floor_beam", "dowel_base")),
     ("Sled", ("tray_",)),

@@ -122,22 +122,73 @@ EXPECTED = {
 }
 
 NOT_PRINTED = ("acrylic_window",)            # filters are printed lattices now
-# light-line inserts are printed in translucent PETG; standoff caps in neon green
+# light-line inserts are printed in translucent PETG
+
+# Print orientation (STL export). Printed parts are mirrored by to_world first,
+# so "which face is down" is chosen by geometry, not by the design's y sign.
+STAND_X = ("left_panel_", "window_bezel_")   # stand on the front / rear edge: layer lines run like the front cover's
+OUTER_DOWN = ("top_cover_",)                 # flat on the outer (top) face
+SUPPORT_WARN = 30.0                          # cm²: listed in the report
 
 
-def print_orientation(part):
-    """Lay the thinnest dimension on Z."""
-    s = part.bounding_box().size
-    dims = {"x": s.X, "y": s.Y, "z": s.Z}
-    thin = min(dims, key=dims.get)
-    if thin == "x":
-        part = Rot(Y=90) * part
-    elif thin == "y":
-        part = Rot(X=90) * part
-    return place_min(part, 0, 0, 0)
+def support_area(flat):
+    """cm² of faces pointing down steeper than 45° above the bed (need support)."""
+    import numpy as np
+    verts, tris = flat.tessellate(0.3)
+    if not tris:
+        return 0.0
+    v = np.array([(q.X, q.Y, q.Z) for q in verts])
+    t = np.array(tris)
+    a, b, c = v[t[:, 0]], v[t[:, 1]], v[t[:, 2]]
+    cr = np.cross(b - a, c - a)
+    n = np.linalg.norm(cr, axis=1)
+    nz = cr[:, 2] / np.maximum(n, 1e-12)
+    zmin = np.minimum(np.minimum(a[:, 2], b[:, 2]), c[:, 2])
+    down = (nz < -0.707) & (zmin > v[:, 2].min() + 0.3)
+    return float(n[down].sum() / 2 / 100)
 
 
-HULL_EXEMPT = ("foot_", "standoff_cap_")   # meant to stand proud of the outline
+def print_orientation(name, part):
+    """(flat part, support cm²): side panels stand on an x end, top covers lie
+    on their outer face, everything else lies flat on whichever of its two
+    large faces needs less support."""
+    if name.startswith(STAND_X):
+        options = [Rot(Y=-90), Rot(Y=90)]                     # x-min / x-max end on the bed
+    elif name.startswith(OUTER_DOWN):
+        options = [Rot(X=180)]
+    else:
+        s = part.bounding_box().size
+        thin = min((s.X, "x"), (s.Y, "y"), (s.Z, "z"))[1]
+        options = {"x": [Rot(Y=90), Rot(Y=-90)], "y": [Rot(X=90), Rot(X=-90)], "z": [Rot(), Rot(X=180)]}[thin]
+    best = None
+    for r in options:
+        flat = place_min(r * part, 0, 0, 0)
+        a = support_area(flat)
+        if best is None or a < best[1] - 0.5:
+            best = (flat, a)
+    return best
+
+
+def bezel_pair(p1, p3, gap=11.0, pitch=25.0):
+    """The two bottom window-bezel pieces stand on their front / rear end; their
+    bottom bands (190 mm tall, 3.5-8 mm thin fins in print) stand back to back,
+    joined by breakaway ties (1 x 0.6 mm) every 25 mm. The gap clears the snap pegs."""
+    from build123d import Align, Box
+    big = Pos(0, 0, 30) * Box(2000, 2000, 2000, align=(Align.CENTER, Align.CENTER, Align.MIN))
+    f1 = place_min(Rot(Y=-90) * p1, 0, 0, 0)                  # front end on the bed
+    f3 = place_min(Rot(Z=180) * (Rot(Y=90) * p3), 0, 0, 0)    # rear end on the bed, turned back to back
+    b1, b3 = (f1 & big).bounding_box(), (f3 & big).bounding_box()
+    f3 = Pos(b1.max.X - b3.max.X, b1.max.Y + gap - b3.min.Y, 0) * f3
+    pair = f1 + f3
+    for xc in (b1.max.X - 4.0, b1.min.X + 6.0):              # bottom rim / band of the fin
+        z = 35.0
+        while z < b1.max.Z - 5:
+            pair += Pos(xc, b1.max.Y - 0.4, z) * Box(1.0, gap + 0.8, 0.6, align=(Align.CENTER, Align.MIN, Align.MIN))
+            z += pitch
+    return pair
+
+
+HULL_EXEMPT = ("foot_",)   # meant to stand proud of the outline
 
 
 def hull_check(printed):
@@ -242,12 +293,29 @@ def main():
     stl.mkdir(exist_ok=True)
     for old in stl.glob("*.stl"):
         old.unlink()
-    rows, too_big = [], []
+    rows, too_big, supported = [], [], []
     inlay_prints = {}
+
+    def emit(name, flat, label=None, mesh=False):
+        s = flat.bounding_box().size
+        a = None if mesh else support_area(flat)
+        rows.append(f"| {label or name} | {s.X:.0f} × {s.Y:.0f} × {s.Z:.0f} | {'mesh' if a is None else f'{a:.0f}'} |")
+        if max(s.X, s.Y) > BED or s.Z > BED:
+            too_big.append(name)
+        if a is not None and a > SUPPORT_WARN:
+            supported.append(f"{name} ({a:.0f})")
+        export_stl(flat, str(stl / f"{name}.stl"))
+
     for name, part in sorted(printed.items()):
         if name in NOT_PRINTED:
             continue
         if name.startswith(("mesh_front", "mesh_bottom")):   # printed with their tile / plate
+            continue
+        if name == "window_bezel_3":                         # printed with window_bezel_1
+            continue
+        if name == "window_bezel_1":
+            emit("window_bezel_bottom_pair", bezel_pair(part, printed["window_bezel_3"]),
+                 "window_bezel_bottom_pair (window_bezel_1 + 3, back to back, breakaway ties)")
             continue
         if name.startswith("bottom_plate"):               # frame + mesh volume, outer (mesh) face on the bed
             slab = printed[name.replace("bottom_plate", "mesh_bottom")]
@@ -255,31 +323,22 @@ def main():
             mn = whole.bounding_box().min
             shift = Pos(-mn.X, -mn.Y, -mn.Z)
             export_stl(shift * slab, str(stl / f"{name}_mesh_modifier.stl"))
-            flat = shift * whole
-            s = flat.bounding_box().size
-            rows.append(f"| {name} (+ mesh modifier) | {s.X:.0f} × {s.Y:.0f} × {s.Z:.0f} |")
-            if max(s.X, s.Y) > BED:
-                too_big.append(name)
-            export_stl(flat, str(stl / f"{name}.stl"))
+            emit(name, shift * whole, f"{name} (+ mesh modifier)")
             continue
         if name.startswith("mesh_cover_front"):           # tile incl. the mesh volume, mesh face on the bed
             slab = printed[name.replace("mesh_cover_front", "mesh_front")]
             whole = Rot(Y=-90) * (part + slab)
             mn = whole.bounding_box().min
             shift = Pos(-mn.X, -mn.Y, -mn.Z)
-            flat = shift * whole
             export_stl(shift * (Rot(Y=-90) * slab), str(stl / f"{name}_mesh_modifier.stl"))
-            s = flat.bounding_box().size
-            rows.append(f"| {name} (+ mesh modifier) | {s.X:.0f} × {s.Y:.0f} × {s.Z:.0f} |")
-            if max(s.X, s.Y) > BED:
-                too_big.append(name)
-            export_stl(flat, str(stl / f"{name}.stl"))
+            emit(name, shift * whole, f"{name} (+ mesh modifier)")
             continue
         if name.startswith("mesh_inlay"):                 # full printed mesh only in the STL
             size = brackets.inlay_size(name)
             if size not in inlay_prints:
                 inlay_prints[size] = brackets.mesh_inlay_print(*size)
-            part = inlay_prints[size]
+            emit(name, place_min(inlay_prints[size], 0, 0, 0), mesh=True)   # mesh face on the bed
+            continue
         if name.startswith("bracket_front"):              # fan plate's front face on the bed, supports under the flanges
             flat = place_min(Rot(Y=-90) * part, 0, 0, 0)
         elif name.startswith("bracket_rad"):              # same hat bracket as the front: plate's outer face on the bed
@@ -289,20 +348,13 @@ def main():
         elif name.startswith(("floor_plate", "floor_beam", "floor_cover_1", "floor_cover_2", "floor_cover_left", "psu_cradle")):
             flat = place_min(Rot(X=180) * part, 0, 0, 0)  # upside down: ribs / skirt / webs grow up from the flat top
         else:
-            flat = print_orientation(part)
-        s = flat.bounding_box().size
-        rows.append(f"| {name} | {s.X:.0f} × {s.Y:.0f} × {s.Z:.0f} |")
-        if max(s.X, s.Y) > BED:
-            too_big.append(name)
-        export_stl(flat, str(stl / f"{name}.stl"))
-    from build123d import Box
-    from build123d import Align
-    export_stl(Box(64, 64, exterior.FRONT_MESH_T, align=(Align.MIN,) * 3), str(stl / "coupon_mesh.stl"))   # mesh test: 2 mm solid rim
-    export_stl(Pos(2, 2, 0) * Box(60, 60, exterior.FRONT_MESH_T, align=(Align.MIN,) * 3), str(stl / "coupon_mesh_modifier.stl"))
-    for name, part in {**coupon_inserts(), **coupon_sleeves()}.items():
-        export_stl(place_min(part, 0, 0, 0), str(stl / f"{name}.stl"))
-    lines += [f"## Printed parts ({len(rows)})", "", "| Part | Print size (mm) |", "|---|---|"] + rows
-    lines += ["", "Too big for the bed: " + (", ".join(too_big) if too_big else "none"), ""]
+            flat = print_orientation(name, part)[0]
+        emit(name, flat)
+    lines += [f"## Printed parts ({len(rows)})", "",
+              "Support = faces pointing down steeper than 45° above the bed, in the exported orientation.", "",
+              "| Part | Print size (mm) | Support (cm²) |", "|---|---|---|"] + rows
+    lines += ["", "Too big for the printer: " + (", ".join(too_big) if too_big else "none"),
+              f"Over {SUPPORT_WARN:.0f} cm² of support: " + (", ".join(supported) if supported else "none"), ""]
 
     report = "\n".join(lines) + "\n"
     (OUT / "report.md").write_text(report)
