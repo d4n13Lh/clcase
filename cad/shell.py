@@ -34,8 +34,8 @@ ZONE_C = Color(1.0, 0.5, 0.1, 0.25)
 # slots sits in the n window-side positions (fans toward the window)
 BOARD_FRONT_Y = P.TRAY_Y + P.TRAY_T + P.STANDOFF + P.BOARD_T
 GPU_BAY_Y0 = BOARD_FRONT_Y + P.GPU_GAP_TO_BOARD          # board-side edge of position 0
-GPU_SLOT_Z = P.GPU_Z0 - P.CEM_EDGE_H                     # top of the riser's slot board
-GPU_TAB_Z = P.GPU_Z0 + P.CEM_TAB_H                       # ledge under the bracket tabs
+GPU_SLOT_Z = P.GPU_EDGE_Z + P.CEM_EDGE_H                 # underside of the riser's slot board (above the card)
+GPU_TAB_Z = P.GPU_EDGE_Z - P.CEM_TAB_H                   # underside of the rail the bracket tabs (at the bottom) are screwed to
 
 
 def gpu_pcb_y(slots=P.GPU_NOW_SLOTS):
@@ -306,7 +306,7 @@ def gpu_support():
     liners hold it sideways for transport. Other card thicknesses: new liners
     (or cradle)."""
     y0, y1 = gpu_pcb_y() - P.CEM_BR_T[0], gpu_pcb_y() - P.CEM_BR_T[0] + P.GPU_NOW[2]
-    yc, zb = _GPU_YC, P.GPU_Z0
+    yc, zb = _GPU_YC, P.GPU_EDGE_Z - P.GPU_NOW[1]                              # under the card's bottom edge
     px0, px1 = GPU_PILLAR_X
     py0, py1 = yc - 10, yc + 10
     x0, x1 = px0 - 4, px1 + 4                   # cradle
@@ -396,22 +396,22 @@ def hardware():
     # GPU bracket screws: M3 x 6 button heads into inserts in the carrier's ledge
     # (position 0 holds a blanking cover with a 1.7 mm tab)
     bx = P.GPU_BRACKET_X
-    for k in range(P.GPU_SLOTS):
-        top = GPU_TAB_Z + (1.7 if k < P.GPU_SLOTS - P.GPU_NOW_SLOTS else P.CEM_SHEET)
+    for k in range(P.GPU_SLOTS):                                   # from below, through the tab up into the rail
+        tb = GPU_TAB_Z - (1.7 if k < P.GPU_SLOTS - P.GPU_NOW_SLOTS else P.CEM_SHEET)
         xs, ys = bx + P.CEM_SCREW_OUT, gpu_screw_y(k)
-        out.update(one(f"gpu_screw_{k+1}", cyl("z", (xs, ys, top + 0.825), 2.85, 1.65) + cyl("z", (xs, ys, top - 3), 1.5, 6), METAL))
+        out.update(one(f"gpu_screw_{k+1}", cyl("z", (xs, ys, tb - 0.825), 2.85, 1.65) + cyl("z", (xs, ys, tb + 3), 1.5, 6), METAL))
     # be quiet! Riser Cable 5.0 (BGA15, 180 mm) as envelopes until it is measured.
-    # Its slot end sits on an adapter plate (designed once the riser is here) on
-    # the carrier's arm; the board's x16 slot is at the same depth, so the
-    # cable folds into a loop between the board and the card.
+    # Its slot end hangs (connector down) on an adapter plate (designed once the
+    # riser is here) under the carrier's arm above the card; the cable runs up
+    # from the board's x16 slot between the board and the card's backplate.
     riser = Color(0.6, 0.45, 0.1)
     yc = gpu_pcb_y() + 0.8
     fx0, fx1 = bx - P.CEM_FINGERS[1] - 2.5, bx - P.CEM_FINGERS[0] + 2.5
-    female = box(fx0, yc - 3.75, GPU_SLOT_Z, fx1, yc + 3.75, GPU_SLOT_Z + 11.25)
-    female += box(fx0 - 5, yc - 12, GPU_SLOT_Z - 1.6, fx1 + 5, yc + 12, GPU_SLOT_Z)
+    female = box(fx0, yc - 3.75, GPU_SLOT_Z - 11.25, fx1, yc + 3.75, GPU_SLOT_Z)
+    female += box(fx0 - 5, yc - 12, GPU_SLOT_Z, fx1 + 5, yc + 12, GPU_SLOT_Z + 1.6)
     out.update(one("riser_female", female, riser))
     pz = P.BOARD_Z0 + P.PCIE1_FROM_TOP                     # board's x16 slot (standard bracket face at x 430)
     mx0, mx1 = P.BOARD_REAR_X + 2 - P.CEM_FINGERS[1] - 2.5, P.BOARD_REAR_X + 2 - P.CEM_FINGERS[0] + 2.5
     out.update(one("riser_male", box(mx0, BOARD_FRONT_Y, pz - 6, mx1, BOARD_FRONT_Y + 24, pz + 6), riser))
-    out.update(one("riser_loop_zone", box(min(fx0, mx0), BOARD_FRONT_Y + 24, 190, max(fx1, mx1), yc - 12.2, P.GPU_Z0 - 1), ZONE_C))
+    out.update(one("riser_path_zone", box(min(fx0, mx0), BOARD_FRONT_Y + 24, pz - 6, max(fx1, mx1), yc - 12.2, GPU_SLOT_Z + 1.6), ZONE_C))
     return out

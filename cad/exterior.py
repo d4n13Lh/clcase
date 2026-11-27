@@ -154,15 +154,12 @@ TOP_SLOT_X = VENT_X
 TOP_SEAM_BAND = 18.0              # solid stripe across the middle carries the seam magnets
 LEFT_SEAM = (P.LEFT_BAR_X + S / 2, 245.0)   # left panel: x on the left bar (shared screws), z
 _BOARD_Y = P.TRAY_Y + P.TRAY_T + P.STANDOFF + P.BOARD_T
-# GPU carrier (printed, flush in the rear panel): rear plate y 88..289 between
-# the I/O opening and z 360; bottom edge 6 mm above the I/O opening, lower
-# (z 205) on the window side of it
-_IO_Y1 = _BOARD_Y + P.IO_H + 1                 # rear I/O opening
-_IO_Z1 = P.BOARD_Z0 + P.IO_L + 1
+# GPU carrier (printed, flush in the rear panel): rear plate y 88..289, z 240..400
+# (25 mm of panel above the rear I/O opening)
 GPU_CARRIER_Y0 = 88.0
-GPU_CARRIER_Z = (205.0, _IO_Z1 + 6.0, 360.0)   # bottom beside the I/O, bottom above it, top
-REAR_SEAM = (_BOARD_Y - 11, 290.0)  # y: 10 mm of panel left of the I/O opening (room for the shield's flange); z (right column, inside the carrier)
-REAR_LEFT_Z = (197.0, GPU_CARRIER_Z[2])    # left column: top of the PSU bracket, panel seam in line with the carrier's top
+GPU_CARRIER_Z = (240.0, 400.0)
+REAR_SEAM = (_BOARD_Y - 11, 320.0)  # y: 10 mm of panel left of the I/O opening (room for the shield's flange); z (right column, inside the carrier)
+REAR_LEFT_Z = (197.0, GPU_CARRIER_Z[1])    # left column: top of the PSU bracket, panel seam in line with the carrier's top
 # PSU bracket (printed, 5 mm, flush in the rear panel): ATX holes (No. 6-32) per
 # the ATX12V PSU design guide, rear view with the fan side up, from its
 # bottom-left corner: (6, 80), (144, 80), (6, 16), (120, 6). Fan side = the edge
@@ -833,7 +830,7 @@ def rear_panel():
     # the free areas: clear of the openings, brackets and the frame members
     # right behind the panel
     gpu_post_y = W - S                                                      # post_rear_right
-    cz0, _, cz2 = GPU_CARRIER_Z
+    cz0, cz2 = GPU_CARRIER_Z
     free = [
         (S + 3, P.PSU_RAIL_Z + S + 6, GPU_CARRIER_Y0 - 5, H - S - 3),       # above the PSU, left of the tray post
         (board_y + P.IO_H + 4, S + 3, gpu_post_y - 3, cz0 - 4),             # beside the I/O, below the carrier
@@ -861,24 +858,23 @@ def rear_panel():
 # rear panel tiles: (y, z, boss onto post_tray_rear) — rear-left post (y 10),
 # post_tray_rear (y 100), rear-right post (y 270), rear bottom / top rails (z 10 / 460)
 REAR_SCREWS = [(S / 2, 230.0, False), (S / 2, 330.0, False), (P.TRAY_Y - S / 2, 208.0, True),        # rear_panel_1
-               (S / 2, 400.0, False), (60.0, H - S / 2, False), (P.TRAY_Y - S / 2, 410.0, True),       # rear_panel_2
+               (S / 2, 430.0, False), (60.0, H - S / 2, False), (P.TRAY_Y - S / 2, 430.0, True),       # rear_panel_2
                (140.0, S / 2, False), (230.0, S / 2, False), (W - S / 2, 100.0, False), (W - S / 2, 190.0, False),   # rear_panel_3
-               (150.0, H - S / 2, False), (240.0, H - S / 2, False), (W - S / 2, 410.0, False)]        # rear_panel_4
+               (150.0, H - S / 2, False), (240.0, H - S / 2, False), (W - S / 2, 430.0, False)]        # rear_panel_4
 
 
 def _gpu_carrier_outline(x0, x1):
-    cz0, cz1, cz2 = GPU_CARRIER_Z
-    return (box(x0, GPU_CARRIER_Y0, cz1, x1, Y_R + 2, cz2)
-            + box(x0, _IO_Y1 + 6, cz0, x1, Y_R + 2, cz1))      # 6 mm of panel beside the I/O opening
+    cz0, cz1 = GPU_CARRIER_Z
+    return box(x0, GPU_CARRIER_Y0, cz0, x1, Y_R + 2, cz1)
 
 
-GPU_IN_Y1 = 234.5               # arm / gusset: under the card
+GPU_ARM_Y = (166.0, 234.5)      # arm / gusset over the card (board side clear for the riser cable)
 GPU_WALL_Y1 = W - S - 0.5       # bay wall block: right up to post_rear_right (stiff link to its screws)
-GPU_ARM = (280.0, 205.0, 217.0)  # arm under the riser's slot end: front x, z bottom / top
+GPU_ARM = (280.0, GPU_SLOT_Z + 1.6 + 10.0, GPU_SLOT_Z + 1.6 + 22.0)   # over the riser's slot board (+10 for the adapter): front x, z bottom / top
 GPU_ADAPTER_X = (295.0, 330.0, 365.0)
-# M5 into the rear faces of post_tray_rear (via a boss), post_gpu_mount and post_rear_right
-GPU_CARRIER_SCREWS = [(P.TRAY_Y - S / 2, GPU_CARRIER_Z[1] + 11), (P.TRAY_Y - S / 2, 350.0),
-                      (W - S / 2, 215.0), (W - S / 2, 350.0)]
+# M5 into the rear faces of post_tray_rear (via a boss) and post_rear_right
+GPU_CARRIER_SCREWS = [(P.TRAY_Y - S / 2, GPU_CARRIER_Z[0] + 12), (P.TRAY_Y - S / 2, GPU_CARRIER_Z[1] - 12),
+                      (W - S / 2, GPU_CARRIER_Z[0] + 12), (W - S / 2, GPU_CARRIER_Z[1] - 12)]
 
 
 def gpu_carrier():
@@ -888,39 +884,42 @@ def gpu_carrier():
       (via a boss) and post_rear_right, one each side of the card; the bay
       wall block runs on to post_rear_right
     - slot bay (x 420.5..435): 4 positions at the 20.32 mm pitch; the card's
-      bracket rests against its inner face, the bracket tabs (bent outward)
-      lie on its top edge (the ledge) in a pocket of the plate, one M3 insert
-      per position for M3 x 6 button heads (Allen key from above)
-    - arm forward under the card: the riser's slot end goes on an adapter plate
-      (to be designed with the riser in hand) on M3 inserts, one row per
-      position a card's PCB can take
+      bracket rests against its inner face. The card hangs contacts-up (real
+      case = mirror of the design), so the bracket tabs (bent outward) are at
+      the BOTTOM, under the bay's bottom rail in a pocket of the plate: one M3
+      insert per position, M3 x 6 button heads from below (hex key beside the
+      card). The bracket's tongue is at the top, behind a lip.
+    - arm forward over the card: the riser's slot end hangs (connector down)
+      on an adapter plate (to be designed with the riser in hand) on M3
+      inserts in the arm's underside, one row per position a card's PCB can take
+    Card in: hold it 8 mm low, push it rearward (tabs under the rail, tongue
+    under the lip), lift it into the riser slot, screw the tabs from below.
     Positions follow PCIe CEM r2.0; the card always fills the window-side ones.
     Prints rear face down."""
     bx = P.GPU_BRACKET_X
-    cz0, cz1, cz2 = GPU_CARRIER_Z
+    cz0, cz1 = GPU_CARRIER_Z
     yb0 = GPU_BAY_Y0
     yb1 = yb0 + P.CEM_BR_T[0] - P.CEM_BR_T[1] + (P.GPU_SLOTS - 1) * P.CEM_PITCH
+    tongue_tip = GPU_SLOT_Z - P.CEM_TONGUE_H                                    # h -> z = GPU_SLOT_Z - h (card hangs from the slot)
+    body_top = GPU_SLOT_Z - P.CEM_BODY_H
     c = clip(_gpu_carrier_outline(D, X_R))
-    c += box(bx, yb0 - 5, cz1, D + 0.01, GPU_WALL_Y1, GPU_TAB_Z)                # slot bay above the I/O, on to post_rear_right
-    c += box(bx, _IO_Y1, cz0, D + 0.01, GPU_WALL_Y1, cz1 + 0.01)                # ... and beside it
+    c += box(bx, yb0 - 5, GPU_TAB_Z, D + 0.01, GPU_WALL_Y1, cz1)                # slot bay wall from the tab rail up, on to post_rear_right
     ax0, az0, az1 = GPU_ARM
-    c += box(ax0, _IO_Y1, az0, bx + 0.01, GPU_IN_Y1, az1)                       # arm
-    c += box(bx - 15, _IO_Y1, az0, bx + 0.01, GPU_IN_Y1, GPU_SLOT_Z + P.CEM_TONGUE_H - 2)   # gusset, under the bracket tongue
-    c += box(P.TRAY_POST_REAR_X + S, P.TRAY_Y - S + 2, cz1, D + 0.01, P.TRAY_Y - 2, cz2)     # boss onto post_tray_rear (rear face x 428.2)
-    # lip in front of the bracket's tongue (the tongue drops behind it as the card is lowered into the riser slot)
-    lip_z = GPU_SLOT_Z + P.CEM_BODY_H - 1.5
-    c += box(bx - 4.0, yb0 - 1, cz1, bx - 1.9, yb1 + 1, lip_z)
-    c += box(bx - 4.0, yb0 - 1, cz1, bx + 0.01, _IO_Y1 + 0.01, cz1 + 2.25)               # floor joining it to the bay above the I/O
-    # bay opening (the bracket's connector opening + 2 mm) and the tab pocket
-    c -= box(bx - 1, yb0 - 1, GPU_SLOT_Z + P.CEM_OPEN_H[0] - 2, X_R + 1, yb1 + 1, GPU_SLOT_Z + P.CEM_OPEN_H[1] + 2)
-    c -= box(bx - 1, yb0 - 1, GPU_TAB_Z, bx + P.CEM_TAB_OUT + 1.0, yb1 + 1, GPU_TAB_Z + 11.6)
-    for k in range(P.GPU_SLOTS):
-        c -= cyl("z", (bx + P.CEM_SCREW_OUT, gpu_screw_y(k), GPU_TAB_Z - P.INSERT_M3_L / 2 + 0.5), P.INSERT_M3_D / 2, P.INSERT_M3_L + 1)
-    for s in range(1, P.GPU_SLOTS):                                             # riser adapter rows (cards of 3, 2, 1 slots)
+    ay0, ay1 = GPU_ARM_Y
+    c += box(ax0, ay0, az0, bx + 0.01, ay1, az1)                                # arm over the card
+    c += box(bx - 15, yb0 - 1, tongue_tip + 2, bx + 0.01, ay1, az1)             # gusset arm -> bay, above the bracket tongue
+    c += box(bx - 4.0, yb0 - 1, body_top + 1.5, bx - 1.9, yb1 + 1, tongue_tip + 2.01)   # lip in front of the tongue
+    c += box(P.TRAY_POST_REAR_X + S, P.TRAY_Y - S + 2, cz0, D + 0.01, P.TRAY_Y - 2, cz1)     # boss onto post_tray_rear (rear face x 428.2)
+    # bay opening (the bracket's connector opening + 2 mm) and the tab pocket under the bottom rail
+    c -= box(bx - 1, yb0 - 1, GPU_SLOT_Z - P.CEM_OPEN_H[1] - 2, X_R + 1, yb1 + 1, GPU_SLOT_Z - P.CEM_OPEN_H[0] + 2)
+    c -= box(bx - 1, yb0 - 1, GPU_TAB_Z - 11.6, bx + P.CEM_TAB_OUT + 1.0, yb1 + 1, GPU_TAB_Z)
+    for k in range(P.GPU_SLOTS):                                                # inserts from below into the rail
+        c -= cyl("z", (bx + P.CEM_SCREW_OUT, gpu_screw_y(k), GPU_TAB_Z + P.INSERT_M3_L / 2 - 0.5), P.INSERT_M3_D / 2, P.INSERT_M3_L + 1)
+    for s in range(1, P.GPU_SLOTS):                                             # riser adapter rows (cards of 3, 2, 1 slots), arm underside
         yc = gpu_pcb_y(P.GPU_SLOTS - s) + 0.8
         for x in GPU_ADAPTER_X:
-            c -= cyl("z", (x, yc, az1 - P.INSERT_M3_L / 2 + 0.5), P.INSERT_M3_D / 2, P.INSERT_M3_L + 1)
-    c -= slant_vents([(P.TRAY_Y + 3, cz1 + 5, yb0 - 9, cz2 - 5)], D - 1, X_R + 1, axis="x")   # between the board and the card
+            c -= cyl("z", (x, yc, az0 + P.INSERT_M3_L / 2 - 0.5), P.INSERT_M3_D / 2, P.INSERT_M3_L + 1)
+    c -= slant_vents([(P.TRAY_Y + 3, cz0 + 5, yb0 - 9, cz1 - 5)], D - 1, X_R + 1, axis="x")   # between the board and the card
     for y, z in GPU_CARRIER_SCREWS:
         c -= cyl("x", (D, y, z), P.M5_CLEAR / 2, 14)
         c -= Pos(X_R + 0.01, y, z) * (Rot(Y=-90) * Cone(5.1, P.M5_CLEAR / 2, 2.4, align=(Align.CENTER, Align.CENTER, Align.MIN)))
@@ -929,15 +928,15 @@ def gpu_carrier():
 
 def gpu_slot_covers(slots_used=P.GPU_NOW_SLOTS):
     """Printed blanks for the unused bay positions (board side), shaped like a
-    bracket: 1.7 mm plate against the bay face, tab on the ledge, U-notch for
-    the same M3 screw."""
+    bracket: 1.7 mm plate against the bay face, tab under the bottom rail,
+    U-notch for the same M3 screw (from below)."""
     bx, out = P.GPU_BRACKET_X, {}
     for k in range(P.GPU_SLOTS - slots_used):
         ya = GPU_BAY_Y0 + k * P.CEM_PITCH
-        b = box(bx - 1.7, ya + 0.2, GPU_SLOT_Z + P.CEM_BODY_H, bx, ya + 18.22, GPU_TAB_Z)
-        b += box(bx - 1.7, ya + 0.2, GPU_TAB_Z, bx + P.CEM_TAB_OUT, ya + 18.22, GPU_TAB_Z + 1.7)
+        b = box(bx - 1.7, ya + 0.2, GPU_TAB_Z - 1.7, bx, ya + 18.22, GPU_SLOT_Z - P.CEM_BODY_H)
+        b += box(bx - 1.7, ya + 0.2, GPU_TAB_Z - 1.7, bx + P.CEM_TAB_OUT, ya + 18.22, GPU_TAB_Z)
         xs, ys = bx + P.CEM_SCREW_OUT, gpu_screw_y(k)
-        b -= cyl("z", (xs, ys, GPU_TAB_Z + 0.85), 1.7, 4) + box(xs - 1.7, ya - 1, GPU_TAB_Z - 1, xs + 1.7, ys, GPU_TAB_Z + 3)
+        b -= cyl("z", (xs, ys, GPU_TAB_Z - 0.85), 1.7, 4) + box(xs - 1.7, ya - 1, GPU_TAB_Z - 3, xs + 1.7, ys, GPU_TAB_Z + 1)
         out.update(one(f"gpu_slot_cover_{k+1}", b))
     return out
 

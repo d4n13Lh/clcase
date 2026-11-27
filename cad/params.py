@@ -96,8 +96,12 @@ GPU_NOW = (320.0, 140.2, 57.8)   # ASUS TUF RX 6800 XT OC: L x H x T, ASUS spec 
 GPU_NOW_MASS = 1.73     # kg, one review-based figure (1727 g); reference 6800 XT 1.50, XFX Merc 1.79
 GPU_DESIGN_MASS = 2.5   # kg, design load for the GPU mount (future high-end cards)
 GPU_GAP_TO_BOARD = 30.0  # board to the board-side edge of the slot bay (a 4-slot card's backplate)
-GPU_Z0 = MAIN_FLOOR_Z + 215.0   # 245: the card's bottom edge (PCB edge above the gold contacts);
-                                # the bracket tongue clears the I/O opening, room for the riser loop
+# The real case is the mirror of these design coordinates (window on the right,
+# inverted board): a vertical card with its fans to the window and its ports at
+# the rear has its gold contacts at the TOP. The riser's slot hangs above it.
+GPU_EDGE_Z = MAIN_FLOOR_Z + 328.0   # 358: the card's top edge (PCB edge at the gold contacts); the
+                                    # 180 mm riser runs up from the board's x16 slot (z 239) behind the card
+GPU_Z0 = GPU_EDGE_Z - 150.0         # 208: bottom of the 150 mm envelope (power connectors, cables below)
 GPU_CABLE_CLEAR = 40.0  # above the top edge for 8-pin / 12V-2x6 cables
 GPU_BRACKET_X = FRAME_D - 9.5   # 420.5: outer face of the card's I/O bracket (its tab bends outward
                                 # and lies inside the rear panel)

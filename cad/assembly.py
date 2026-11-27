@@ -44,12 +44,13 @@ def components():
     gpu_y0 = shell.GPU_BAY_Y0
     gpu_x0 = P.GPU_BRACKET_X - P.GPU_MAX_L
     now_l, now_h, now_t = P.GPU_NOW
-    c["gpu_now"] = block("gpu_now", (now_l, now_t, now_h),           # backplate at the bracket's back edge
-                         (P.GPU_BRACKET_X - now_l, shell.gpu_pcb_y() - P.CEM_BR_T[0], P.GPU_Z0), GPU_C)
-    c["gpu_space_360"] = block("gpu_space_360", (P.GPU_MAX_L, P.GPU_MAX_T, P.GPU_MAX_H),
+    c["gpu_now"] = block("gpu_now", (now_l, now_t, now_h),           # backplate at the bracket's back edge, contacts up
+                         (P.GPU_BRACKET_X - now_l, shell.gpu_pcb_y() - P.CEM_BR_T[0], P.GPU_EDGE_Z - now_h), GPU_C)
+    c["gpu_space_360"] = block("gpu_space_360", (P.GPU_MAX_L - 1, P.GPU_MAX_T, P.GPU_MAX_H),   # up to the bracket's inner face
                                (gpu_x0, gpu_y0, P.GPU_Z0), (0.3, 0.6, 1.0, 0.12))
-    c["gpu_cable_zone"] = block("gpu_cable_zone", (P.GPU_MAX_L - 40, P.GPU_MAX_T, P.GPU_CABLE_CLEAR),
-                                (gpu_x0 + 20, gpu_y0, P.GPU_Z0 + P.GPU_MAX_H), ZONE + (0.25,))
+    cz_x0 = 140.0                                                  # power connectors: bottom edge, behind the front support
+    c["gpu_cable_zone"] = block("gpu_cable_zone", (P.GPU_BRACKET_X - 20 - cz_x0, P.GPU_MAX_T, P.GPU_CABLE_CLEAR),
+                                (cz_x0, gpu_y0, P.GPU_Z0 - P.GPU_CABLE_CLEAR), ZONE + (0.25,))
 
     ry = P.RAD_Y0
     c["radiator"] = block("radiator", (P.RAD_W, P.RAD_T, P.RAD_L), (P.RAD_X0, ry, P.RAD_Z0), GREY)
@@ -105,7 +106,7 @@ def overlap(a, b):
 
 
 # envelopes and keep-out zones: only checked against real parts
-SOFT = {"gpu_space_360", "gpu_cable_zone", "psu_cable_zone", "riser_loop_zone"}
+SOFT = {"gpu_space_360", "gpu_cable_zone", "psu_cable_zone", "riser_path_zone"}
 EXPECTED = {
     frozenset(("motherboard", "io_shield")), frozenset(("motherboard", "pump")),
     frozenset(("io_shield", "pump")), frozenset(("gpu_now", "gpu_space_360")),
@@ -115,6 +116,9 @@ EXPECTED = {
     frozenset(("gpu_space_360", "gpu_support_cradle")), frozenset(("gpu_space_360", "gpu_support_pad_2")),
     frozenset(("gpu_space_360", "gpu_support_pad_3")),
     frozenset(("gpu_space_360", "gpu_slot_cover_1")),   # blank in bay position 0, only with cards of <= 3 slots
+    frozenset(("gpu_cable_zone", "pump")),              # pump envelope generous: cables turn sideways above it
+    frozenset(("gpu_space_360", "gpu_support_pad_1")),  # support set for the current (140 mm) card, inside the 150 mm space
+    frozenset(("gpu_space_360", "riser_path_zone")),    # the riser runs where a 4-slot card's backplate would be (<= 3 slots)
 }
 
 NOT_PRINTED = ("acrylic_window",)            # filters are printed lattices now
@@ -208,7 +212,8 @@ def main():
     gpu_gap = gpu.min.Y
     lines += ["## Clearances", "",
               f"- GPU (360 mm space) fans to window frame face: {gpu_gap:.1f} mm (min {P.WINDOW_GAP_MIN:.0f})",
-              f"- GPU cable zone top to top fans: {brackets.TOP_FAN_Z0 - (gpu.max.Z + P.GPU_CABLE_CLEAR):.1f} mm",
+              f"- GPU riser arm to top fans: {brackets.TOP_FAN_Z0 - exterior.GPU_ARM[2]:.1f} mm",
+              f"- GPU (current card) bottom edge to pump top: {P.GPU_EDGE_Z - P.GPU_NOW[1] - comps['pump'].bounding_box().max.Z:.1f} mm",
               f"- Radiator top to top rail: {P.FRAME_H - P.PROFILE - (P.RAD_Z0 + P.RAD_L):.1f} mm", ""]
 
     # collisions: everything against everything except frame-frame
