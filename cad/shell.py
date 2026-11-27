@@ -24,6 +24,24 @@ Y_L = -P.PANEL_SIDE
 Y_R = W + P.PANEL_WINDOW
 FAN_YC = P.FAN_Y0 + P.FAN140 / 2
 FLOOR_TOP_FAN_XC = (130 + 70, 270 + 70)
+ZONE_C = Color(1.0, 0.5, 0.1, 0.25)
+
+# vertical GPU: slot bay of P.GPU_SLOTS positions, board side first; a card of n
+# slots sits in the n window-side positions (fans toward the window)
+BOARD_FRONT_Y = P.TRAY_Y + P.TRAY_T + P.STANDOFF + P.BOARD_T
+GPU_BAY_Y0 = BOARD_FRONT_Y + P.GPU_GAP_TO_BOARD          # board-side edge of position 0
+GPU_SLOT_Z = P.GPU_Z0 - P.CEM_EDGE_H                     # top of the riser's slot board
+GPU_TAB_Z = P.GPU_Z0 + P.CEM_TAB_H                       # ledge under the bracket tabs
+
+
+def gpu_pcb_y(slots=P.GPU_NOW_SLOTS):
+    """Secondary (back) side of the PCB for a card of `slots` slots."""
+    return GPU_BAY_Y0 + P.CEM_BR_T[0] + P.CEM_PITCH * (P.GPU_SLOTS - slots)
+
+
+def gpu_screw_y(k):
+    """Bracket screw of bay position k (0 = board side)."""
+    return GPU_BAY_Y0 + P.CEM_BR_T[0] - P.CEM_SCREW_T + P.CEM_PITCH * k
 
 
 def box(x0, y0, z0, x1, y1, z1) -> Part:
@@ -242,12 +260,35 @@ def psu_supports():
 
 
 def gpu_support():
-    board_y = P.TRAY_Y + P.TRAY_T + P.STANDOFF + P.BOARD_T
-    gy = board_y + P.GPU_GAP_TO_BOARD + P.GPU_MAX_T / 2
-    gx0 = D - P.GPU_MAX_L
-    pillar = box(gx0 + 10, gy - 11, P.MAIN_FLOOR_Z, gx0 + 30, gy + 11, P.GPU_Z0)
-    pillar += box(gx0 + 4, gy - 17, P.MAIN_FLOOR_Z, gx0 + 36, gy + 17, P.MAIN_FLOOR_Z + 6)
-    return one("gpu_support_pillar", pillar, ACCENT)
+    """Front support under the card's bottom edge: a pillar on the solid floor in
+    front of floor fan 1 (cards from ~310 mm reach it) and a cradle with TPU
+    liners on top. The cradle slides on the pillar (square fit, no rotation) and
+    is set by an M6 screw into an insert in the pillar top (3 mm travel), so it
+    only touches the card; the liners hold it sideways for transport. Other card
+    thicknesses: new liners (or cradle)."""
+    y0, y1 = gpu_pcb_y() - P.CEM_BR_T[0], gpu_pcb_y() - P.CEM_BR_T[0] + P.GPU_NOW[2]
+    yc, zb = (y0 + y1) / 2, P.GPU_Z0
+    x0, x1 = 106.0, 134.0                       # cradle
+    px0, px1, py0, py1 = 110.0, 130.0, yc - 10, yc + 10
+    lin, lip = 3.0, 4.0
+    cradle = box(x0, y0 - lin - lip, zb - 9, x1, y1 + lin + lip, zb + 12)
+    cradle -= box(x0 - 1, y0 - lin, zb - 3, x1 + 1, y1 + lin, zb + 13)
+    cradle += box(px0 - 3.3, py0 - 3.3, zb - 24, px1 + 3.3, py1 + 3.3, zb - 9)
+    cradle -= box(px0 - 0.3, py0 - 0.3, zb - 25, px1 + 0.3, py1 + 0.3, zb - 8.99)
+    cradle -= cyl("z", ((px0 + px1) / 2, yc, zb - 6), 3.3, 8)                # M6 adjuster
+    floor = P.MAIN_FLOOR_Z                                                     # top of the floor cover
+    pillar = box(px0, py0, floor, px1, py1, zb - 12)
+    pillar += box(px0 - 6, py0 - 8, floor, px1 + 1, py1 + 8, floor + 5)        # flange, clear of floor fan 1's opening
+    pillar -= cyl("z", ((px0 + px1) / 2, yc, zb - 12 - 6), 4.0, 12.1)                       # M6 heat-set insert
+    for dx in (px0 - 3, px1 - 3):
+        for dy in (py0 - 4.5, py1 + 4.5):
+            pillar -= cyl("z", (dx, dy, floor + 2.5), 1.7, 6)                  # M3 through the floor cover
+    out = one("gpu_support_pillar", pillar, ACCENT)
+    out.update(one("gpu_support_cradle", cradle, ACCENT))
+    out.update(one("gpu_support_pad_1", box(x0, y0, zb - 3, x1, y1, zb), TPU))
+    out.update(one("gpu_support_pad_2", box(x0, y0 - lin, zb - 3, x1, y0, zb + 12), TPU))
+    out.update(one("gpu_support_pad_3", box(x0, y1, zb - 3, x1, y1 + lin, zb + 12), TPU))
+    return out
 
 
 def sleeves(frame_parts):
@@ -303,8 +344,6 @@ def rail_covers():
 
 def hardware():
     out = {}
-    board_y = P.TRAY_Y + P.TRAY_T + P.STANDOFF + P.BOARD_T
-    gpu_y0 = board_y + P.GPU_GAP_TO_BOARD
     # power micro switch (Omron D2F-01 size) on the back of the front cover, behind the button
     from .exterior import BUTTON_Z, button_fin_y
     yf, zc = button_fin_y(), sum(BUTTON_Z) / 2
@@ -312,8 +351,25 @@ def hardware():
     from .exterior import DOWEL_D, DOWEL_L, DOWEL_X, FRONT_DOWELS
     for i, (y, z) in enumerate(FRONT_DOWELS):                      # steel dowels across the front plate's seams
         out.update(one(f"dowel_front_{i+1}", cyl("z", (DOWEL_X, y, z), DOWEL_D / 2, DOWEL_L), METAL))
-    gb = box(D, gpu_y0 - 4, P.GPU_Z0 - 9, D + 2, W - S + 2, P.GPU_Z0 + P.GPU_MAX_H + 9)
-    gb -= box(D - 1, gpu_y0, P.GPU_Z0, D + 3, gpu_y0 + P.GPU_MAX_T, P.GPU_Z0 + P.GPU_MAX_H)
-    out.update(one("gpu_vertical_bracket_steel", gb, METAL))
-    out.update(one("pcie_riser", box(330, board_y + 1, 200, 400, gpu_y0 - 2, 242), Color(0.6, 0.45, 0.1)))
+    # GPU bracket screws: M3 x 6 button heads into inserts in the carrier's ledge
+    # (position 0 holds a blanking cover with a 1.7 mm tab)
+    bx = P.GPU_BRACKET_X
+    for k in range(P.GPU_SLOTS):
+        top = GPU_TAB_Z + (1.7 if k < P.GPU_SLOTS - P.GPU_NOW_SLOTS else P.CEM_SHEET)
+        xs, ys = bx + P.CEM_SCREW_OUT, gpu_screw_y(k)
+        out.update(one(f"gpu_screw_{k+1}", cyl("z", (xs, ys, top + 0.825), 2.85, 1.65) + cyl("z", (xs, ys, top - 3), 1.5, 6), METAL))
+    # be quiet! Riser Cable 5.0 (BGA15, 180 mm) as envelopes until it is measured.
+    # Its slot end sits on an adapter plate (designed once the riser is here) on
+    # the carrier's arm; the board's x16 slot is at the same depth, so the
+    # cable folds into a loop between the board and the card.
+    riser = Color(0.6, 0.45, 0.1)
+    yc = gpu_pcb_y() + 0.8
+    fx0, fx1 = bx - P.CEM_FINGERS[1] - 2.5, bx - P.CEM_FINGERS[0] + 2.5
+    female = box(fx0, yc - 3.75, GPU_SLOT_Z, fx1, yc + 3.75, GPU_SLOT_Z + 11.25)
+    female += box(fx0 - 5, yc - 12, GPU_SLOT_Z - 1.6, fx1 + 5, yc + 12, GPU_SLOT_Z)
+    out.update(one("riser_female", female, riser))
+    pz = P.BOARD_Z0 + P.PCIE1_FROM_TOP                     # board's x16 slot (standard bracket face at x 430)
+    mx0, mx1 = P.BOARD_REAR_X + 2 - P.CEM_FINGERS[1] - 2.5, P.BOARD_REAR_X + 2 - P.CEM_FINGERS[0] + 2.5
+    out.update(one("riser_male", box(mx0, BOARD_FRONT_Y, pz - 6, mx1, BOARD_FRONT_Y + 24, pz + 6), riser))
+    out.update(one("riser_loop_zone", box(min(fx0, mx0), BOARD_FRONT_Y + 24, 190, max(fx1, mx1), yc - 12.2, P.GPU_Z0 - 1), ZONE_C))
     return out

@@ -211,7 +211,11 @@ Upgrade headroom (decided):
 | Dust filter mesh | ? | |
 | 120 mm RGB PWM radiator fans | 3 | high static pressure, same lighting connector as the 140s |
 | 140 mm RGB PWM fan (same model as existing) | 1 | for the 3rd front fan |
-| PCIe riser | 1 | PCIe 4.0 min, 5.0 preferred, length TBD |
+| PCIe riser: be quiet! Riser Cable 5.0 (BGA15) | 1 | PCIe 5.0 x16, 180 mm, removable support base (not used) |
+| GPU mount: M3 heat-set inserts (Ruthex) | 13 | 4 in the carrier's ledge, 9 in the arm (riser adapter) |
+| GPU mount: M3 × 6 button head ISO 7380, black | 4 | bracket tabs / blanking cover |
+| GPU mount: M5 countersunk + T-nuts | 6 | carrier to post_tray_rear, post_gpu_mount, post_rear_right |
+| GPU support: M6 × 20 + M6 heat-set insert, 4 × M3 × 10 + nuts | 1 set | cradle adjuster, pillar through the floor cover |
 | **Frame (if D4 = aluminium skeleton), lengths provisional until CAD** | | |
 | 2020 profile, Nut 6 B-type, black anodised, cut to length, both ends tapped M5 | ~14 pcs, ~5.5 m | 4× ~465 posts, 4× ~390 depth rails, 4× ~235 width rails, ~2 extra for tray / radiator support |
 | 3-way corner connectors 2020 (or angle brackets ~24) | 8 | for the box corners |
@@ -247,6 +251,8 @@ Upgrade headroom (decided):
 - [ ] **PSU flexibility (other PSUs):** the frame fixes one position (86 × 150 face in a 90 × 152 window: rear-left post, bottom rail, PSU rail, tray); the bracket is the adapter (fixed 6 × M5 frame grid, PSU side printed). Any ATX PSU fits the current bracket; up to 175 mm long as is, ~185 mm with the tray ribs in front of it trimmed. Other form factors (SFX / SFX-L) = their own bracket. Front clamp with slotted holes for 140–185 mm.
 - [ ] **More room PSU ↔ tray** (now 4 mm): moving the tray right gains at most ~7 mm (GPU to window 47.1, min 40) and moves tray, board, GPU mount, fan rows. (An inset mount with 19 mm was tried and dropped, commit 54e5dc5.)
 - [ ] **Radiator screws:** confirm the cooler's thread / length.
+- [ ] **Riser adapter:** measure the be quiet! BGA15's slot end (holes, PCB outline, cable exit, thickness under the PCB), design the adapter plate onto the carrier arm's M3 inserts (top of the riser's slot board at z 228.85), fit the cable loop; check that the GPU's slot lines up with the card (x16 contacts x 289–373).
+- [ ] **GPU fit check:** real card's lowest point vs. the cradle; bracket/tab with a printed test piece of the carrier's bay corner.
 - [ ] **BOM:** CH/DE supplier for every item.
 
 ## 9. Sources
@@ -365,3 +371,13 @@ Replaces the 3 front mesh inlays and their pockets.
 - **Rear panel:** seam moved to y 112 (10 mm of panel left of the I/O opening for the shield flange), left column split at z 340 above the bracket → 4 tiles + the bracket; tiles come off without releasing the PSU.
 - **PSU in/out from the rear:** panel tile(s) off, 6 M5 out, PSU + bracket slide out; bracket to PSU at the bench.
 - Prints rear face down (countersinks as 45° cones).
+
+### GPU mount (2026-11-27)
+Card positions from the PCIe CEM r2.0 (Fig. 6-2, 6-4, 6-16): card edge 16.15 above the slot board, bracket tab underside 100.36 above the card edge, tab bent **outward** 11.43 (screw 5.08 out, 2.84 beyond the PCB's back side), slot pitch 20.32, x16 contacts 47.4–131.4 from the bracket's outer face.
+- **GPU:** bottom edge at z 245 (+30): the bracket tongue clears the I/O opening by 11 mm, room for the riser loop, RAM well clear; power-cable zone to the top fans 10 mm. Bracket outer face at x 420.5 (9.5 mm in front of the frame rear) so the outward tab lies inside the rear panel.
+- **Slot bay, 4 positions** (y 152.95–232.33): a card always fills the window-side positions (fans 47 mm from the window); a ≤ 3-slot card's backplate is ~50 mm from the board, which the riser's fold needs. Unused positions get `gpu_slot_cover` blanks. 4-slot cards would need a shorter riser.
+- **`gpu_carrier`** (PETG-CF, one piece, rear face down on the bed, 200 × 155 × 155): rear plate flush in the rear panel (y 88–289, z 205/220.75–360) with 6 × M5 countersunk into post_tray_rear (boss), post_gpu_mount and post_rear_right; bay frame x 420.5–435 (bracket against its inner face, tabs on its top edge in a pocket of the plate, M3 inserts + M3 × 6 button heads, Allen key from above); arm forward to x 280 under the card (top z 217) with 9 M3 inserts for the riser adapter (a row under each PCB position); slant vents between the board and the card.
+- **Riser:** the board's x16 slot and the GPU's slot are at the same depth (both follow the bracket-to-slot standard), ~30–50 mm apart → the 180 mm cable folds into a loop in front of the board above the pump (`riser_loop_zone`, kept free). Riser ends are envelopes until the riser is measured.
+- **Front support:** `gpu_support_pillar` on the solid floor in front of floor fan 1 (4 × M3 through the floor cover), `gpu_support_cradle` slides on it (square fit) and is set by an M6 screw (3 mm travel); TPU pad + side liners (`gpu_support_pad_*`) hold the card sideways for transport. Cards from ~310 mm reach it; other thicknesses get new liners.
+- **Rear panel:** tiles re-split around the carrier: left column seam at z 360 (in line with the carrier top), right column below / above the carrier; 6 mm of panel kept above and beside the I/O opening.
+- **GPU in:** window off; lift the card ~8 mm above its slot, push it rearward (tabs slide over the ledge into the pocket), lower it into the riser slot, 2–3 button heads. Out: reverse.

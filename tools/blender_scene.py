@@ -82,7 +82,7 @@ MAT = {
     "riser": principled("Riser cable", (0.25, 0.2, 0.05), rough=0.6),
 }
 
-ACCENT_NAMES = ("tray_strip", "gpu_support_pillar", "power_button", "standoff_cap")
+ACCENT_NAMES = ("tray_strip", "gpu_support_pillar", "gpu_support_cradle", "power_button", "standoff_cap")
 
 
 # outer, mainly decorative printed parts (shown white); structural/internal
@@ -101,7 +101,7 @@ def classify(name):
         return "Frame", "alu"
     if n.startswith(("gpu_space",)):
         return "Envelopes", "space"
-    if "cable_zone" in n:
+    if "cable_zone" in n or n.startswith("riser_loop"):
         return "Envelopes", "zone"
     if re.match(r"^(front|floor|top|rad)_fan_\d+(_ring)?(\.\d+)?$", n):     # fans only, not fan plates/tiles
         return "Hardware", "rgb" if "_ring" in n else "fan"
@@ -111,7 +111,7 @@ def classify(name):
         return "Case", "light"
     if n.startswith(ACCENT_NAMES):
         return "Case", "accent"
-    if n.startswith(("foot_", "psu_pad")):
+    if n.startswith(("foot_", "psu_pad", "gpu_support_pad")):
         return "Case", "tpu"
     if n.startswith(("mesh_inlay", "mesh_front")):
         return "Case", "mesh"
@@ -123,9 +123,9 @@ def classify(name):
         return "Hardware", "rad"
     if n.startswith(("pump", "psu")) and not n.startswith("psu_cradle"):
         return "Hardware", "dark"
-    if n.endswith("_steel") or n.startswith(("front_io_module", "power_microswitch")):
+    if n.endswith("_steel") or n.startswith(("front_io_module", "power_microswitch", "gpu_screw")):
         return "Hardware", "steel"
-    if n.startswith("pcie_riser"):
+    if n.startswith("riser_"):
         return "Hardware", "riser"
     return "Case", "body"
 
@@ -142,7 +142,7 @@ CASE_MODULES = [
     ("Top", ("top_cover", "top_fan_plate", "mesh_inlay_top", "light_top")),
     ("Left panel", ("left_panel",)),
     ("Window", ("window_bezel", "acrylic", "standoff_cap", "light_window")),
-    ("Rear panel", ("rear_panel", "psu_bracket")),
+    ("Rear panel", ("rear_panel", "psu_bracket", "gpu_carrier", "gpu_slot_cover")),
     ("Base", ("base_skirt", "bottom_plate", "foot_", "floor_plate", "floor_cover", "mesh_inlay_floor")),
     ("Sled", ("tray_",)),
     ("Interior", ("sleeve_", "psu_", "gpu_support", "cover_top_tray", "cover_left_bar")),

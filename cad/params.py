@@ -95,9 +95,29 @@ GPU_MAX_T = 80.0        # along Y (4-slot)
 GPU_NOW = (320.0, 140.2, 57.8)   # ASUS TUF RX 6800 XT OC: L x H x T, ASUS spec sheet, 2.9 slots
 GPU_NOW_MASS = 1.73     # kg, one review-based figure (1727 g); reference 6800 XT 1.50, XFX Merc 1.79
 GPU_DESIGN_MASS = 2.5   # kg, design load for the GPU mount (future high-end cards)
-GPU_GAP_TO_BOARD = 30.0  # PCB to GPU backplate                    ESTIMATE
-GPU_Z0 = MAIN_FLOOR_Z + 185.0
+GPU_GAP_TO_BOARD = 30.0  # board to the board-side edge of the slot bay (a 4-slot card's backplate)
+GPU_Z0 = MAIN_FLOOR_Z + 215.0   # 245: the card's bottom edge (PCB edge above the gold contacts);
+                                # the bracket tongue clears the I/O opening, room for the riser loop
 GPU_CABLE_CLEAR = 40.0  # above the top edge for 8-pin / 12V-2x6 cables
+GPU_BRACKET_X = FRAME_D - 9.5   # 420.5: outer face of the card's I/O bracket (its tab bends outward
+                                # and lies inside the rear panel)
+GPU_SLOTS = 4                   # slot bay positions; a card sits in the window-side ones
+GPU_NOW_SLOTS = 3               # 2.9-slot card -> 3-slot bracket
+# PCIe add-in card standard (PCI Express CEM r2.0, Fig. 6-2 / 6-4 / 6-16). Card
+# frame: h up from the riser's slot board, t from the PCB's secondary (back) side,
+# + toward the backplate; the component side (cooler, fans) is -t.
+CEM_EDGE_H = 16.15        # card's bottom edge above the slot board
+CEM_TAB_H = 100.36        # underside of the bracket tab above the card's bottom edge
+CEM_SHEET = 0.86          # bracket sheet
+CEM_TAB_OUT = 11.43       # tab length beyond the bracket's outer face (it bends outward)
+CEM_SCREW_OUT = 5.08      # screw centre outside the bracket's outer face
+CEM_SCREW_T = 2.84        # screw centre beyond the PCB's secondary side
+CEM_BR_T = (4.11, -14.31) # single-slot bracket edges (t)
+CEM_PITCH = 20.32         # slot pitch
+CEM_OPEN_H = (17.31, 107.21)   # connector opening of the bracket (h)
+CEM_BODY_H = 4.62         # bottom of the bracket body; the tongue reaches down to -2.65
+CEM_TONGUE_H = -2.65
+CEM_FINGERS = (47.4, 131.4)    # x16 contacts, from the bracket's outer face (datum A at 59.05)
 
 # --- PSU: be quiet! Dark Power 12 1000 W ------------------------------------
 PSU_L = 175.0           # along X

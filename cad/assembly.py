@@ -41,11 +41,11 @@ def components():
     c["pump"] = block("pump", (P.PUMP_SIZE, P.PUMP_H, P.PUMP_SIZE),
                       (sx - P.PUMP_SIZE / 2, board_y + P.BOARD_T, sz - P.PUMP_SIZE / 2), DARK)
 
-    gpu_y0 = board_y + P.BOARD_T + P.GPU_GAP_TO_BOARD
-    gpu_x0 = P.FRAME_D - P.GPU_MAX_L
+    gpu_y0 = shell.GPU_BAY_Y0
+    gpu_x0 = P.GPU_BRACKET_X - P.GPU_MAX_L
     now_l, now_h, now_t = P.GPU_NOW
-    c["gpu_now"] = block("gpu_now", (now_l, now_t, now_h),
-                         (P.FRAME_D - now_l, gpu_y0 + P.GPU_MAX_T - now_t, P.GPU_Z0), GPU_C)
+    c["gpu_now"] = block("gpu_now", (now_l, now_t, now_h),           # backplate at the bracket's back edge
+                         (P.GPU_BRACKET_X - now_l, shell.gpu_pcb_y() - P.CEM_BR_T[0], P.GPU_Z0), GPU_C)
     c["gpu_space_360"] = block("gpu_space_360", (P.GPU_MAX_L, P.GPU_MAX_T, P.GPU_MAX_H),
                                (gpu_x0, gpu_y0, P.GPU_Z0), (0.3, 0.6, 1.0, 0.12))
     c["gpu_cable_zone"] = block("gpu_cable_zone", (P.GPU_MAX_L - 40, P.GPU_MAX_T, P.GPU_CABLE_CLEAR),
@@ -105,12 +105,16 @@ def overlap(a, b):
 
 
 # envelopes and keep-out zones: only checked against real parts
-SOFT = {"gpu_space_360", "gpu_cable_zone", "psu_cable_zone"}
+SOFT = {"gpu_space_360", "gpu_cable_zone", "psu_cable_zone", "riser_loop_zone"}
 EXPECTED = {
     frozenset(("motherboard", "io_shield")), frozenset(("motherboard", "pump")),
     frozenset(("io_shield", "pump")), frozenset(("gpu_now", "gpu_space_360")),
     frozenset(("gpu_now", "gpu_cable_zone")), frozenset(("gpu_space_360", "gpu_cable_zone")),
     frozenset(("psu", "psu_cable_zone")),
+    # the cradle and its side liners hold the current card, inside the 4-slot envelope
+    frozenset(("gpu_space_360", "gpu_support_cradle")), frozenset(("gpu_space_360", "gpu_support_pad_2")),
+    frozenset(("gpu_space_360", "gpu_support_pad_3")),
+    frozenset(("gpu_space_360", "gpu_slot_cover_1")),   # blank in bay position 0, only with cards of <= 3 slots
 }
 
 NOT_PRINTED = ("acrylic_window",)            # filters are printed lattices now
@@ -260,6 +264,8 @@ def main():
             part = inlay_prints[size]
         if name.startswith("bracket_front"):              # fan plate's front face on the bed, supports under the flanges
             flat = place_min(Rot(Y=-90) * part, 0, 0, 0)
+        elif name == "gpu_carrier":                       # rear face on the bed, the arm straight up
+            flat = place_min(Rot(Y=90) * part, 0, 0, 0)
         else:
             flat = print_orientation(part)
         s = flat.bounding_box().size
