@@ -88,7 +88,7 @@ ACCENT_NAMES = ("tray_strip", "gpu_support_pillar", "gpu_support_cradle", "power
 # outer, mainly decorative printed parts (shown white); structural/internal
 # printed parts stay black, carriers orange, light inserts green
 DECO_NAMES = ("front_cover", "top_cover", "left_panel", "window_bezel", "rear_panel",
-              "base_skirt", "bottom_plate", "drawer_front")
+              "base_skirt", "bottom_plate", "floor_plate", "drawer_front")
 
 
 def classify(name):
@@ -111,9 +111,9 @@ def classify(name):
         return "Case", "light"
     if n.startswith(ACCENT_NAMES):
         return "Case", "accent"
-    if n.startswith(("foot_", "psu_pad", "gpu_support_pad")):
+    if n.startswith(("foot_", "psu_pad", "gpu_support_pad", "floor_cover_pad")):
         return "Case", "tpu"
-    if n.startswith(("mesh_inlay", "mesh_front")):
+    if n.startswith(("mesh_inlay", "mesh_front", "mesh_bottom")):
         return "Case", "mesh"
     if n.startswith(("motherboard", "io_shield")):
         return "Hardware", "pcb"
@@ -143,7 +143,7 @@ CASE_MODULES = [
     ("Left panel", ("left_panel",)),
     ("Window", ("window_bezel", "acrylic", "standoff_cap", "light_window")),
     ("Rear panel", ("rear_panel", "psu_bracket", "gpu_carrier", "gpu_slot_cover")),
-    ("Base", ("base_skirt", "bottom_plate", "foot_", "floor_plate", "floor_cover", "mesh_inlay_floor")),
+    ("Base", ("bottom_plate", "mesh_bottom", "foot_", "floor_plate", "floor_cover", "floor_beam", "dowel_base")),
     ("Sled", ("tray_",)),
     ("Interior", ("sleeve_", "psu_", "gpu_support", "cover_top_tray", "cover_left_bar")),
 ]

@@ -207,6 +207,11 @@ Upgrade headroom (decided):
 | Motherboard standoffs (M3 / 6-32) | ? | |
 | PSU screws (6-32 UNC, countersunk) | 4 | |
 | Magnets | ? | if magnetic panels |
+| Base: magnets 10 × 3 mm | 20 | 10 pairs: bottom plate ↔ floor tiles (6) / floor brackets (4) |
+| Base: dowel pins Ø3 × 16 | 7 | floor tile seams |
+| Base: M5 button head + T-nut | 13 + 4 + 4 | floor tiles (from below), floor beam (from above), PSU cradle (side slots) |
+| Base: M4 heat-set inserts + M4 × 12 | 4 | GPU support pillar on the floor beam |
+| Base: M3 heat-set inserts + M3 × 12 | 2 | floor tile's left band into the PSU cradle |
 | Front-panel I/O module | 1 | |
 | Dust filter mesh | ? | |
 | 120 mm RGB PWM radiator fans | 3 | high static pressure, same lighting connector as the 140s |
@@ -244,7 +249,8 @@ Upgrade headroom (decided):
 - [ ] **Fin cover joints:** connectors for the 6 glued tiles (seams y 139, z 165 / 305), probably with the hidden ribs made locally taller at the z seams.
 - [ ] **Fin cover magnets:** decide on 2 more edge magnets in the middle of the front plate's top and bottom edges (4 → 6).
 - [ ] **Mesh test coupon:** print `coupon_mesh` (+ modifier) as gyroid and honeycomb at ~30 %, pick pattern / density in front of a running fan.
-- [ ] **Top, floor and PSU mesh:** same approach as the front (mesh printed into the part with the openings, covering the whole panel); the case-mounted top/floor inlays don't cover the fans fully, the PSU intake has none.
+- [ ] **Top and PSU mesh:** same approach as the front and the floor (mesh printed into the part with the openings, covering the whole panel); the top inlays don't cover the fans fully, the PSU intake has none.
+- [ ] **Floor intake area:** with the skirt's side inlets closed, the floor fans breathe only through the 15 mm gap under the skirt (~18 000 mm² vs ~25 000 mm² of fan area); check temperatures, else taller feet.
 - [ ] **Connectors on the other glued multi-piece parts.**
 - [ ] **Print planning:** order, materials, slicer settings per part.
 - [ ] **PSU front clamp:** printed hold-down over the PSU's front top edge (transport), bolted to the bottom tray rail.
@@ -381,3 +387,14 @@ Card positions from the PCIe CEM r2.0 (Fig. 6-2, 6-4, 6-16): card edge 16.15 abo
 - **Front support:** `gpu_support_pillar` on the solid floor in front of floor fan 1 (4 × M3 through the floor cover), `gpu_support_cradle` slides on it (square fit) and is set by an M6 screw (3 mm travel); TPU pad + side liners (`gpu_support_pad_*`) hold the card sideways for transport. Cards from ~310 mm reach it; other thicknesses get new liners.
 - **Rear panel:** tiles re-split around the carrier: left column seam at z 360 (in line with the carrier top), right column below / above the carrier; 6 mm of panel kept above and beside the I/O opening.
 - **GPU in:** window off; lift the card ~8 mm above its slot, push it rearward (tabs slide over the ledge into the pocket), lower it into the riser slot, 2–3 button heads. Out: reverse.
+
+### Base rework + side fan brackets (2026-11-27)
+Validation found floating / unfastened parts (floor covers, skirt, bottom plate on one edge), floor-plate tiles with 0–1 bolts held by 50–400 mm² butt-glue joints, the GPU pillar standing on a loose 2 mm cover, and the floor brackets' screw ends reaching into the skirt. Now: everything bolted to the aluminium, nothing glued, nothing floating.
+- **Side fan brackets (top + floor):** `brackets.side_bracket` — screwed on the tray rail, hooked into the INNER side slot of the right rail (2 mm flange between fan and rail), so the bracket stays inside the frame (y 90–260) and the right rail's underside stays free. Top/floor fans sit 2.3 mm off the tray (fan pattern shifted) so the bracket unhooks by sliding 2 mm toward the tray. Magnet pockets on the floor brackets' undersides hold the bottom plate.
+- **Floor tiles (`floor_plate_1–4`)** = 10 mm floor + skirt printed together (upside down, no supports), seams x 250 / y 110, 7 steel dowels, 13 × M5 from below into the front, rear and tray rails (the bottom chamfers sit under the side rails' slots, so no bolts there); the skirt walls act as L-beams front ↔ rear; the left band also hangs on the PSU cradle (2 × M3). No tile under the floor fans: the brackets close the floor.
+- **Fan service from below:** bottom plate off, loosen one M5, slide the fan module 2 mm toward the tray, lower it (rear module: foot 4 off first, one M5). Top fans: top cover + top plate off, same slide, lift.
+- **Bottom plate = floor filter** (`bottom_plate_1/2` + `mesh_bottom_1/2`, mesh printed in like the front plate, exported with a modifier STL): 4 mm, straight edges at the skirt's narrowest opening, ribs + bars on a 6 mm frame, hangs on 10 magnet pairs; foot holes larger than the foot bases, so it comes off by hand. The skirt's side inlets are closed (they bypassed the filter); the loose floor inlays are gone.
+- **Floor beam** (PETG-CF) on the tray rail's and right bottom rail's tops (4 × M5 from above), web between the rails: carries the GPU pillar (4 × M4 into inserts) and the covers' front edge. Pillar x 108–128; cards from ~316 mm reach the cradle.
+- **Floor covers:** split between the fans (x 270), ribs + snap pegs on the rails' tops, TPU pads on the floor fans' corners; lift out by hand (cover 1 is held by the pillar; the front-left cover only with the radiator out).
+- **PSU cradle:** bolted into the left and tray rails' side slots (hex key through slots in its top), prints upside down.
+- Checked in the model: no collisions, nothing outside the hull, all parts single solids and within the bed; removal paths of both floor fan modules, both top fan modules, both bottom plate halves and the main floor covers are free.

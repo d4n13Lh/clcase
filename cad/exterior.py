@@ -16,7 +16,7 @@ from build123d import (
 from . import params as P
 from .shell import (
     ACCENT, ACCENT_TRANS, ACRYLIC, BODY, D, MESH, FAN_YC, FLOOR_TOP_FAN_XC, GPU_BAY_Y0, GPU_SLOT_Z,
-    GPU_TAB_Z, H, S, TPU, W, X_F, X_R, Y_L, Y_R, box, cyl, gpu_pcb_y, gpu_screw_y, one, slots, split,
+    GPU_TAB_Z, H, S, SIDE_FAN_Y0, SIDE_FAN_YC, TPU, W, X_F, X_R, Y_L, Y_R, box, cyl, gpu_pcb_y, gpu_screw_y, one, slots, split,
 )
 
 Z_BOT = -20.0                               # bottom of the skirt (feet go below it)
@@ -244,42 +244,132 @@ def fan_hole_xy(xc, yc, pattern=P.FAN140_HOLES):
     return [(xc + dx, yc + dy) for dx in (-h, h) for dy in (-h, h)]
 
 
-FLOOR_T = 10.0                # continuous floor plate z -10..0 (inside the skirt)
+FLOOR_T = 10.0                # floor tiles: 10 mm plate z -10..0 under the bottom rails, skirt fused on
+SKIRT_T = 3.0
+BASE_SEAM = (250.0, P.TRAY_Y)  # tile seams: x (clear of fan 1's bracket clamp at x 200), y (tray rail's window-side face)
+# M5 from below into T-nuts in the rails' bottom slots, only where a tool gets
+# in (the bottom chamfers sit right under the side rails' slots): front and
+# rear rails and the tray rail in front of the floor brackets
+BASE_BOLTS = ([(S / 2, y) for y in (80.0, 140.0, 200.0)] + [(D - S / 2, y) for y in (80.0, 98.0, 140.0, 200.0)]
+              + [(x, P.TRAY_Y - S / 2) for x in (40.0, 110.0)])
+# the left band (rear chamber floor) also hangs on the PSU cradle, which is
+# bolted to both rails: M3 from below into inserts in the cradle
+BASE_CRADLE_SCREWS = [(300.0, 55.0), (370.0, 55.0)]
+BASE_DOWELS = ([("y", x, BASE_SEAM[1]) for x in (25.0, 75.0, 125.0, 425.0)]
+               + [("x", BASE_SEAM[0], y) for y in (30.0, 70.0, 271.0)])
+BOTTOM_T = 4.0                # bottom plate (floor filter), z -20..-16
+BOTTOM_MAGS = [(105.0, 50.0), (105.0, 230.0), (170.0, 28.0), (290.0, 28.0), (380.0, 28.0), (422.0, 170.0)]   # in the floor tiles, on the plate's bars / rim
+# window side: no tile there (the skirt chamfer, the brackets), so these sit in
+# pockets on the floor brackets' undersides (brackets.BRACKET_MAGS)
+BOTTOM_MAGS_BRACKET = [(xc + dx, 250.0) for xc in FLOOR_TOP_FAN_XC for dx in (-40.0, 40.0)]
+MAG_D, MAG_H = 10.2, 3.2      # 10 x 3 mm magnet pockets
+
+
+def _base_slab(z0, z1):
+    return clip(box(X_F - 1, Y_L - 1, z0, X_R + 1, Y_R + 1, z1))
+
+
+def _skirt_ring(t=SKIRT_T):
+    """Skirt wall along the hull's bottom facets (front wall at x 0 included)."""
+    slab = _base_slab(Z_BOT, -P.FLOOR_PLATE_T)
+    ends = [f for f in slab.faces() if abs(f.normal_at().Z) > 0.99]
+    return offset(slab, amount=-t, openings=ends)
+
+
+def _floor_fan_xy():
+    """Floor fan footprints (x0, y0, x1, y1)."""
+    return [(xc - P.FAN140 / 2, SIDE_FAN_Y0, xc + P.FAN140 / 2, SIDE_FAN_Y0 + P.FAN140) for xc in FLOOR_TOP_FAN_XC]
+
+
+def _floor_bracket_cut():
+    """The floor brackets close the floor themselves: no tile under them or the
+    fans, so each fan comes out on its bracket from below (slide 2 mm toward
+    the tray rail, lower it)."""
+    from .brackets import bracket_footprints
+    fps = [f.bounding_box() for f in bracket_footprints("floor")]
+    fans = _floor_fan_xy()
+    x0, x1 = min(f[0] for f in fans) - 0.3, max(f[2] for f in fans) + 0.3
+    y0, y1 = min(f.min.Y for f in fps) - 2.3, max(f.max.Y for f in fps)
+    return box(x0, y0, -FLOOR_T - 1, x1, y1, 1)
 
 
 def floor_plate():
-    """Continuous floor plate under the bottom rails, bolted from below (M5,
-    heads in counterbores). Pockets on its upper side take the floor fan
-    brackets; openings only under the fans; clearance holes for the foot
-    pillars (the feet bear on the rails directly)."""
-    from .brackets import bracket_footprints
+    """Floor tiles (4): the 10 mm floor under the bottom rails with the skirt
+    printed on (upside down, no supports). Every tile is bolted from below
+    (M5, heads in counterbores) and the tiles are aligned with steel dowels;
+    nothing is glued. The skirt walls run as stiff L-beams from the front to the
+    rear blocks. No tile under the floor brackets (they close the floor and
+    come out from below); the left band also hangs on the PSU cradle. Magnets
+    on the underside hold the bottom plate."""
     t = FLOOR_T
-    p = box(0, 0, -t, D, W, 0)
-    fps = bracket_footprints("floor")
-    for fp in fps:
-        p -= fp
-    for xc in FLOOR_TOP_FAN_XC:
-        p -= cyl("z", (xc, FAN_YC, -t / 2), P.FAN140 / 2 - 4, t + 2)
-    def near_bracket(x, y):
-        return any(f.bounding_box().min.X - 6 < x < f.bounding_box().max.X + 6 and
-                   f.bounding_box().min.Y - 6 < y < f.bounding_box().max.Y + 6 for f in fps)
-    for x, y in RAIL_BOLTS:
-        if near_bracket(x, y) or any(abs(x - fx) < 30 and abs(y - fy) < 30 for fx, fy in FOOT_XY):
-            continue
+    p = clip(box(0, 0, -t, D, W, 0))                                 # under the frame
+    p += _base_slab(-t, -P.FLOOR_PLATE_T)                            # out to the skirt below the panels
+    p += _skirt_ring()
+    p -= _floor_bracket_cut()
+    for x, y in FOOT_XY:                                             # the feet pass through to the rails
+        p -= foot_body_box(x, y, Z_BOT - 1, 1, grow=0.4)
+    for x, y in BASE_BOLTS:
         p -= cyl("z", (x, y, -t / 2), P.M5_CLEAR / 2, t + 2)
-        p -= cyl("z", (x, y, -t + 1.5 - 0.01), 5.3, 3.0)                    # head from below
-    for x, y in FOOT_XY:                                                     # the feet pass through to the rails
-        p -= foot_body_box(x, y, -t - 1, 1, grow=0.4)
-    # stay inside the skirt wall where the bottom chamfers come in
-    band = clip(box(X_F - 1, Y_L - 1, -t - 0.5, X_R + 1, Y_R + 1, -P.FLOOR_PLATE_T))
-    ends = [f for f in band.faces() if abs(f.normal_at().Z) > 0.99]
-    p -= offset(band, amount=-3.5, openings=ends)
-    return split("floor_plate", clip(p), xs=PLATE_SEAMS_X, ys=[140])
+        p -= cyl("z", (x, y, -t + 1.5 - 0.01), 5.3, 3.0)             # head from below
+    for x, y in BASE_CRADLE_SCREWS:
+        p -= cyl("z", (x, y, -t / 2), 1.7, t + 2)
+        p -= cyl("z", (x, y, -t + 1.5 - 0.01), 3.2, 3.0)
+    for ax, x, y in BASE_DOWELS:
+        p -= cyl(ax, (x, y, -t / 2), DOWEL_D / 2 + 0.05, DOWEL_L + 0.4)
+    for x, y in BOTTOM_MAGS:
+        p -= cyl("z", (x, y, -t + MAG_H / 2 - 0.01), MAG_D / 2, MAG_H)
+    return split("floor_plate", p, xs=[BASE_SEAM[0]], ys=[BASE_SEAM[1]], color=BODY)
+
+
+def bottom_plate():
+    """Floor filter, 2 halves: 4 mm plate with the mesh printed in (like the
+    front plate: solid frame + mesh volume for a slicer modifier), flush with
+    the skirt's bottom edge. Hangs on magnets under the floor tiles (bosses on
+    top); the foot holes are larger than the foot bases, so it comes off by
+    hand without touching the feet. Ribs on top stiffen the mesh."""
+    z0, z1 = Z_BOT, Z_BOT + BOTTOM_T
+    slab = _base_slab(z0 - 1, -P.FLOOR_PLATE_T)
+    shell = offset(slab, amount=-(SKIRT_T + 0.3), openings=[f for f in slab.faces() if abs(f.normal_at().Z) > 0.99])
+    opening = ((slab - shell) & box(-10, -50, z0, X_R + 10, Y_R + 50, z0 + 0.5)).faces().sort_by(Axis.Z)[0]
+    outer = extrude(opening, amount=BOTTOM_T, dir=(0, 0, 1))         # straight edges: the skirt's bottom opening is its narrowest
+    for cx, cy in (foot_centre(x, y) for x, y in FOOT_XY):
+        outer -= box(cx - FOOT_X / 2 - 0.5, cy - FOOT_Y / 2 - 0.5, z0 - 1, cx + FOOT_X / 2 + 0.5, cy + FOOT_Y / 2 + 0.5, z1 + 1)
+    rim, bar = 6.0, 6.0
+    bottom = outer.faces().sort_by(Axis.Z)[0]
+    frame = outer - extrude(offset(bottom, amount=-rim), amount=BOTTOM_T + 1, dir=(0, 0, 1))
+    full = (-10.0, -50.0, X_R + 10, Y_R + 50)
+    frame += outer & box(BOTTOM_SEAM_X - rim, full[1], z0, BOTTOM_SEAM_X + rim, full[3], z1)       # seam rims
+    for xb in (105.0, 320.0):                                                                     # cross bars
+        frame += outer & box(xb - bar / 2, full[1], z0, xb + bar / 2, full[3], z1)
+    for yb in (100.0, 180.0):
+        frame += outer & box(full[0], yb - bar / 2, z0, full[2], yb + bar / 2, z1)
+    for x, y in BOTTOM_MAGS + BOTTOM_MAGS_BRACKET:
+        frame += outer & cyl("z", (x, y, (z0 + z1) / 2), 9.0, BOTTOM_T)
+    mesh = outer - frame
+    # ribs and magnet bosses on top (in the plenum, under the floor tiles at z -10)
+    ribs = None
+    for xb in (105.0, 320.0, BOTTOM_SEAM_X - 2.5, BOTTOM_SEAM_X + 2.5):
+        r = box(xb - 1.25, full[1], z1 - 0.01, xb + 1.25, full[3], z1 + 4)
+        ribs = r if ribs is None else ribs + r
+    for yb in (100.0, 180.0):
+        ribs += box(full[0], yb - 1.25, z1 - 0.01, full[2], yb + 1.25, z1 + 4)
+    ribs &= extrude(outer.faces().sort_by(Axis.Z)[-1], amount=4)
+    frame += ribs
+    for mags, ztop in ((BOTTOM_MAGS, -FLOOR_T), (BOTTOM_MAGS_BRACKET, -5.0)):     # up to the tile / bracket underside
+        for x, y in mags:
+            frame += cyl("z", (x, y, (z1 + ztop) / 2), 7.0, ztop - z1)
+            frame -= cyl("z", (x, y, ztop - MAG_H / 2 + 0.01), MAG_D / 2, MAG_H)
+    seam = box(BOTTOM_SEAM_X - 0.15, full[1], z0 - 1, BOTTOM_SEAM_X + 0.15, full[3], z1 + 10)
+    frame -= seam
+    mesh -= seam
+    out = split("bottom_plate", frame, xs=[BOTTOM_SEAM_X], color=BODY)
+    out.update(split("mesh_bottom", mesh, xs=[BOTTOM_SEAM_X], color=MESH))
+    return out
 
 
 # feet: centred under the front (x 10) and rear (x 420) bottom rails' slots
 FOOT_X, FOOT_Y = 30.0, 40.0   # 30 in x keeps the rear feet within the flat rear face
-FOOT_BODY = (26.0, 36.0)      # solid block above the bottom plate (the plate rests on the 2 mm step)
+FOOT_BODY = (26.0, 36.0)      # solid block from the base up to the rail
 FOOT_PAD_T = 3.0              # TPU pad pressed into the base
 FOOT_INSET = 8.0              # bolt (rail slot centre) to the block's outer end
 FOOT_XY = [(S / 2, 43.0), (S / 2, 237.0), (D - S / 2, 43.0), (D - S / 2, 237.0)]   # bolt positions (rail slots)
@@ -296,51 +386,24 @@ def foot_body_box(x, y, z0, z1, grow=0.0):
     return box(cx - FOOT_BODY[0] / 2 - grow, cy - FOOT_BODY[1] / 2 - grow, z0, cx + FOOT_BODY[0] / 2 + grow, cy + FOOT_BODY[1] / 2 + grow, z1)
 
 
-def base_skirt():
-    """Thin wall following the hull's bottom facets, closed underneath by a
-    removable slotted bottom plate; the floor fans breathe through its slots
-    and the 15 mm gap between the feet."""
-    z1, t = -P.FLOOR_PLATE_T, 3.0
-    slab = clip(box(X_F - 1, Y_L - 1, Z_BOT, X_R + 1, Y_R + 1, z1))
-    faces = slab.faces()
-    ends = [f for f in faces if abs(f.normal_at().Z) > 0.99]
-    ring = offset(slab, amount=-t, openings=ends)
-    # side inlets: small slanted slots (same style as the other vents, scaled to
-    # the 15 mm band), kept above the bottom plate
-    side_free = [(a, Z_BOT + 5, b, z1 - 2) for a, b in ((60, 190), (260, 400))]
-    for y0, y1 in ((Y_L - 5, Y_L + 30), (Y_R - 30, Y_R + 5)):
-        ring -= slant_vents(side_free, y0, y1, axis="y", w=5.0, h=9.0, slant=4.0, pitch_u=10.0, pitch_v=12.0)
+def base_parts():
+    """Bottom plate (floor filter) and feet (the floor tiles carry the skirt,
+    see floor_plate). Feet: one solid printed block each (PETG-CF, 100 % infill), from
+    the floor straight up to the front / rear bottom rail; M5 from below into a
+    T-nut in the rail (head recessed, under the TPU pad). Load path: floor ->
+    pad -> solid block -> aluminium."""
+    parts = bottom_plate()
     from .brackets import bracket_footprints
-    for fp in bracket_footprints("floor", clear=0.5):                  # the floor brackets' ends pass over the skirt edge
-        ring -= fp
-    parts = split("base_skirt", ring, xs=[210], ys=[140])
-
-    # bottom plate (removable): held by the 4 foot bolts. Each foot bolt (M5)
-    # runs through the foot, the plate and a printed spacer post into a T-nut in
-    # the bottom rails, so the weight goes into the frame, not the plastic.
-    edge, bt = 6.0, 3.0
-    yl, yr = Y_L + CH_BL, Y_R - CH_BR                 # flat bottom face between the bottom chamfers
-    plate = clip(box(X_F - 1, Y_L - 1, Z_BOT, X_R + 1, Y_R + 1, Z_BOT + bt)) - ring
-    fx0, fx1 = VENT_X
-    plate -= slant_vents([(fx0, yl + edge, fx1, yr - edge)], Z_BOT - 1, Z_BOT + bt + 1, axis="z", h=36.0, pitch_v=43.0,
-                         seams_u=[BOTTOM_SEAM_X])
-    for x, y in FOOT_XY:                                                   # the feet pass through; the plate rests on their step
-        plate -= foot_body_box(x, y, Z_BOT - 1, Z_BOT + bt + 1, grow=0.4)
-    parts.update(split("bottom_plate", plate, xs=[BOTTOM_SEAM_X]))
-
-    # feet: one solid printed block each (PETG-CF, 100 % infill), from the floor
-    # straight up to the front / rear bottom rail, inset from the faces; M5 from
-    # below into a T-nut in the rail (head recessed, under the TPU pad). The
-    # bottom plate rests on the 2 mm step at Z_BOT (unscrew the feet to take it
-    # off). Load path: floor -> pad -> solid block -> aluminium.
     for i, (x, y) in enumerate(FOOT_XY):
         cx, cy = foot_centre(x, y)
         base = box(cx - FOOT_X / 2, cy - FOOT_Y / 2, -P.FEET_H, cx + FOOT_X / 2, cy + FOOT_Y / 2, Z_BOT)
         base = chamfer([e for e in base.edges() if abs(e.center().Z + P.FEET_H) < 0.01], length=4)
         foot = base + foot_body_box(x, y, Z_BOT - 0.01, 0.0)
-        from .brackets import bracket_footprints
-        for fp in bracket_footprints("floor", clear=0.3):                    # notch around a floor bracket under the same rail
-            foot -= fp
+        for fp in bracket_footprints("floor", clear=0.3):                    # notch around a floor bracket and its fan
+            b = fp.bounding_box()
+            foot -= box(b.min.X, b.min.Y - 2.5, Z_BOT, b.max.X, b.max.Y, b.max.Z)
+        for fx0, fy0, fx1, fy1 in _floor_fan_xy():
+            foot -= box(fx0 - 0.5, fy0 - 0.5, Z_BOT, fx1 + 0.5, fy1 + 0.5, 0.01)
         foot -= cyl("z", (x, y, (0 - P.FEET_H) / 2), P.M5_CLEAR / 2, 60)
         foot -= cyl("z", (x, y, -P.FEET_H + FOOT_PAD_T + 3), 5.0, 6.0)          # bolt head
         pad = box(cx - FOOT_X / 2 + 4, cy - FOOT_Y / 2 + 4, -P.FEET_H, cx + FOOT_X / 2 - 4, cy + FOOT_Y / 2 - 4, -P.FEET_H + FOOT_PAD_T)
@@ -364,7 +427,7 @@ def top_fan_plate():
     for fp in fps:
         p -= fp & box(-1000, -1000, -1000, 1000, 1000, H + 5.3)               # pocket only up to 0.3 above the bracket
     for xc in FLOOR_TOP_FAN_XC:
-        p -= cyl("z", (xc, FAN_YC, H + t / 2), P.FAN140 / 2 - 4, t + 2)
+        p -= cyl("z", (xc, SIDE_FAN_YC, H + t / 2), P.FAN140 / 2 - 4, t + 2)
     for rb in inlay_box("mesh_inlay_top", grow=0.2, t0=-1.0, t1=IN_POCKET - 0.1):
         p -= rb                                                              # inlay rebates
     for x, y in RAIL_BOLTS:
@@ -611,23 +674,68 @@ def front_panel():
     return out
 
 
+FLOOR_BEAM_X = (55.0, 129.0)   # floor beam on the tray rail's and the right bottom rail's tops, in front of floor fan 1
+COVER_SPLIT_X = 270.0          # floor covers split between the two floor fans
+
+
 def floor_covers():
-    """Visible inner floor: open over the floor fans (fully exposed); the
-    remaining strips keep the bottom rails hidden."""
-    z0, z1 = P.MAIN_FLOOR_Z - 2, P.MAIN_FLOOR_Z                          # above the floor fans and their brackets
-    main = box(S + 5 + P.FAN140_T + 1, P.FAN_Y0, z0, D - S, W - S - 3.5, z1)            # behind the front fans (x 25..50)
-    for xc in FLOOR_TOP_FAN_XC:
-        main -= cyl("z", (xc, FAN_YC, (z0 + z1) / 2), 68, 10)          # fans fully exposed
-    out = split("floor_cover", main, xs=[228])
-    out.update(one("floor_cover_left", box(26, 26, z0, P.TRAY_X0 - 0.5, P.TRAY_Y + 2, z1)))   # front-left zone, over the bottom tray rail
-    from .shell import gpu_pcb_y
-    yc = gpu_pcb_y() - P.CEM_BR_T[0] + P.GPU_NOW[2] / 2                 # GPU support pillar: 4 x M3 through the cover
-    for name in out:
-        if name.startswith("floor_cover_") and name != "floor_cover_left":
-            for x in (107.0, 127.0):
-                for y in (yc - 14.5, yc + 14.5):
-                    out[name] = out[name] - cyl("z", (x, y, (z0 + z1) / 2), 1.7, 6)
-            out[name].label, out[name].color = name, BODY
+    """Visible inner floor (2 mm, z 28..30) and the floor beam.
+
+    The floor beam (PETG-CF) lies on the top faces of the tray rail and the
+    right bottom rail (4 x M5 into their top slots), with a web between them:
+    it carries the GPU support pillar (4 x M4 into inserts) and the covers'
+    front edge. The covers (one per floor fan, split between them, plus the
+    front-left zone) rest on ribs on the rails' tops with pegs in the top
+    slots, on the beam and on TPU pads on the floor fans' frame corners; they
+    lift out by hand (cover 1 is held by the pillar)."""
+    from .shell import GPU_PILLAR_BOLTS, gpu_pillar_foot
+    z0, z1, rt = P.MAIN_FLOOR_Z - 2, P.MAIN_FLOOR_Z, S        # cover 28..30, rail tops 20
+    out = {}
+    bx0, bx1 = FLOOR_BEAM_X
+    beam = box(bx0, P.TRAY_Y - S + 2, rt, bx1, W - 2, z0)
+    beam += box(100.0, P.TRAY_Y + 0.5, 6.0, bx1, W - S - 0.5, rt + 0.01)     # web between the rails, under the pillar
+    for x in (65.0, 120.0):
+        for y in (P.TRAY_Y - S / 2, W - S / 2):
+            beam -= cyl("z", (x, y, (rt + z0) / 2), P.M5_CLEAR / 2, 10)
+            beam -= cyl("z", (x, y, z0 - 1.5 + 0.01), 5.3, 3.0)
+    for x, y in GPU_PILLAR_BOLTS:
+        beam -= cyl("z", (x, y, z0 - 4.05 + 0.5), 2.8, 9.1)                  # M4 heat-set inserts
+    out.update(one("floor_beam", beam))
+
+    def pegs(part, pts):
+        for x, y in pts:
+            part += cyl("z", (x, y, rt - 2.5), 2.8, 5.0)                      # snap pegs into the top slot
+        return part
+
+    fan_cut = [cyl("z", (xc, SIDE_FAN_YC, (z0 + z1) / 2), 68, 10) for xc in FLOOR_TOP_FAN_XC]
+    a = box(51.0, P.FAN_Y0, z0, COVER_SPLIT_X, W - 5, z1)
+    a += box(bx1 + 0.5, W - 15, rt, COVER_SPLIT_X, W - 5, z0 + 0.01)        # rib on the right rail
+    a = pegs(a, [(160.0, W - S / 2), (240.0, W - S / 2)])
+    a -= gpu_pillar_foot(grow=0.5, z0=z0 - 1, z1=z1 + 1)
+    b = box(COVER_SPLIT_X, P.FAN_Y0, z0, D - 2, W - 5, z1)
+    b += box(COVER_SPLIT_X, W - 15, rt, D - S - 0.5, W - 5, z0 + 0.01)       # rib on the right rail
+    b += box(D - S + 2, P.FAN_Y0, rt, D - 2, 234.0, z0 + 0.01)               # rib on the rear rail
+    b = pegs(b, [(300.0, W - S / 2), (380.0, W - S / 2), (D - S / 2, 140.0), (D - S / 2, 200.0)])
+    b -= box(D - S - 0.5, W - S - 0.5, rt - 10, D + 1, W + 1, z1 + 1)        # rear-right post
+    post_y = GPU_BAY_Y0 + P.GPU_MAX_T + 4
+    b -= box(D - S - 2.75, post_y - 2.75, rt - 10, D + 1, post_y + S + 2.75, z1 + 1)   # post_gpu_mount and its sleeve
+    for fc in fan_cut:
+        a -= fc
+        b -= fc
+    out.update(one("floor_cover_1", a))
+    out.update(one("floor_cover_2", b))
+    left = box(26.0, 14.0, z0, P.TRAY_X0 - 0.5, P.TRAY_Y + 2, z1)            # front-left zone
+    left += box(26.0, 14.0, rt, 165.0, 19.0, z0 + 0.01)                       # rib on the left rail (clear of the radiator brackets)
+    left += box(26.0, P.TRAY_Y - S + 2, rt, bx0 - 0.5, P.TRAY_Y - 2, z0 + 0.01) + box(bx1 + 0.5, P.TRAY_Y - S + 2, rt, P.TRAY_X0 - 0.5, P.TRAY_Y - 2, z0 + 0.01)
+    left = pegs(left, [(40.0, P.TRAY_Y - S / 2), (150.0, P.TRAY_Y - S / 2)])
+    left -= box(P.LEFT_BAR_X - 0.5, -1, rt - 10, P.LEFT_BAR_X + S + 1, S + 0.5, z1 + 1)   # left bar post
+    out.update(one("floor_cover_left", left))
+    k = 0
+    for x0 in (130.0, 270.0):                                                 # TPU pads on the floor fans' corners
+        for dx in (4.5, P.FAN140 - 4.5):
+            for y in (SIDE_FAN_Y0 + 4.5, SIDE_FAN_Y0 + P.FAN140 - 4.5):
+                k += 1
+                out.update(one(f"floor_cover_pad_{k}", cyl("z", (x0 + dx, y, (P.FAN140_T + z0) / 2), 3.0, z0 - P.FAN140_T), TPU))
     return out
 
 

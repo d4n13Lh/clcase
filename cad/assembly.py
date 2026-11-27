@@ -65,8 +65,8 @@ def components():
         _fan(c, f"front_fan_{i+1}", P.FAN140, P.FAN140_T, "x",
              (brackets.FRONT_FAN_X0, P.FAN_Y0, P.PROFILE + 5 + i * P.FAN140))
     for i, x in enumerate((130.0, 270.0)):
-        _fan(c, f"floor_fan_{i+1}", P.FAN140, P.FAN140_T, "z", (x, P.FAN_Y0, brackets.FLOOR_FAN_Z0))
-        _fan(c, f"top_fan_{i+1}", P.FAN140, P.FAN140_T, "z", (x, P.FAN_Y0, brackets.TOP_FAN_Z0))
+        _fan(c, f"floor_fan_{i+1}", P.FAN140, P.FAN140_T, "z", (x, shell.SIDE_FAN_Y0, brackets.FLOOR_FAN_Z0))
+        _fan(c, f"top_fan_{i+1}", P.FAN140, P.FAN140_T, "z", (x, shell.SIDE_FAN_Y0, brackets.TOP_FAN_Z0))
     return c
 
 
@@ -78,7 +78,7 @@ def _fan(c, name, size, thick, normal, at):
 def printed_parts(frame):
     parts = {}
     parts.update(motherboard_tray())
-    for builder in (exterior.floor_plate, exterior.floor_covers, exterior.base_skirt,
+    for builder in (exterior.floor_plate, exterior.floor_covers, exterior.base_parts,
                     exterior.top_fan_plate, exterior.top_cover,
                     exterior.front_panel, exterior.left_panel, exterior.window, exterior.rear_panel,
                     shell.psu_supports, shell.gpu_support):
@@ -242,7 +242,20 @@ def main():
     for name, part in sorted(printed.items()):
         if name in NOT_PRINTED:
             continue
-        if name.startswith("mesh_front"):                 # printed with its mesh_cover_front tile
+        if name.startswith(("mesh_front", "mesh_bottom")):   # printed with their tile / plate
+            continue
+        if name.startswith("bottom_plate"):               # frame + mesh volume, outer (mesh) face on the bed
+            slab = printed[name.replace("bottom_plate", "mesh_bottom")]
+            whole = part + slab
+            mn = whole.bounding_box().min
+            shift = Pos(-mn.X, -mn.Y, -mn.Z)
+            export_stl(shift * slab, str(stl / f"{name}_mesh_modifier.stl"))
+            flat = shift * whole
+            s = flat.bounding_box().size
+            rows.append(f"| {name} (+ mesh modifier) | {s.X:.0f} × {s.Y:.0f} × {s.Z:.0f} |")
+            if max(s.X, s.Y) > BED:
+                too_big.append(name)
+            export_stl(flat, str(stl / f"{name}.stl"))
             continue
         if name.startswith("mesh_cover_front"):           # tile incl. the mesh volume, mesh face on the bed
             slab = printed[name.replace("mesh_cover_front", "mesh_front")]
@@ -266,6 +279,8 @@ def main():
             flat = place_min(Rot(Y=-90) * part, 0, 0, 0)
         elif name == "gpu_carrier":                       # rear face on the bed, the arm straight up
             flat = place_min(Rot(Y=90) * part, 0, 0, 0)
+        elif name.startswith(("floor_plate", "floor_beam", "floor_cover_1", "floor_cover_2", "floor_cover_left", "psu_cradle")):
+            flat = place_min(Rot(X=180) * part, 0, 0, 0)  # upside down: ribs / skirt / webs grow up from the flat top
         else:
             flat = print_orientation(part)
         s = flat.bounding_box().size

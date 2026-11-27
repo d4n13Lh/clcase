@@ -8,12 +8,14 @@ drop-in T-nut, head in a counterbore, slotted hole for the 2 mm slide). So
 only the reachable end needs a tool. Both fan patterns (124.5 mm for 140
 fans, 105 mm for 120 fans); fans are fixed to the bracket at the bench.
 
-  top (2)       on the top faces of the rails, in pockets under the continuous
-                top plate: slides in at the tray rail, screwed at the right top
-                rail; fan below (top cover + top plate off)
-  floor (2)     under the bottom faces, in pockets on top of the continuous
-                floor plate: slides in at the tray rail, screwed at the right
-                bottom rail; fan above (tip the case, bottom plate + floor plate off)
+  top (2)       SIDE variant (side_bracket): screwed on the top face of the
+                tray rail, hooked into the INNER side slot of the right top
+                rail, so it stays inside the frame (y 90..260); in pockets
+                under the top plate; fan below (top cover + top plate off)
+  floor (2)     SIDE variant, under the bottom faces: screwed at the tray rail
+                (M5 from below), hooked into the right bottom rail's inner
+                slot; the floor tiles leave the bracket area open, so with the
+                bottom plate off: loosen one M5, slide 2 mm, lower it out
   front (3)     HAT variant (front_bracket): same flanges on the rear faces,
                 slides in at the front bar, screwed at the right front post;
                 the fan plate sits forward between the two members, flush with
@@ -25,16 +27,15 @@ fans, 105 mm for 120 fans); fans are fixed to the bracket at the bench.
                 inner side; radiator screws through the bracket (left panel off)
 
 Mesh inlay: 162 x 236 x 3.6 mm frame with a printed two-layer bar mesh on
-its visible face (prints face down). Four identical parts (left and rear
-vents get none; the front mesh is printed with the front plate): 2 top (on the top brackets,
-pressed into rebates of the top plate by ribs under the top cover), 2 floor (on the bottom plate,
-inside a rim; they come out with the plate). No magnets.
+its visible face (prints face down). Two parts, top only (on the top brackets,
+pressed into rebates of the top plate by ribs under the top cover); the front
+and floor meshes are printed into the front plate / bottom plate. No magnets.
 """
 
 from build123d import Location, Plane, Pos
 
 from . import params as P
-from .shell import FAN_YC, FLOOR_TOP_FAN_XC, H, MESH, S, W, box, cyl, one
+from .shell import FAN_YC, FLOOR_TOP_FAN_XC, H, MESH, S, SIDE_FAN_SHIFT, W, box, cyl, one
 
 # --- bracket -----------------------------------------------------------------------
 BR_L, BR_W, BR_T = 190.0, 136.0, 5.0
@@ -98,6 +99,7 @@ def universal_bracket():
 FB_GAP_SLIDE, FB_GAP = 2.3, 0.3          # to the front bar's inner face (2 mm slide travel) / to the post's
 FB_WALL_BAR, FB_WALL_POST = 2.4, 4.0     # side walls: as thick as the 150 mm gap allows around the 140 fan
 MEMBER_IN = BR_SLOT - P.PROFILE / 2      # 75: members' inner faces at local x -75 / +75
+BRACKET_MAGS = [(65.0, -40.0), (65.0, 40.0)]   # side bracket: 10 x 3 mm magnet pockets in the outer face (floor: bottom plate)
 
 
 def front_bracket():
@@ -128,8 +130,46 @@ def front_bracket():
     return p
 
 
+def side_bracket():
+    """Local frame as universal_bracket (members on -z). Screw end at -x on
+    member A (slotted M5 at -85, plate to A's far face at -95); the hook end at
+    +x hangs on member B's NEAR face (x +75): flange on the span side, tongue
+    into B's inner side slot. The plate never covers B, so the bracket ends at
+    the side rail's inner face instead of the frame's outside."""
+    from build123d import chamfer
+    m, f, ht = MEMBER_IN, SIDE_FAN_SHIFT, 2.0          # fan centre 2.3 mm toward B (room for the slide), 2 mm flange
+    p = box(-BR_L / 2, -BR_W / 2, 0, m, BR_W / 2, BR_T)
+    p -= cyl("z", (f, 0, BR_T / 2), BR_OPEN, BR_T + 2)
+    p = chamfer([e for e in p.edges() if (abs(e.center().X + BR_L / 2) < 1e-3 or abs(e.center().X - m) < 1e-3)
+                 and abs(abs(e.center().Y) - BR_W / 2) < 1e-3], BR_CORNER)
+    for hh in (H140, H120):
+        for sx in (-1, 1):
+            for sy in (-1, 1):
+                p -= cyl("z", (f + sx * hh, sy * hh, BR_T / 2), PIN / 2, BR_T + 2)
+    tz = -HOOK_DEPTH                                                  # hook on B's near face
+    p += box(m - ht, -BR_W / 2 + 10, tz - 2.7, m, BR_W / 2 - 10, BR_T)
+    p += box(m, -BR_W / 2 + 10, tz - 2.7, m + HOOK_TONGUE, BR_W / 2 - 10, tz + 2.7)
+    x = -BR_SLOT                                                      # screw end (as universal, mirrored)
+    p -= box(x - 2, -P.M5_CLEAR / 2, -1, x + 2, P.M5_CLEAR / 2, BR_T + 1)
+    p -= box(x - 2, -5.25, BR_T - 3, x + 2, 5.25, BR_T + 1)
+    for dx in (-2, 2):
+        p -= cyl("z", (x + dx, 0, BR_T / 2), P.M5_CLEAR / 2, BR_T + 2)
+        p -= cyl("z", (x + dx, 0, BR_T - 1.5 + 0.01), 5.25, 3.0)
+    def outer(e):
+        c = e.center()
+        return abs(c.Z - BR_T) < 1e-3 and (abs(c.Y) > BR_W / 2 - 0.1 or c.X < -BR_L / 2 + 0.1 or c.X > m - 0.1)
+    p = chamfer([e for e in p.edges() if outer(e)], BR_EDGE)
+    for x, y in BRACKET_MAGS:                                         # floor: holds the bottom plate (unused at the top)
+        p -= cyl("z", (x, y, BR_T - 1.6 + 0.01), 5.1, 3.2)
+    return p
+
+
 def bracket_shape(name):
-    return front_bracket() if name.startswith("bracket_front") else universal_bracket()
+    if name.startswith("bracket_front"):
+        return front_bracket()
+    if name.startswith(("bracket_top", "bracket_floor")):
+        return side_bracket()
+    return universal_bracket()
 
 
 def _place(part, origin, x_dir, z_dir):
@@ -152,10 +192,13 @@ def bracket_placements():
 
 
 def brackets():
-    b, fb = universal_bracket(), front_bracket()
+    shapes = {}
     out = {}
     for name, o, xd, zd in bracket_placements():
-        out.update(one(name, _place(fb if name.startswith("bracket_front") else b, o, xd, zd)))
+        kind = name.rsplit("_", 1)[0]
+        if kind not in shapes:
+            shapes[kind] = bracket_shape(name)
+        out.update(one(name, _place(shapes[kind], o, xd, zd)))
     return out
 
 
@@ -180,7 +223,6 @@ IN_POCKET = IN_T + 0.1
 TB_SIZE = (162.0, 236.0)                      # (along x, along y)
 TB_Y = (22.0, 258.0)                          # inside the top cover's rims / the flat bottom
 TOP_INLAY_X = [(38.0, 200.0), (230.0, 392.0)]         # = the vent field x 38..392, clear of the seam magnets (x 206 / 224)
-FLOOR_INLAY_X = TOP_INLAY_X                          # same positions as the top; clear of the feet
 
 
 def _inlay_frame(u_len, v_len):
@@ -233,8 +275,6 @@ def inlay_placements():
     ty = sum(TB_Y) / 2
     for i, (x0, x1) in enumerate(TOP_INLAY_X):                    # in rebates of the top plate, visible face up
         out.append((f"mesh_inlay_top_{i+1}", TB_SIZE, ((x0 + x1) / 2, ty, H + P.TOP_PLATE_T - 0.1), (1, 0, 0), (0, 0, -1)))   # in a rebate of the top plate
-    for i, (x0, x1) in enumerate(FLOOR_INLAY_X):                  # on the bottom plate, visible face down
-        out.append((f"mesh_inlay_floor_{i+1}", TB_SIZE, ((x0 + x1) / 2, ty, FLOOR_INLAY_Z), (1, 0, 0), (0, 0, 1)))
     return out
 
 
@@ -259,4 +299,3 @@ def inlay_box(name_prefix, grow=0.0, t0=0.0, t1=IN_T):
     return res
 
 
-FLOOR_INLAY_Z = -17.0                         # top of the bottom plate (exterior.Z_BOT + 3)

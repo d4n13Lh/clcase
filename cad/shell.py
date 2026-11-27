@@ -23,6 +23,10 @@ X_R = D + P.PANEL_REAR
 Y_L = -P.PANEL_SIDE
 Y_R = W + P.PANEL_WINDOW
 FAN_YC = P.FAN_Y0 + P.FAN140 / 2
+# top / floor fans sit 2.3 mm off the tray: their side brackets unhook by sliding 2 mm toward it
+SIDE_FAN_SHIFT = 2.3
+SIDE_FAN_Y0 = P.FAN_Y0 + SIDE_FAN_SHIFT
+SIDE_FAN_YC = FAN_YC + SIDE_FAN_SHIFT
 FLOOR_TOP_FAN_XC = (130 + 70, 270 + 70)
 ZONE_C = Color(1.0, 0.5, 0.1, 0.25)
 
@@ -250,39 +254,64 @@ def radiator_frame():
 
 
 def psu_supports():
-    x0 = D - P.PSU_L + 5
-    cradle = box(x0, S, 0, D - S - 5, P.TRAY_Y - S - 3.5, S - 2)       # clear of the floor brackets' slide-in flanges (y 87.5..90); PSU's front edge rests on the bottom tray rail
-    cradle -= box(x0 + 6, S + 6, -1, D - S - 11, P.TRAY_Y - S - 6.5, S - 6)
+    """Cradle under the PSU between the left and tray bottom rails, bolted into
+    their side slots (4 x M5, heads inside, hex key through slots in the top)
+    so it is located and puts no load on the floor tiles; TPU pads above and
+    below the PSU. Prints upside down."""
+    x0, x1 = D - P.PSU_L + 5, D - S - 5
+    y0, y1 = S, P.TRAY_Y - S - 0.3
+    cradle = box(x0, y0, 0, x1, y1, S - 2)
+    cradle -= box(x0 + 6, y0 + 6, -1, x1 - 6, y1 - 6, S - 6)
+    for x in (x0 + 20, x1 - 20):
+        cradle -= cyl("y", (x, y0 + 3, S / 2), P.M5_CLEAR / 2, 8) + box(x - 6, y0 + 6, S - 7, x + 6, y0 + 18, S)
+        cradle -= cyl("y", (x, y1 - 3, S / 2), P.M5_CLEAR / 2, 8) + box(x - 6, y1 - 18, S - 7, x + 6, y1 - 6, S)
+    from .exterior import BASE_CRADLE_SCREWS
+    for x, y in BASE_CRADLE_SCREWS:                                    # the floor tile's left band hangs on these
+        cradle += box(x - 6, y - 6, 0, x + 6, y + 6, S - 6 + 0.01)                  # column up to the top plate
+        cradle -= cyl("z", (x, y, P.INSERT_M3_L / 2 - 0.01), P.INSERT_M3_D / 2, P.INSERT_M3_L)
     out = one("psu_cradle", cradle)
-    out.update(one("psu_pad_bottom", box(x0, S + 10, S - 2, D - S - 5, P.TRAY_Y - S - 4, S), TPU))
+    out.update(one("psu_pad_bottom", box(x0, S + 10, S - 2, x1, P.TRAY_Y - S - 4, S), TPU))
     out.update(one("psu_pad_top", box(D - P.PSU_L + 10, S + 10, S + P.PSU_W, D - 10, S + P.PSU_H - 10, P.PSU_RAIL_Z), TPU))
     return out
 
 
+# GPU front support: pillar on the floor beam (exterior.floor_covers), in front of floor fan 1
+GPU_PILLAR_X = (108.0, 128.0)
+_GPU_YC = gpu_pcb_y() - P.CEM_BR_T[0] + P.GPU_NOW[2] / 2
+GPU_PILLAR_BOLTS = [(x, _GPU_YC + dy) for x in (GPU_PILLAR_X[0] - 3, GPU_PILLAR_X[1] - 3) for dy in (-14.5, 14.5)]
+
+
+def gpu_pillar_foot(grow=0.0, z0=P.MAIN_FLOOR_Z - 2, z1=P.MAIN_FLOOR_Z + 3):
+    px0, px1 = GPU_PILLAR_X
+    return box(px0 - 6 - grow, _GPU_YC - 18 - grow, z0, px1 + 1 + grow, _GPU_YC + 18 + grow, z1)
+
+
 def gpu_support():
-    """Front support under the card's bottom edge: a pillar on the solid floor in
-    front of floor fan 1 (cards from ~310 mm reach it) and a cradle with TPU
-    liners on top. The cradle slides on the pillar (square fit, no rotation) and
-    is set by an M6 screw into an insert in the pillar top (3 mm travel), so it
-    only touches the card; the liners hold it sideways for transport. Other card
-    thicknesses: new liners (or cradle)."""
+    """Front support under the card's bottom edge: a pillar standing on the
+    floor beam (4 x M4 into inserts; the beam is bolted to the tray rail and
+    the right bottom rail), through a cut-out in floor cover 1, and a cradle
+    with TPU liners on top. Cards from ~316 mm reach it. The cradle slides on
+    the pillar (square fit, no rotation) and is set by an M6 screw into an
+    insert in the pillar top (3 mm travel), so it only touches the card; the
+    liners hold it sideways for transport. Other card thicknesses: new liners
+    (or cradle)."""
     y0, y1 = gpu_pcb_y() - P.CEM_BR_T[0], gpu_pcb_y() - P.CEM_BR_T[0] + P.GPU_NOW[2]
-    yc, zb = (y0 + y1) / 2, P.GPU_Z0
-    x0, x1 = 106.0, 134.0                       # cradle
-    px0, px1, py0, py1 = 110.0, 130.0, yc - 10, yc + 10
+    yc, zb = _GPU_YC, P.GPU_Z0
+    px0, px1 = GPU_PILLAR_X
+    py0, py1 = yc - 10, yc + 10
+    x0, x1 = px0 - 4, px1 + 4                   # cradle
     lin, lip = 3.0, 4.0
     cradle = box(x0, y0 - lin - lip, zb - 9, x1, y1 + lin + lip, zb + 12)
     cradle -= box(x0 - 1, y0 - lin, zb - 3, x1 + 1, y1 + lin, zb + 13)
     cradle += box(px0 - 3.3, py0 - 3.3, zb - 24, px1 + 3.3, py1 + 3.3, zb - 9)
     cradle -= box(px0 - 0.3, py0 - 0.3, zb - 25, px1 + 0.3, py1 + 0.3, zb - 8.99)
     cradle -= cyl("z", ((px0 + px1) / 2, yc, zb - 6), 3.3, 8)                # M6 adjuster
-    floor = P.MAIN_FLOOR_Z                                                     # top of the floor cover
-    pillar = box(px0, py0, floor, px1, py1, zb - 12)
-    pillar += box(px0 - 6, py0 - 8, floor, px1 + 1, py1 + 8, floor + 5)        # flange, clear of floor fan 1's opening
-    pillar -= cyl("z", ((px0 + px1) / 2, yc, zb - 12 - 6), 4.0, 12.1)                       # M6 heat-set insert
-    for dx in (px0 - 3, px1 - 3):
-        for dy in (py0 - 4.5, py1 + 4.5):
-            pillar -= cyl("z", (dx, dy, floor + 2.5), 1.7, 6)                  # M3 through the floor cover
+    floor = P.MAIN_FLOOR_Z - 2                                                 # top of the floor beam
+    pillar = box(px0, py0, floor, px1, py1, zb - 12) + gpu_pillar_foot()
+    pillar -= cyl("z", ((px0 + px1) / 2, yc, zb - 12 - 6), 4.0, 12.1)          # M6 heat-set insert
+    for x, y in GPU_PILLAR_BOLTS:
+        pillar -= cyl("z", (x, y, floor + 2.5), 2.25, 6)                       # M4
+        pillar -= cyl("z", (x, y, floor + 5 - 1.5 + 0.01), 4.0, 3.0)           # head
     out = one("gpu_support_pillar", pillar, ACCENT)
     out.update(one("gpu_support_cradle", cradle, ACCENT))
     out.update(one("gpu_support_pad_1", box(x0, y0, zb - 3, x1, y1, zb), TPU))
@@ -351,6 +380,9 @@ def hardware():
     from .exterior import DOWEL_D, DOWEL_L, DOWEL_X, FRONT_DOWELS
     for i, (y, z) in enumerate(FRONT_DOWELS):                      # steel dowels across the front plate's seams
         out.update(one(f"dowel_front_{i+1}", cyl("z", (DOWEL_X, y, z), DOWEL_D / 2, DOWEL_L), METAL))
+    from .exterior import BASE_DOWELS, FLOOR_T
+    for i, (ax, x, y) in enumerate(BASE_DOWELS):                   # steel dowels across the floor tiles' seams
+        out.update(one(f"dowel_base_{i+1}", cyl(ax, (x, y, -FLOOR_T / 2), DOWEL_D / 2, DOWEL_L), METAL))
     # GPU bracket screws: M3 x 6 button heads into inserts in the carrier's ledge
     # (position 0 holds a blanking cover with a 1.7 mm tab)
     bx = P.GPU_BRACKET_X
