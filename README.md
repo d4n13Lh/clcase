@@ -43,7 +43,8 @@ Faceted "cyber" styling in black PETG-CF with neon green light lines, an inverte
 | [`cad/frame.py`](cad/frame.py) | The 2020 aluminium skeleton and its cut list |
 | [`cad/exterior.py`](cad/exterior.py) | The faceted hull and every outer part: front, top, left panel, window module, rear panel, base |
 | [`cad/brackets.py`](cad/brackets.py) | Fan brackets (side, hat and radiator variants) |
-| [`cad/printed.py`](cad/printed.py) | The motherboard sled, its hardware, and the fit-test coupons |
+| [`cad/printed.py`](cad/printed.py) | The motherboard sled, its hardware, and the synthetic fit-test coupons |
+| [`cad/coupons.py`](cad/coupons.py) | Test coupons cut from the real parts (see [`TESTPRINTS.md`](TESTPRINTS.md)) |
 | [`cad/shell.py`](cad/shell.py) | Shared helpers, interior mounts (PSU, GPU support, sleeves), bought hardware |
 | [`cad/board.py`](cad/board.py), [`cad/cooler.py`](cad/cooler.py) | Simplified motherboard and AIO (radiator, pump, tubes) |
 | [`cad/assembly.py`](cad/assembly.py) | Builds everything, runs the checks, writes the report and the exports |

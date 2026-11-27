@@ -15,11 +15,11 @@ from pathlib import Path
 from build123d import Color, Compound, Plane, Pos, Rot, export_gltf, export_step, export_stl, mirror
 
 from . import params as P
-from . import board, brackets, cooler, exterior, shell
+from . import board, brackets, cooler, coupons, exterior, shell
 from . import printed as printed_mod
 from .frame import build_frame
 from .parts import block, fan, fan_ring, place_min
-from .printed import coupon_inserts, coupon_mx_cutouts, coupon_sleeves, motherboard_tray, sled_hardware
+from .printed import coupon_inserts, coupon_magnets, coupon_mx_cutouts, coupon_sleeves, motherboard_tray, sled_hardware
 
 OUT = Path(__file__).resolve().parent.parent / "build"
 BED = 256.0
@@ -160,7 +160,7 @@ def support_area(flat):
 
 
 def print_orientation(name, part):
-    """(flat part, support cm²): side panels stand on an x end, top covers lie
+    """(flat part, support cm², rotation): side panels stand on an x end, top covers lie
     on their outer face, everything else lies flat on whichever of its two
     large faces needs less support."""
     if name.startswith(STAND_X):
@@ -176,7 +176,7 @@ def print_orientation(name, part):
         flat = place_min(r * part, 0, 0, 0)
         a = support_area(flat)
         if best is None or a < best[1] - 0.5:
-            best = (flat, a)
+            best = (flat, a, r)
     return best
 
 
@@ -247,23 +247,6 @@ def button_check(printed, hw):
             f"- Stem height {E.MX_STEM_H:.1f} mm above the mounting face is an ESTIMATE: measure the real switch and set MX_STEM_H", ""]
 
 
-def button_coupons(printed):
-    """Power button test prints cut from the real parts (design coordinates):
-    the island block of the fin cover, and the front plate around the switch
-    (printed solid, no mesh modifier)."""
-    E = exterior
-    yf, zc = E.button_centre()
-    hz = (E.BUTTON_Z[1] - E.BUTTON_Z[0]) / 2 + 2
-    win_c = shell.box(E.X_F - 1, yf - E.ISLAND_W / 2 - 0.5, zc - hz, E.COVER_BACK + 1, yf + E.ISLAND_W / 2 + 0.5, zc + hz)
-    win_p = shell.box(E.FRONT_IN - 1, yf - 18, zc - hz, 3, yf + 18, zc + hz)
-    cover = [p for n, p in printed.items() if n.startswith("front_cover_") and bbox_overlap(p, win_c)]
-    plate = [p for n, p in printed.items() if n.startswith(("mesh_cover_front_", "mesh_front_")) and bbox_overlap(p, win_p)]
-    c = sum(cover[1:], cover[0]) & win_c
-    p = sum(plate[1:], plate[0]) & win_p
-    c.label, p.label = "coupon_button_island", "coupon_button_plate"
-    return {c.label: c, p.label: p}
-
-
 def hull_check(printed):
     """Every printed part (and the acrylic) must stay inside the faceted hull."""
     h = exterior.hull()
@@ -321,7 +304,7 @@ def main():
     outside = hull_check(printed)
     floating = frame_check(frame)
     button = button_check(printed, hw)
-    coupons = {k: to_world(v) for k, v in button_coupons(printed).items()}
+    cut_coupons = coupons.cut_coupons(printed)                  # design coordinates, exported after the parts
     frame = [to_world(f) for f in frame]
     comps, printed, hw = ({k: to_world(v) for k, v in d.items()} for d in (comps, printed, hw))
 
@@ -379,6 +362,7 @@ def main():
     for old in stl.glob("*.stl"):
         old.unlink()
     rows, too_big, supported = [], [], []
+    rots = {}                                             # print rotation per part (the cut coupons use them)
 
     def emit(name, flat, label=None, mesh=False, extra=()):
         """extra: bodies printed with the part (overlapping, merged by the slicer)."""
@@ -399,7 +383,7 @@ def main():
         if name in ("window_bezel_3", "power_button_sleeve"):   # printed with window_bezel_1 / the plunger
             continue
         if name == "light_power_button":                  # front face on the bed; core + black sleeve, 2 materials
-            r = Rot(Y=-90)
+            r = rots[name] = Rot(Y=-90)
             sleeve = printed["power_button_sleeve"]
             whole = r * (part + sleeve)
             mn = whole.bounding_box().min
@@ -409,12 +393,14 @@ def main():
             export_stl(shift * (r * sleeve), str(stl / "power_button_sleeve.stl"))
             continue
         if name == "window_bezel_1":
+            rots[name] = Rot(Y=-90)                           # as bezel_pair stands it
             emit("window_bezel_bottom_pair", bezel_pair(part, printed["window_bezel_3"]),
                  "window_bezel_bottom_pair (window_bezel_1 + 3, back to back, breakaway ties)")
             continue
         if name.startswith("bottom_plate"):               # frame + mesh volume, outer (mesh) face on the bed
             slab = printed[name.replace("bottom_plate", "mesh_bottom")]
             whole = part + slab
+            rots[name] = Rot()
             mn = whole.bounding_box().min
             shift = Pos(-mn.X, -mn.Y, -mn.Z)
             export_stl(shift * slab, str(stl / f"{name}_mesh_modifier.stl"))
@@ -422,6 +408,7 @@ def main():
             continue
         if name.startswith("mesh_cover_front"):           # tile incl. the mesh volume, mesh face on the bed
             slab = printed[name.replace("mesh_cover_front", "mesh_front")]
+            rots[name] = Rot(Y=-90)
             whole = Rot(Y=-90) * (part + slab)
             mn = whole.bounding_box().min
             shift = Pos(-mn.X, -mn.Y, -mn.Z)
@@ -431,36 +418,57 @@ def main():
         if name.startswith("top_cover_"):                 # outer face on the bed, mesh bars printed into it
             seam = exterior.TOP_SEAM_X
             lo, hi = (-1e4, seam) if name.endswith("_1") else (seam, 1e4)
-            r = Rot(X=180)
+            r = rots[name] = Rot(X=180)
             mn = (r * part).bounding_box().min
             shift = Pos(-mn.X, -mn.Y, -mn.Z)
             bars = [shift * (r * to_world(b)) for b in exterior.top_mesh_bars(lo, hi)]
             emit(name, shift * (r * part), f"{name} (+ mesh bars; support without them)", extra=bars)
             continue
         if name.startswith("bracket_front"):              # fan plate's front face on the bed, supports under the flanges
-            flat = place_min(Rot(Y=-90) * part, 0, 0, 0)
+            r = Rot(Y=-90)
         elif name.startswith("bracket_rad"):              # radiator variant of the hat bracket: plate's outer face on the bed
-            flat = place_min(Rot(X=90) * part, 0, 0, 0)
+            r = Rot(X=90)
         elif name == "gpu_carrier":                       # rear face on the bed, the arm straight up
-            flat = place_min(Rot(Y=90) * part, 0, 0, 0)
+            r = Rot(Y=90)
         elif name.startswith(("floor_plate", "floor_beam", "floor_cover_1", "floor_cover_2", "floor_cover_left", "psu_cradle")):
-            flat = place_min(Rot(X=180) * part, 0, 0, 0)  # upside down: ribs / skirt / webs grow up from the flat top
+            r = Rot(X=180)                                # upside down: ribs / skirt / webs grow up from the flat top
         else:
-            flat = print_orientation(name, part)[0]
-        emit(name, flat)
+            r = print_orientation(name, part)[2]
+        rots[name] = r
+        emit(name, place_min(r * part, 0, 0, 0))
     # fit-test coupons (not part of the case): front mesh (+ modifier), insert holes, profile sleeves
     from build123d import Align, Box
     export_stl(Box(64, 64, exterior.FRONT_MESH_T, align=(Align.MIN,) * 3), str(stl / "coupon_mesh.stl"))   # 2 mm solid rim
     export_stl(Pos(2, 2, 0) * Box(60, 60, exterior.FRONT_MESH_T, align=(Align.MIN,) * 3), str(stl / "coupon_mesh_modifier.stl"))
-    for name, part in {**coupon_inserts(), **coupon_sleeves(), **coupon_mx_cutouts()}.items():
-        export_stl(place_min(part, 0, 0, 0), str(stl / f"{name}.stl"))
-    for name, part in coupons.items():                    # power button: front face on the bed, like their parts
-        export_stl(place_min(Rot(Y=-90) * part, 0, 0, 0), str(stl / f"{name}.stl"))
+    crow = [("coupon_mesh (+ modifier)", 1, Box(64, 64, exterior.FRONT_MESH_T).bounding_box().size)]
+    for name, part in {**coupon_inserts(), **coupon_sleeves(), **coupon_mx_cutouts(), **coupon_magnets()}.items():
+        flat = place_min(part, 0, 0, 0)
+        export_stl(flat, str(stl / f"{name}.stl"))
+        crow.append((name, 1, flat.bounding_box().size))
+    for name, pieces in cut_coupons.items():              # cut from the parts, each piece printed like its part
+        bodies, x = [], 0.0
+        for rot, part, extra in pieces:
+            r = rots[rot] if isinstance(rot, str) else rot
+            body = r * to_world(part)
+            ex = [r * to_world(e) for e in extra]
+            mn = (Compound(children=[body, *ex]) if ex else body).bounding_box().min
+            shift = Pos(x - mn.X, -mn.Y, -mn.Z)
+            body, ex = shift * body, [shift * e for e in ex]
+            bodies += [body, *ex]
+            x = Compound(children=bodies).bounding_box().max.X + 5.0      # pieces side by side, 5 mm apart
+        flat = Compound(children=bodies)
+        export_stl(flat, str(stl / f"{name}.stl"))
+        crow.append((name, len(pieces), flat.bounding_box().size))
+    ctoo = [n for n, _, s in crow if max(s.X, s.Y) > BED or s.Z > BED]
     lines += [f"## Printed parts ({len(rows)})", "",
               "Support = faces pointing down steeper than 45° above the bed, in the exported orientation.", "",
               "| Part | Print size (mm) | Support (cm²) |", "|---|---|---|"] + rows
     lines += ["", "Too big for the printer: " + (", ".join(too_big) if too_big else "none"),
               f"Over {SUPPORT_WARN:.0f} cm² of support: " + (", ".join(supported) if supported else "none"), ""]
+    lines += ["## Test coupons", "", "Not part of the case; see TESTPRINTS.md. Cut coupons print like the part they come from.", "",
+              "| Coupon | Pieces | Print size (mm) |", "|---|---|---|"]
+    lines += [f"| {n} | {k} | {s.X:.0f} × {s.Y:.0f} × {s.Z:.0f} |" for n, k, s in sorted(crow)]
+    lines += ["", "Too big for the printer: " + (", ".join(ctoo) if ctoo else "none"), ""]
 
     report = "\n".join(lines) + "\n"
     (OUT / "report.md").write_text(report)

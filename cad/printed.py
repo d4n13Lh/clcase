@@ -4,6 +4,8 @@ Each builder returns {name: Part}. The STL export picks each part's print
 orientation (cad.assembly.print_orientation); `lay_flat` is an older helper.
 """
 
+import math
+
 from build123d import (
     Align, Box, Color, Cone, Cylinder, Location, Part, Pos, Rot, Text, extrude,
 )
@@ -240,6 +242,68 @@ def coupon_mx_cutouts():
     plate.label = "coupon_mx_cutouts"
     plate.color = BODY
     return {"coupon_mx_cutouts": plate}
+
+
+def coupon_magnets():
+    """The case's three magnet pockets (10 x 3 disc, 10 x 2 disc, 10 x 5 x 3
+    block), open at the top face, in two identical plates: check the press
+    fit, then put the plates face to face for the pull of one pair."""
+    from .exterior import EDGE_MAG, MAG_D, MAG_H, TOP_MAG_PLATE
+    pockets = [("10x3", (MAG_D, MAG_H)), ("10x2", tuple(TOP_MAG_PLATE)), ("10x5x3", tuple(EDGE_MAG))]
+    t, pitch = 5.0, 18.0
+    out = None
+    for k in range(2):
+        plate = Box(pitch * len(pockets) + 4, 24, t, align=MIN3)
+        for i, (label, dims) in enumerate(pockets):
+            cx = 11 + i * pitch
+            if len(dims) == 2:                                   # disc: Ø, depth
+                plate -= Pos(cx, 9, t - dims[1]) * Cylinder(dims[0] / 2, dims[1] + 1, align=(Align.CENTER, Align.CENTER, Align.MIN))
+            else:                                                # block: length, width, depth
+                plate -= Pos(cx, 9, t - dims[2]) * Box(dims[1], dims[0], dims[2] + 1, align=(Align.CENTER, Align.CENTER, Align.MIN))
+            plate -= Pos(cx, 20.5, t - 0.4) * extrude(Text(label, font_size=3), amount=0.5)
+        plate = Pos(0, k * 30, 0) * plate
+        out = plate if out is None else out + plate
+    out.label = "coupon_magnets"
+    out.color = BODY
+    return {"coupon_magnets": out}
+
+
+def sled_template():
+    """Board test template (TESTPRINTS T13), design coordinates: a frame in
+    the tray's plane with posts where the sled's standoffs are (Ø6 shoulder
+    as tall as a standoff, Ø3.5 pin into the board's Ø3.96 hole). Two pieces,
+    because the hole pattern is larger than the bed; both have the middle
+    row. Drop the board onto each piece: every pin must go through its hole."""
+    rows = sorted({ft for _, ft in P.BOARD_HOLES})
+    y0, t, bw = P.TRAY_Y + P.TRAY_T, 2.4, 8.0                # frame behind the board face of the tray
+
+    def bar(p, q):
+        (x0, z0), (x1, z1) = p, q
+        length = ((x1 - x0) ** 2 + (z1 - z0) ** 2) ** 0.5
+        ang = math.degrees(math.atan2(z1 - z0, x1 - x0))
+        return Pos((x0 + x1) / 2, y0 - t / 2, (z0 + z1) / 2) * Rot(Y=-ang) * Box(length, t, bw)
+
+    out = {}
+    for name, rr in (("a", rows[:2]), ("b", rows[1:])):
+        lines = [sorted(_board_hole_xz(fr, ft) for fr, ft in P.BOARD_HOLES if ft == r) for r in rr]
+        holes = lines[0] + lines[1]
+        part = None
+        for line in lines:                                      # along each row
+            for p, q in zip(line, line[1:]):
+                part = bar(p, q) if part is None else part + bar(p, q)
+        for p, q in zip(lines[0], lines[1]):                    # rungs between the rows
+            part += bar(p, q)
+        part += bar(lines[0][0], lines[1][-1])                  # one diagonal against racking
+        for x, z in holes:
+            part += Pos(x, y0 - t, z) * Rot(X=-90) * Cylinder(5.0, t, align=(Align.CENTER, Align.CENTER, Align.MIN))
+            post = Pos(x, y0, z) * Rot(X=-90) * Cylinder(3.0, P.STANDOFF, align=(Align.CENTER, Align.CENTER, Align.MIN))
+            post += Pos(x, y0 + P.STANDOFF, z) * Rot(X=-90) * Cylinder(1.75, 2.2, align=(Align.CENTER, Align.CENTER, Align.MIN))
+            post += Pos(x, y0 + P.STANDOFF + 2.2, z) * Rot(X=-90) * Cone(1.75, 1.0, 0.75, align=(Align.CENTER, Align.CENTER, Align.MIN))
+            part += post
+        part.label = f"sled_template_{name}"
+        part.color = BODY
+        out[name] = part
+    return out
 
 
 def coupon_sleeves():

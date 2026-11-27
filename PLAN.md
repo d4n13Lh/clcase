@@ -22,7 +22,7 @@ How to read this file: §0 is the current design at a glance; §3–§8 are kept
 - **Cooler:** Silent Loop 2 360, radiator vertical with the tube tank at the bottom; tubes from the pump forward and down into the tank.
 - **PSU:** Dark Power 12 on a printed PETG-CF rear bracket and a cradle; the frame is earthed by a bond wire.
 - **Base:** 4 floor tiles (with the skirt) bolted to the rails, floor beam, lift-out floor covers, 4 solid printed feet.
-- **Model:** `uv run python -m cad.assembly` → `build/report.md` (cut list, clearances, collisions, hull / frame checks, every printed part with print size and support area), STLs in print orientation, STEP, GLB. `blender -b --python tools/blender_scene.py` → `build/case.blend` (parts grouped by module, hideable). All parts fit the 256 mm bed; no collisions.
+- **Model:** `uv run python -m cad.assembly` → `build/report.md` (cut list, clearances, collisions, hull / frame checks, power button, every printed part with print size and support area, test coupons), STLs in print orientation incl. the test coupons ([TESTPRINTS.md](TESTPRINTS.md)), STEP, GLB. `blender -b --python tools/blender_scene.py` → `build/case.blend` (parts grouped by module, hideable). All parts fit the 256 mm bed; no collisions.
 
 ---
 
