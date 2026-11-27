@@ -212,6 +212,8 @@ Upgrade headroom (decided):
 | Base: M5 button head + T-nut | 13 + 4 + 4 | floor tiles (from below), floor beam (from above), PSU cradle (side slots) |
 | Base: M4 heat-set inserts + M4 × 12 | 4 | GPU support pillar on the floor beam |
 | Base: M3 heat-set inserts + M3 × 12 | 2 | floor tile's left band into the PSU cradle |
+| Rear panel: M5 countersunk + T-nuts | 13 | 4 tiles into the rear posts / rails / post_tray_rear |
+| Left panel: dowel pins Ø3 × 16 | 3 | tile seams (bonded) |
 | Front-panel I/O module | 1 | |
 | Dust filter mesh | ? | |
 | 120 mm RGB PWM radiator fans | 3 | high static pressure, same lighting connector as the 140s |
@@ -253,7 +255,6 @@ Upgrade headroom (decided):
 - [ ] **Floor intake area:** with the skirt's side inlets closed, the floor fans breathe only through the 15 mm gap under the skirt (~18 000 mm² vs ~25 000 mm² of fan area); check temperatures, else taller feet.
 - [ ] **Connectors on the other glued multi-piece parts.**
 - [ ] **Print planning:** order, materials, slicer settings per part.
-- [ ] **PSU front clamp:** printed hold-down over the PSU's front top edge (transport), bolted to the bottom tray rail.
 - [ ] **PSU flexibility (other PSUs):** the frame fixes one position (86 × 150 face in a 90 × 152 window: rear-left post, bottom rail, PSU rail, tray); the bracket is the adapter (fixed 6 × M5 frame grid, PSU side printed). Any ATX PSU fits the current bracket; up to 175 mm long as is, ~185 mm with the tray ribs in front of it trimmed. Other form factors (SFX / SFX-L) = their own bracket. Front clamp with slotted holes for 140–185 mm.
 - [ ] **More room PSU ↔ tray** (now 4 mm): moving the tray right gains at most ~7 mm (GPU to window 47.1, min 40) and moves tray, board, GPU mount, fan rows. (An inset mount with 19 mm was tried and dropped, commit 54e5dc5.)
 - [ ] **Radiator screws:** confirm the cooler's thread / length.
@@ -398,3 +399,14 @@ Validation found floating / unfastened parts (floor covers, skirt, bottom plate 
 - **Floor covers:** split between the fans (x 270), ribs + snap pegs on the rails' tops, the tray side on a 4 mm ledge of the lower tray tile (z 25–28, x 178–409), one TPU pad on floor fan 1's front corner (between the beam and the ledge); they don't rest on the fans. Lift out by hand (cover 1 around the pillar; the front-left cover only with the radiator out).
 - **PSU cradle:** bolted into the left and tray rails' side slots (hex key through slots in its top), prints upside down.
 - Checked in the model: no collisions, nothing outside the hull, all parts single solids and within the bed; removal paths of both floor fan modules, both top fan modules, both bottom plate halves and the main floor covers are free.
+
+### Loose parts fixed (2026-11-27)
+- **Rear panel tiles:** had no fixings at all → 13 × countersunk M5 into the rear posts, the rear bottom / top rails and post_tray_rear (via bosses), 3–4 per tile.
+- **Left panel:** the bottom hooks from D9 were never modelled → 4 hooks into the left bottom rail's outer slot (neck through the opening, head behind the lower lip; lift 1.5 mm to unhook), the 2 top thumbscrews moved onto the slot centre (z 460), 3 dowels across the tile seams (bonded panel).
+- **psu_pad_top removed:** the PSU is held by its rear bracket (4 × 6-32, bracket 6 × M5), like in any case; the pad only filled the 2 mm gap to the PSU rail. No front clamp needed.
+- **psu_pad_bottom:** in a 1 mm recess of the cradle top, 3 TPU pegs pressed into holes.
+- **Floor covers:** real snap pegs (split, barbs under the slot lips) instead of plain pins; they stay put when the case is tilted and pull out by hand.
+- **floor_cover_pad_1:** TPU peg pressed into a blind hole in cover 1. **gpu_support_pad_1–3:** press-in pegs into the cradle's floor and lips.
+- **GPU bracket tongue:** a lip on the carrier in front of the tongue (z 223–231.5); the tongue drops behind it when the card is lowered into the riser slot.
+- **Grommet strips:** the screw flange only touched the strip along an edge → joined into the strip's back.
+- Checked: no collisions, every printed part one solid, left panel can't be pulled off until lifted, floor covers held by their pegs.

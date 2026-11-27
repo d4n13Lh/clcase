@@ -704,20 +704,28 @@ def floor_covers():
         beam -= cyl("z", (x, y, z0 - 4.05 + 0.5), 2.8, 9.1)                  # M4 heat-set inserts
     out.update(one("floor_beam", beam))
 
-    def pegs(part, pts):
+    def pegs(part, pts, along):
+        """Split snap pegs into a rail's top slot: neck through the opening, barbs
+        under the lips, split along the slot so the halves flex across it."""
         for x, y in pts:
-            part += cyl("z", (x, y, rt - 2.5), 2.8, 5.0)                      # snap pegs into the top slot
+            peg = cyl("z", (x, y, rt - 2.5), 2.8, 5.0)
+            peg += Pos(x, y, rt - 5) * Cone(3.0, 3.8, 1.5, align=(Align.CENTER, Align.CENTER, Align.MIN))
+            peg += cyl("z", (x, y, rt - 3.5 + 0.55), 3.8, 1.1)
+            split_ = box(x - 6, y - 0.75, rt - 6, x + 6, y + 0.75, rt - 0.5) if along == "x" else \
+                box(x - 0.75, y - 6, rt - 6, x + 0.75, y + 6, rt - 0.5)
+            part += peg - split_
         return part
 
     fan_cut = [cyl("z", (xc, SIDE_FAN_YC, (z0 + z1) / 2), 68, 10) for xc in FLOOR_TOP_FAN_XC]
     a = box(51.0, P.FAN_Y0, z0, COVER_SPLIT_X, W - 5, z1)
     a += box(bx1 + 0.5, W - 15, rt, COVER_SPLIT_X, W - 5, z0 + 0.01)        # rib on the right rail
-    a = pegs(a, [(160.0, W - S / 2), (240.0, W - S / 2)])
+    a = pegs(a, [(160.0, W - S / 2), (240.0, W - S / 2)], "x")
     a -= gpu_pillar_foot(grow=0.5, z0=z0 - 1, z1=z1 + 1)
     b = box(COVER_SPLIT_X, P.FAN_Y0, z0, D - 2, W - 5, z1)
     b += box(COVER_SPLIT_X, W - 15, rt, D - S - 0.5, W - 5, z0 + 0.01)       # rib on the right rail
     b += box(D - S + 2, P.FAN_Y0, rt, D - 2, 234.0, z0 + 0.01)               # rib on the rear rail
-    b = pegs(b, [(300.0, W - S / 2), (380.0, W - S / 2), (D - S / 2, 140.0), (D - S / 2, 200.0)])
+    b = pegs(b, [(300.0, W - S / 2), (380.0, W - S / 2)], "x")
+    b = pegs(b, [(D - S / 2, 140.0), (D - S / 2, 200.0)], "y")
     b -= box(D - S - 0.5, W - S - 0.5, rt - 10, D + 1, W + 1, z1 + 1)        # rear-right post
     for fc in fan_cut:
         a -= fc
@@ -727,11 +735,15 @@ def floor_covers():
     left = box(26.0, 14.0, z0, P.TRAY_X0 - 0.5, P.TRAY_Y + 2, z1)            # front-left zone
     left += box(26.0, 14.0, rt, 165.0, 19.0, z0 + 0.01)                       # rib on the left rail (clear of the radiator brackets)
     left += box(26.0, P.TRAY_Y - S + 2, rt, bx0 - 0.5, P.TRAY_Y - 2, z0 + 0.01) + box(bx1 + 0.5, P.TRAY_Y - S + 2, rt, P.TRAY_X0 - 0.5, P.TRAY_Y - 2, z0 + 0.01)
-    left = pegs(left, [(40.0, P.TRAY_Y - S / 2), (150.0, P.TRAY_Y - S / 2)])
+    left = pegs(left, [(40.0, P.TRAY_Y - S / 2), (150.0, P.TRAY_Y - S / 2)], "x")
     left -= box(P.LEFT_BAR_X - 0.5, -1, rt - 10, P.LEFT_BAR_X + S + 1, S + 0.5, z1 + 1)   # left bar post
     out.update(one("floor_cover_left", left))
-    x0 = FLOOR_TOP_FAN_XC[0] - P.FAN140 / 2                                   # beam .. tray ledge: one TPU pad on fan 1's corner
-    out.update(one("floor_cover_pad_1", cyl("z", (x0 + 4.5, SIDE_FAN_Y0 + 4.5, (P.FAN140_T + z0) / 2), 3.0, z0 - P.FAN140_T), TPU))
+    x0 = FLOOR_TOP_FAN_XC[0] - P.FAN140 / 2                                   # beam .. tray ledge: one TPU pad on fan 1's corner,
+    px, py = x0 + 4.5, SIDE_FAN_Y0 + 4.5                                      # its peg pressed into a blind hole in cover 1
+    pad = cyl("z", (px, py, (P.FAN140_T + z0) / 2), 3.0, z0 - P.FAN140_T) + cyl("z", (px, py, z0 + 0.7), 1.5, 1.4)
+    out["floor_cover_1"] = out["floor_cover_1"] - cyl("z", (px, py, z0 + 0.7), 1.6, 1.42)
+    out["floor_cover_1"].label, out["floor_cover_1"].color = "floor_cover_1", BODY
+    out.update(one("floor_cover_pad_1", pad, TPU))
     return out
 
 
@@ -747,9 +759,20 @@ def left_panel():
     p -= slant_vents([(P.RAD_X0 + 6, P.RAD_Z0 + 8, P.RAD_X0 + P.RAD_W - 6, P.RAD_Z0 + P.RAD_L - 8),   # radiator exhaust
                       (D - P.PSU_L + 8, S + 6, D - S - 5, S + P.PSU_W - 6)],                         # PSU intake
                      Y_L - 2, 1, axis="y", seams_u=[LEFT_SEAM[0]], seams_v=[LEFT_SEAM[1]])
-    for x in (60, 370):
-        p -= cyl("y", (x, Y_L / 2, H - 12), 2.75, 10)
+    for x in (60, 370):                                                      # 2 thumbscrews into the top rail's outer slot
+        p -= cyl("y", (x, Y_L / 2, H - S / 2), 2.75, 10)
+    for x in LEFT_HOOK_X:                                                    # hooks into the bottom rail's outer slot:
+        p += box(x - 15, -0.01, 7.1, x + 15, 1.8, 11.4)                      # neck through the slot opening,
+        p += box(x - 15, 1.8, 6.0, x + 15, 4.0, 11.4)                        # head behind the lower lip (lift 1.5 mm to unhook)
+    for ax, x, y, z in LEFT_DOWELS:
+        p -= cyl(ax, (x, y, z), DOWEL_D / 2 + 0.05, DOWEL_L + 0.4)
     return split("left_panel", p, xs=[LEFT_SEAM[0]], zs=[LEFT_SEAM[1]])
+
+
+# left panel: 4 tiles bonded with dowels (rims only; the front rim is cut by the
+# radiator brackets), bottom hooks + 2 top thumbscrews
+LEFT_HOOK_X = (60.0, 160.0, 270.0, 370.0)
+LEFT_DOWELS = [("x", LEFT_SEAM[0], Y_L / 2, 13.0), ("x", LEFT_SEAM[0], Y_L / 2, H - 10.0), ("z", D - 15.0, Y_L / 2, LEFT_SEAM[1])]
 
 
 ACR_X = (2.0, 428.0)
@@ -806,8 +829,13 @@ def rear_panel():
         (P.TRAY_Y + 3, cz2 + 4, gpu_post_y - 3, H - S - 3),                 # above the carrier
     ]
     p -= slant_vents(free, D - 1, X_R + 1, axis="x", seams_u=[REAR_SEAM[0]], seams_v=[REAR_SEAM[1], REAR_LEFT_Z[1]])
-    left = p & box(D - 1, Y_L - 2, -50, X_R + 1, REAR_SEAM[0], Z_TOP + 10)
-    right = p - box(D - 1, Y_L - 2, -50, X_R + 1, REAR_SEAM[0], Z_TOP + 10)
+    for y, z, boss in REAR_SCREWS:                                          # countersunk M5 into the rear posts / rails
+        if boss:                                                            # post_tray_rear's rear face is at x 428.2
+            p += box(P.TRAY_POST_REAR_X + S, y - 8, z - 8, D + 0.01, y + 8, z + 8)
+        p -= cyl("x", (D, y, z), P.M5_CLEAR / 2, 14)
+        p -= Pos(X_R + 0.01, y, z) * (Rot(Y=-90) * Cone(5.1, P.M5_CLEAR / 2, 2.4, align=(Align.CENTER, Align.CENTER, Align.MIN)))
+    left = p & box(D - 5, Y_L - 2, -50, X_R + 1, REAR_SEAM[0], Z_TOP + 10)     # x from D - 5: incl. the bosses
+    right = p - box(D - 5, Y_L - 2, -50, X_R + 1, REAR_SEAM[0], Z_TOP + 10)
     out = {}
     tiles = list(split("t", left, zs=[REAR_LEFT_Z[1]]).values()) + list(split("t", right, zs=[REAR_SEAM[1]]).values())
     for i, part in enumerate(tiles):
@@ -817,6 +845,14 @@ def rear_panel():
     out.update(gpu_carrier())
     out.update(gpu_slot_covers())
     return out
+
+
+# rear panel tiles: (y, z, boss onto post_tray_rear) — rear-left post (y 10),
+# post_tray_rear (y 100), rear-right post (y 270), rear bottom / top rails (z 10 / 460)
+REAR_SCREWS = [(S / 2, 230.0, False), (S / 2, 330.0, False), (P.TRAY_Y - S / 2, 208.0, True),        # rear_panel_1
+               (S / 2, 400.0, False), (60.0, H - S / 2, False), (P.TRAY_Y - S / 2, 410.0, True),       # rear_panel_2
+               (140.0, S / 2, False), (230.0, S / 2, False), (W - S / 2, 100.0, False), (W - S / 2, 190.0, False),   # rear_panel_3
+               (150.0, H - S / 2, False), (240.0, H - S / 2, False), (W - S / 2, 410.0, False)]        # rear_panel_4
 
 
 def _gpu_carrier_outline(x0, x1):
@@ -860,6 +896,10 @@ def gpu_carrier():
     c += box(ax0, _IO_Y1, az0, bx + 0.01, GPU_IN_Y1, az1)                       # arm
     c += box(bx - 15, _IO_Y1, az0, bx + 0.01, GPU_IN_Y1, GPU_SLOT_Z + P.CEM_TONGUE_H - 2)   # gusset, under the bracket tongue
     c += box(P.TRAY_POST_REAR_X + S, P.TRAY_Y - S + 2, cz1, D + 0.01, P.TRAY_Y - 2, cz2)     # boss onto post_tray_rear (rear face x 428.2)
+    # lip in front of the bracket's tongue (the tongue drops behind it as the card is lowered into the riser slot)
+    lip_z = GPU_SLOT_Z + P.CEM_BODY_H - 1.5
+    c += box(bx - 4.0, yb0 - 1, cz1, bx - 1.9, yb1 + 1, lip_z)
+    c += box(bx - 4.0, yb0 - 1, cz1, bx + 0.01, _IO_Y1 + 0.01, cz1 + 2.25)               # floor joining it to the bay above the I/O
     # bay opening (the bracket's connector opening + 2 mm) and the tab pocket
     c -= box(bx - 1, yb0 - 1, GPU_SLOT_Z + P.CEM_OPEN_H[0] - 2, X_R + 1, yb1 + 1, GPU_SLOT_Z + P.CEM_OPEN_H[1] + 2)
     c -= box(bx - 1, yb0 - 1, GPU_TAB_Z, bx + P.CEM_TAB_OUT + 1.0, yb1 + 1, GPU_TAB_Z + 11.6)

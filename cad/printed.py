@@ -122,7 +122,8 @@ def motherboard_tray():
     # grommet strips in front of the tiles
     for name, za, zb in (("tray_strip_lower", z_lo, zs), ("tray_strip_upper", zs, z_hi)):
         strip = Pos(P.TRAY_STRIP_X0, y0, za) * Box(x0 - P.TRAY_STRIP_X0, t, zb - za, align=MIN3)
-        flange = Pos(x0, y0 - 2.5, za) * Box(10, 2.5, zb - za, align=MIN3)
+        flange = Pos(x0 - 5, y0 - 2.5, za) * Box(15, 2.5, zb - za, align=MIN3)              # lap flange behind the tray tile,
+        flange += Pos(x0 - 5, y0 - 2.5, za) * Box(4.9, 2.8, zb - za, align=MIN3)            # joined into the strip's back
         strip += flange
         for z in (za + 25, (za + zb) / 2, zb - 25):
             strip -= Pos(x0 + 5, y0 - 4, z) * Rot(X=-90) * Cylinder(1.7, 6, align=(Align.CENTER, Align.CENTER, Align.MIN))
