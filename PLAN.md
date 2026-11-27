@@ -255,8 +255,8 @@ Upgrade headroom (decided):
 ## 8. TODO (later)
 - [ ] **Fin cover joints:** connectors for the 6 glued tiles (seams y 139, z 165 / 305), probably with the hidden ribs made locally taller at the z seams.
 - [ ] **Fin cover magnets:** decide on 2 more edge magnets in the middle of the front plate's top and bottom edges (4 → 6).
-- [ ] **Mesh test coupon:** print `coupon_mesh` (+ modifier) as gyroid and honeycomb at ~30 %, pick pattern / density in front of a running fan.
-- [ ] **Top and PSU mesh:** same approach as the front and the floor (mesh printed into the part with the openings, covering the whole panel); the top inlays don't cover the fans fully, the PSU intake has none.
+- [ ] **Mesh test coupon:** print `coupon_mesh` (+ modifier) as gyroid and honeycomb at ~30 %, pick pattern / density in front of a running fan. Also a top-cover corner (3 slots + the 2-layer bar mesh) to check that the first bar layer bridges the 7 mm slots cleanly.
+- [ ] **PSU mesh:** same approach as the front, floor and top (mesh printed into the part with the openings, covering the whole panel); the left panel's PSU intake has none yet.
 - [ ] **Floor intake area:** with the skirt's side inlets closed, the floor fans breathe only through the 15 mm gap under the skirt (~18 000 mm² vs ~25 000 mm² of fan area); check temperatures, else taller feet.
 - [ ] **Connectors on the other glued multi-piece parts.**
 - [ ] **Print planning:** order, materials, slicer settings per part.
@@ -336,7 +336,7 @@ Still open, in priority order:
 
 Fans attach to the bracket with self-tapping fan screws or silicone pins; radiator: the cooler's long screws (thread still to confirm).
 
-### Mesh inlays (2–3 per side, covering the side)
+### Mesh inlays (2–3 per side, covering the side) — superseded: all meshes are printed into their parts (top: 2026-11-27)
 Printed frame (8 mm rim, 3.6 mm, 2 cross ribs) + two crossed layers of 0.6 mm bars, 2 mm pitch (1.4 mm openings), printed face down. No magnets: each sits in a pocket or rim and the cover over it holds it.
 | Side | Inlays | Located by | Held by |
 |---|---|---|---|
@@ -429,9 +429,14 @@ Validation found floating / unfastened parts (floor covers, skirt, bottom plate 
 - **Window-side top chamfer:** its last 5 mm over the rear panel (x 430–435) belong to the rear panel now, so the ring's rear-top piece stands flat on its rear end.
 - **Light lines, all three lit** by 5 V addressable COB LED strips, 5 mm wide (ARGB header, green in Aura); no wiring in removable parts:
   - **Window rear + bottom:** the LED strips lie on the floor of the profile slots (rear right post x 420, z 45–440; right bottom rail z 10, x 30–400). The translucent inserts are Ts glued into the ring, their stems in the slot openings (they also locate the module). The lines moved onto the slot centres (rear 6 mm back, bottom 4 mm down). The leads leave at the rear-bottom corner through grooves on the ring's back into the case. The LEDs stay on the frame when the module comes off.
-  - **Top:** LED strip on the fixed top fan plate (y 253.8–258.8, lead down through a Ø6 hole at x 120), the insert a T through the cover's skin, 11 mm above it; a baffle wall in the cover keeps the light out of the slots. The top mesh inlays end at y 252 (162 × 230 now) and the top slot field 8 mm earlier (y 244), so every slot is still over mesh.
+  - **Top:** LED strip on the fixed top fan plate (y 253.8–258.8, lead down through a Ø6 hole at x 120), the insert a T through the cover's skin, 11 mm above it; a baffle wall in the cover keeps the light out of the slots.
 - **Print orientation (STL export):** printed parts are mirrored before export, so the face on the bed is chosen by geometry now:
   - **Left panel + window ring stand on their front / rear edge**, so their layer lines run like the front cover's. The left panel's hollow got 45° ends and its vent slots run through the skin at 45° (same outline outside), so they print without supports. The two bottom ring pieces are one STL (`window_bezel_bottom_pair`): standing back to back, their bottom bands (190 mm tall fins in print) tied every 25 mm by breakaway ties.
   - **Top covers** lie on their outer face.
   - **Everything else** lies on whichever of its two large faces needs less support. This fixes the parts that were exported upside down (left panel, top covers, top fan brackets, pads, slot cover).
   - The report lists the support area per part and every part over 30 cm².
+
+### Top mesh printed into the top cover (2026-11-27)
+- The two loose top mesh inlays didn't filter everything: the slots along the edges and the seam sat over their solid 8 mm rims, and the fan openings were bare between the inlays (x 200–230) and past the rear one (x 392–406), so air reached the slots through the cover's hollow unfiltered.
+- **Now the mesh is part of each top cover** (`mesh_top_1/2` in the model): two crossed layers of 0.6 mm bars at a 2 mm pitch (1.4 mm openings, 1.2 mm thick) right under the 4 mm skin, over the cover's whole hollow (x 10–417, y 21–252, up to the light line's baffle). The cover prints outer face down: the first layer (bars along x) bridges the 7 mm slots, the second (along y) rests on it. The bars are separate bodies in the STL, merged by the slicer.
+- Removed: the inlays, their rebates in the top fan plate (full 10 mm over the bracket pockets again) and the press ribs in the cover. The slot field runs to y 250 again.

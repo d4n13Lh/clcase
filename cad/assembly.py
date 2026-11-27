@@ -85,7 +85,6 @@ def printed_parts(frame):
                     shell.psu_supports, shell.gpu_support):
         parts.update(builder())
     parts.update(brackets.brackets())
-    parts.update(brackets.inlays())
     parts.update(shell.rail_covers())
     parts.update(shell.sleeves(frame))
     return parts
@@ -294,9 +293,9 @@ def main():
     for old in stl.glob("*.stl"):
         old.unlink()
     rows, too_big, supported = [], [], []
-    inlay_prints = {}
 
-    def emit(name, flat, label=None, mesh=False):
+    def emit(name, flat, label=None, mesh=False, extra=()):
+        """extra: bodies printed with the part (overlapping, merged by the slicer)."""
         s = flat.bounding_box().size
         a = None if mesh else support_area(flat)
         rows.append(f"| {label or name} | {s.X:.0f} × {s.Y:.0f} × {s.Z:.0f} | {'mesh' if a is None else f'{a:.0f}'} |")
@@ -304,12 +303,12 @@ def main():
             too_big.append(name)
         if a is not None and a > SUPPORT_WARN:
             supported.append(f"{name} ({a:.0f})")
-        export_stl(flat, str(stl / f"{name}.stl"))
+        export_stl(Compound(children=[flat, *extra]) if extra else flat, str(stl / f"{name}.stl"))
 
     for name, part in sorted(printed.items()):
         if name in NOT_PRINTED:
             continue
-        if name.startswith(("mesh_front", "mesh_bottom")):   # printed with their tile / plate
+        if name.startswith(("mesh_front", "mesh_bottom", "mesh_top")):   # printed with their tile / plate / cover
             continue
         if name == "window_bezel_3":                         # printed with window_bezel_1
             continue
@@ -333,11 +332,14 @@ def main():
             export_stl(shift * (Rot(Y=-90) * slab), str(stl / f"{name}_mesh_modifier.stl"))
             emit(name, shift * whole, f"{name} (+ mesh modifier)")
             continue
-        if name.startswith("mesh_inlay"):                 # full printed mesh only in the STL
-            size = brackets.inlay_size(name)
-            if size not in inlay_prints:
-                inlay_prints[size] = brackets.mesh_inlay_print(*size)
-            emit(name, place_min(inlay_prints[size], 0, 0, 0), mesh=True)   # mesh face on the bed
+        if name.startswith("top_cover_"):                 # outer face on the bed, mesh bars printed into it
+            seam = exterior.TOP_SEAM_X
+            lo, hi = (-1e4, seam) if name.endswith("_1") else (seam, 1e4)
+            r = Rot(X=180)
+            mn = (r * part).bounding_box().min
+            shift = Pos(-mn.X, -mn.Y, -mn.Z)
+            bars = [shift * (r * to_world(b)) for b in exterior.top_mesh_bars(lo, hi)]
+            emit(name, shift * (r * part), f"{name} (+ mesh bars; support without them)", extra=bars)
             continue
         if name.startswith("bracket_front"):              # fan plate's front face on the bed, supports under the flanges
             flat = place_min(Rot(Y=-90) * part, 0, 0, 0)

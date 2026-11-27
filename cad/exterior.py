@@ -146,7 +146,7 @@ TOP_SEAM_X = (X_F + FIN_DEPTH + X_R) / 2   # top cover (behind the fin cover): o
 # front and rear edge rows; seam rows only over the rear chamber (the fan
 # openings are under the seam on the main-chamber side)
 TOP_MAGS = ([(9.0, y) for y in (60.0, 140.0, 220.0)] + [(X_R - 11.0, y) for y in (60.0, 140.0, 220.0)]
-            + [(TOP_SEAM_X + dx, y) for dx in (-9.0, 9.0) for y in (60.0, 140.0, 220.0)])   # outside the top mesh inlays
+            + [(TOP_SEAM_X + dx, y) for dx in (-9.0, 9.0) for y in (60.0, 140.0, 220.0)])
 TOP_MAG_COVER = (10.2, 3.2)       # 10 × 3 mm magnets in bosses under the cover
 TOP_MAG_PLATE = (10.2, 2.2)       # 10 × 2 mm magnets in the 3 mm top fan plate
 VENT_X = (38.0, 392.0)            # slot fields on the top cover AND the bottom plate (same range; clear of the feet)
@@ -471,8 +471,8 @@ def base_parts():
 def top_fan_plate():
     """Continuous top plate on the top rails (10 mm), bolted (M5 heads in
     counterbores). Pockets underneath take the top fan brackets, openings
-    only over the fans, rebates on top take the two top mesh inlays."""
-    from .brackets import IN_POCKET, bracket_footprints, inlay_box
+    only over the fans."""
+    from .brackets import bracket_footprints
     t = P.TOP_PLATE_T
     top = H + t
     p = box(0, 0, H, D, W, top)
@@ -481,14 +481,12 @@ def top_fan_plate():
         p -= fp & box(-1000, -1000, -1000, 1000, 1000, H + 5.3)               # pocket only up to 0.3 above the bracket
     for xc in FLOOR_TOP_FAN_XC:
         p -= cyl("z", (xc, SIDE_FAN_YC, H + t / 2), P.FAN140 / 2 - 4, t + 2)
-    for rb in inlay_box("mesh_inlay_top", grow=0.2, t0=-1.0, t1=IN_POCKET - 0.1):
-        p -= rb                                                              # inlay rebates
     for x, y in RAIL_BOLTS:
         if any(f.bounding_box().min.X - 6 < x < f.bounding_box().max.X + 6 and
                f.bounding_box().min.Y - 6 < y < f.bounding_box().max.Y + 6 for f in fps):
             continue
         p -= cyl("z", (x, y, H + t / 2), P.M5_CLEAR / 2, t + 2)
-        p -= cyl("z", (x, y, top - 3.5 + 0.01), 5.3, 7.0)                   # head 7 mm deep: below the inlay rebates
+        p -= cyl("z", (x, y, top - 3.5 + 0.01), 5.3, 7.0)                   # head 7 mm deep
     for x, y in TOP_MAGS:
         p -= cyl("z", (x, y, top - TOP_MAG_PLATE[1] / 2 + 0.01), TOP_MAG_PLATE[0] / 2, TOP_MAG_PLATE[1])
     p -= plate_chamfer("left", cut=True) + plate_chamfer("window", cut=True)   # the side panels fill these
@@ -511,7 +509,7 @@ def top_cover():
     # the light line and the print seam; where no fan is below, the dark top
     # fan plate shows through
     edge = 6.0
-    yl, yr = fy0 + edge, fy1 - 20.0                          # window side: room for the light line, its baffle and LED strip
+    yl, yr = fy0 + edge, fy1 - 14.0                          # window side: room for the light line and its baffle
     xf, xr = TOP_SLOT_X
     p -= slant_vents([(xf, yl, xr, yr)], Z_PLATE - 1, Z_TOP + 1, axis="z", h=36.0, pitch_v=43.0,
                      seams_u=[TOP_SEAM_X], band=TOP_SEAM_BAND)
@@ -519,12 +517,6 @@ def top_cover():
     for x, y in TOP_MAGS:
         p += cyl("z", (x, y, (Z_PLATE + Z_TOP - skin) / 2 + 0.5), 6.5, Z_TOP - skin - Z_PLATE + 1)
         p -= cyl("z", (x, y, Z_PLATE + TOP_MAG_COVER[1] / 2 - 0.01), TOP_MAG_COVER[0] / 2, TOP_MAG_COVER[1])
-    # press ribs under the skin hold the top mesh inlays down in their rebates
-    from .brackets import IN_RIM, inlay_box
-    zs_ = Z_TOP - skin
-    for pr_o, pr_i in zip(inlay_box("mesh_inlay_top", grow=-0.5, t0=-40, t1=0.05),
-                          inlay_box("mesh_inlay_top", grow=-(IN_RIM - 1.0), t0=-41, t1=1.0)):
-        p += clip((pr_o - pr_i) & box(-1000, -1000, Z_PLATE - 0.09, 1000, 1000, zs_ + 0.5))   # just touches the inlay (top at -0.1)
     # light line along the window-side edge of the flat top: a T through the
     # skin (pushed in from below, glued), lit by a COB strip on the fixed top fan
     # plate 11 mm below; a baffle wall keeps the light out of the slots
@@ -534,7 +526,42 @@ def top_cover():
     p += box(40, yc - 4.4, Z_PLATE + 0.6, 400, yc - 3.1, zs0 + 0.01)        # baffle
     out = split("top_cover", p, xs=[TOP_SEAM_X])
     out.update(split("light_top", clip(line), xs=[TOP_SEAM_X], color=ACCENT_TRANS))
+    # dust mesh: printed into the cover under the whole skin (model: the mesh volume)
+    x0, y0, x1, y1, z0, z1 = top_mesh_box()
+    out.update(split("mesh_top", box(x0, y0, z0, x1, y1, z1) - p, xs=[TOP_SEAM_X], color=MESH))
     return out
+
+
+# top cover dust mesh: two crossed layers of 0.6 mm bars at a 2 mm pitch (1.4 mm
+# openings) right under the 4 mm skin, over the cover's whole hollow. The cover
+# prints outer face down: the first layer (bars along x) bridges the 7 mm slots,
+# the second (bars along y) rests on it.
+MESH_BAR, MESH_PITCH, MESH_LAYER = 0.6, 2.0, 0.6
+
+
+def top_mesh_box():
+    """(x0, y0, x1, y1, z0, z1) of the top cover's mesh: the hollow under the
+    skin, up to the light line's baffle."""
+    fy0, fy1 = Y_L + CH_TL, Y_R - CH_TR
+    zs = Z_TOP - 4.0
+    return X_F + 40, fy0 + 5, X_R - 18, TOP_LINE_Y - 4.5, zs - 2 * MESH_LAYER, zs
+
+
+def top_mesh_bars(x_lo, x_hi):
+    """The mesh bars between x_lo and x_hi (for the print file; the slicer merges
+    them with the cover)."""
+    x0, y0, x1, y1, z0, z1 = top_mesh_box()
+    x0, x1 = max(x0, x_lo), min(x1, x_hi)
+    bars = []
+    y = y0
+    while y + MESH_BAR <= y1:                       # layer 1, against the skin: along x
+        bars.append(box(x0, y, z1 - MESH_LAYER, x1, y + MESH_BAR, z1 + 0.05))
+        y += MESH_PITCH
+    x = x0
+    while x + MESH_BAR <= x1:                       # layer 2: along y
+        bars.append(box(x, y0, z0, x + MESH_BAR, y1, z1 - MESH_LAYER + 0.05))
+        x += MESH_PITCH
+    return bars
 
 
 def _top_strip(y0, y1):
