@@ -236,7 +236,7 @@ All test prints (13: files, what each decides, pass criteria) and the log of res
 ## 8. TODO (later)
 - [ ] **Fin cover joints:** connectors for the 6 glued tiles (seams y 139, z 165 / 305), probably with the hidden ribs made locally taller at the z seams.
 - [ ] **Fin cover magnets:** decide on 2 more edge magnets in the middle of the front plate's top and bottom edges (4 → 6).
-- [ ] **Mesh test coupon** (TESTPRINTS T03, T11): print `coupon_mesh.stl` (+ `coupon_mesh_modifier.stl`) as gyroid and honeycomb at ~30 %, pick pattern / density in front of a running fan. Also a top-cover corner (3 slots + the 2-layer bar mesh) to check that the first bar layer bridges the 7 mm slots cleanly.
+- [ ] **Mesh test coupon** (TESTPRINTS T03, T11): print `coupon_mesh.stl` (+ `coupon_mesh_modifier.stl`) in gyroid at 25 % and 35 %, pick the density in front of a running fan (pattern decided: gyroid). Also a top-cover corner (3 slots + the 2-layer bar mesh) to check that the first bar layer bridges the 7 mm slots cleanly.
 - [ ] **PSU mesh:** same approach as the front, floor and top (mesh printed into the part with the openings, covering the whole panel); the left panel's PSU intake has none yet.
 - [ ] **Floor intake area:** with the skirt's side inlets closed, the floor fans breathe only through the 15 mm gap under the skirt (~18 000 mm² vs ~25 000 mm² of fan area); check temperatures, else taller feet.
 - [ ] **Connectors on the other glued multi-piece parts.**
@@ -352,9 +352,9 @@ Replaces the 3 front mesh inlays and their pockets.
 - **Fin cover tile seams** moved to z 165 / 305, on the hidden ribs (glue faces); y 140 stays (inside a blade).
 - **Fan brackets:** round Ø 128 opening, 4 mm corner chamfers, 1 mm chamfer on the outer top edges.
 
-**Printing the plate tiles (Orca / Bambu Studio):** load `mesh_cover_front_N.stl`, then add `mesh_cover_front_N_mesh_modifier.stl` to the same object as a **modifier** (it lands exactly on the mesh volume, z 0–4, mesh face on the bed). Modifier settings: wall loops 1, top shell layers 0, bottom shell layers 0, sparse infill pattern **gyroid or honeycomb**, density ~25–35 % (≈ 1.5–2 mm holes; lower = more airflow). The rest of the plate prints solid as usual.
+**Printing the plate tiles (Orca / Bambu Studio):** load `mesh_cover_front_N.stl`, then add `mesh_cover_front_N_mesh_modifier.stl` to the same object as a **modifier** (it lands exactly on the mesh volume, z 0–4, mesh face on the bed). Modifier settings: wall loops 1, top shell layers 0, bottom shell layers 0, sparse infill pattern **gyroid** (decided 2026-11-28), density ~25–35 % (≈ 1.5–2 mm holes; lower = more airflow). The rest of the plate prints solid as usual.
 
-**Test first:** `coupon_mesh.stl` (64 × 64 × 4 mm) + `coupon_mesh_modifier.stl` (inner 60 × 60, same settings). Print one gyroid and one honeycomb at ~30 %, hold each in front of a running fan, pick the pattern/density.
+**Test first:** `coupon_mesh.stl` (64 × 64 × 4 mm) + `coupon_mesh_modifier.stl` (inner 60 × 60, same settings). Print two gyroid copies, 25 % and 35 %, hold each in front of a running fan, pick the density. The bottom plate (`bottom_plate_N_mesh_modifier.stl`) uses the same settings.
 
 ### Front fan brackets: hat profile (2026-11-26)
 - The 3 front brackets are a **hat-profile variant** (`front_bracket()` in `cad/brackets.py`). The flanges on the rear faces of the front bar and the right post, the tongue at the slide-in end and the slotted M5 at the post are unchanged.
