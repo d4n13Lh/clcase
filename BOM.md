@@ -2,7 +2,7 @@
 
 Generated from the model by `uv run python -m cad.assembly` (`cad/bom.py`); edit the model or `cad/bom.py`, not this file. Quantities follow the holes, pockets and parts in the model; `build/report.md` → BOM check confirms that every modelled hardware part is listed here. Screws into the frame are sized for drop-in T-nuts: the clamp + 4 to 5.5 mm.
 
-**Printed parts:** 87 (§9; the report lists 85 print files: the bottom window-ring pieces print as a pair, the plunger's black sleeve with its core). **Bought:** §1-8. **Already owned:** §10. **Open:** §11.
+**Printed parts:** 89 (§9; the report lists 87 print files: the bottom window-ring pieces print as a pair, the plunger's black sleeve with its core). **Bought:** §1-8. **Already owned:** §10. **Open:** §11.
 
 ## 1. Frame (2020, slot 6 B-type)
 
@@ -28,9 +28,10 @@ Generated from the model by `uv run python -m cad.assembly` (`cad/bom.py`); edit
 | M5 × 10 button head, ISO 7380, black | 13 | floor beam 4; PSU cradle (side slots) 4; sled (tray posts) 5 |  |
 | M5 × 6 button head, ISO 7380, black | 13 | fan brackets (one each) 10; rail cover (top tray rail) 2; earth bond (ring terminal) 1 |  |
 | M5 × 14 countersunk, ISO 10642, black | 16 | left panel |  |
+| M5 × 8 countersunk, ISO 10642, black | 2 | carry grip cup (up into the top left rail) |  |
 | M5 × 10 countersunk, ISO 10642, black | 17 | rear panel 11; GPU carrier 2; PSU bracket 4 |  |
 | M5 × 12 countersunk, ISO 10642, black | 6 | rear panel (on the post_tray_rear boss) 2; GPU carrier (on the post_tray_rear boss) 2; PSU bracket (on the PSU rail boss) 2 |  |
-| Drop-in T-nut M5, Nut 6 B-type (Hammermutter) | 106 | one per M5 screw above |  |
+| Drop-in T-nut M5, Nut 6 B-type (Hammermutter) | 108 | one per M5 screw above |  |
 
 ## 3. Other screws
 
@@ -74,7 +75,7 @@ Generated from the model by `uv run python -m cad.assembly` (`cad/bom.py`); edit
 |---|---|---|---|
 | Cherry MX2A Blue key switch, plate mount (MX2A-E1NW) | 1 | power button → F_PANEL PWR_SW |  |
 | WS2812D-F5 addressable LED, 5 mm through-hole | 2 | power button (own ARGB Gen2 header) |  |
-| 5 V addressable COB LED strip, 5 mm wide (WS2812B type) | 1.12 m | window rear 395 mm, window bottom 370 mm, top 360 mm | cut lengths: buy with margin for the cut points; must pass the 6.2 mm slot opening (§8); check the header's current rating |
+| 5 V addressable COB LED strip, 5 mm wide (WS2812B type) | 1.25 m | window rear 395 mm, window bottom 370 mm, top 360 mm, grip 120 mm | cut lengths: buy with margin for the cut points; must pass the 6.2 mm slot opening (§8); check the header's current rating |
 | 3-pin ARGB extension cable | 1 | power button LEDs → ARGB header |  |
 | 3-pin ARGB leads / connectors to chain the 3 strips | 1 set | light lines → one ARGB header |  |
 | 2-pin front-panel lead (e.g. a spare case power-switch cable) | 1 | power button → F_PANEL PWR_SW |  |
@@ -98,12 +99,12 @@ Generated from the model by `uv run python -m cad.assembly` (`cad/bom.py`); edit
 | Filament: PETG-CF black | 10.0 kg | printed parts (solid model, upper bound) | the slicer gives the real figure after the test prints |
 | Filament: PETG black | 1 g | printed parts (solid model, upper bound) | the slicer gives the real figure after the test prints |
 | Filament: PETG neon green | 0.2 kg | printed parts (solid model, upper bound) | the slicer gives the real figure after the test prints |
-| Filament: PETG translucent green | 38 g | printed parts (solid model, upper bound) | the slicer gives the real figure after the test prints |
+| Filament: PETG translucent green | 48 g | printed parts (solid model, upper bound) | the slicer gives the real figure after the test prints |
 | Filament: TPU black | 48 g | printed parts (solid model, upper bound) | the slicer gives the real figure after the test prints |
 | Hook-up wire (AWG 24-26) and heat-shrink | 1 set | power button (switch, 2 LEDs), LED strip joints |  |
 | Glue for PETG-CF seams (2-part epoxy or similar) | 1 set | fin cover (6 tiles), sled tiles, window ring (4 pieces), light-line inserts | type to choose (test with T06) |
 
-## 9. Printed parts (87)
+## 9. Printed parts (89)
 
 Print orientation, sizes and support: `build/report.md`; STLs in `build/stl/`. Filament totals: §8.
 
@@ -197,14 +198,16 @@ Print orientation, sizes and support: `build/report.md`; STLs in `build/stl/`. F
 | rear_panel_3 | PETG-CF black | 243 × 180 × 5 |
 | rear_panel_4 | PETG-CF black | 98 × 180 × 5 |
 
-### Left panel (4)
+### Left panel (6)
 
 | Part | Material | Print size (mm) |
 |---|---|---|
+| grip_cup | PETG-CF black | 115 × 57 × 43 |
 | left_panel_1 | PETG-CF black | 248 × 10 × 180 |
 | left_panel_2 | PETG-CF black | 253 × 26 × 180 |
 | left_panel_3 | PETG-CF black | 248 × 10 × 250 |
 | left_panel_4 | PETG-CF black | 253 × 26 × 255 |
+| light_grip | PETG translucent green | 120 × 12 × 6 |
 
 ### Top (10)
 

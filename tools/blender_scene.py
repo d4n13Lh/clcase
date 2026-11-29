@@ -170,7 +170,7 @@ CASE_MODULES = [
     ("Front plate", ("mesh_cover_front", "mesh_front", "button_switch_holder", "dowel_front")),
     ("Front cover", ("front_cover", "light_power", "power_button", "button_retainer", "light_button")),
     ("Top", ("top_cover", "top_fan_plate", "mesh_top", "light_top")),
-    ("Left panel", ("left_panel", "dowel_left")),
+    ("Left panel", ("left_panel", "dowel_left", "grip_cup", "light_grip")),
     ("Window", ("window_bezel", "acrylic", "light_window", "dowel_window")),
     ("Rear panel", ("rear_panel", "psu_bracket", "gpu_carrier", "gpu_slot_cover")),
     ("Base", ("bottom_plate", "mesh_bottom", "foot_", "floor_plate", "floor_cover", "floor_beam", "dowel_base")),
@@ -357,6 +357,28 @@ if pump:
         location=(c_.x, lo_.y - 0.002, c_.z), rotation=(math.radians(90), 0, 0))
     add(bpy.ops.mesh.primitive_cylinder_add, MAT["hub"], name="pump_cap", radius=rr * 0.75, depth=0.002,
         location=(c_.x, lo_.y - 0.001, c_.z), rotation=(math.radians(90), 0, 0), vertices=48)
+
+# PSU: the IEC C14 power inlet and the rocker switch on its rear face (the
+# rear is +x; AC inlet low, as installed with the fan to the left panel)
+MAT["socket"] = principled("IEC socket", (0.004, 0.004, 0.005), rough=0.6)
+MAT["pin"] = principled("Inlet pins", (0.75, 0.7, 0.55), metallic=1.0, rough=0.3)
+MAT["mark"] = principled("Switch mark", (0.8, 0.8, 0.8), rough=0.5)
+psu = bpy.data.objects.get("psu")
+if psu:
+    lo_, hi_ = world_bbox(psu)
+    fx, yc = hi_.x, (lo_.y + hi_.y) / 2
+    zi, zs = lo_.z + 0.030, lo_.z + 0.062                                # inlet / switch centres
+    add(bpy.ops.mesh.primitive_cube_add, MAT["dark"], name="psu_inlet", size=1, location=(fx + 0.001, yc, zi), scale=(0.002, 0.031, 0.024))
+    add(bpy.ops.mesh.primitive_cube_add, MAT["socket"], name="psu_inlet_socket", size=1, location=(fx + 0.00125, yc, zi),
+        scale=(0.002, 0.0245, 0.0175))
+    for dy, dz in ((-0.007, -0.002), (0.007, -0.002), (0.0, 0.004)):    # L, N, earth
+        add(bpy.ops.mesh.primitive_cube_add, MAT["pin"], name="psu_inlet_pin", size=1, location=(fx + 0.003, yc + dy, zi + dz),
+            scale=(0.004, 0.0024 if dz < 0 else 0.004, 0.006 if dz < 0 else 0.0024))
+    add(bpy.ops.mesh.primitive_cube_add, MAT["dark"], name="psu_switch", size=1, location=(fx + 0.001, yc, zs), scale=(0.002, 0.015, 0.021))
+    add(bpy.ops.mesh.primitive_cube_add, MAT["socket"], name="psu_switch_rocker", size=1, location=(fx + 0.0028, yc, zs),
+        scale=(0.003, 0.012, 0.0175), rotation=(0, math.radians(8), 0))
+    add(bpy.ops.mesh.primitive_cube_add, MAT["mark"], name="psu_switch_mark", size=1, location=(fx + 0.0046, yc, zs + 0.004),
+        scale=(0.0004, 0.0012, 0.005))
 
 # --- framing ---------------------------------------------------------------
 meshes = list(cols["Case"].all_objects)

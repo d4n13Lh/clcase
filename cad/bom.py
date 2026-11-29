@@ -85,7 +85,7 @@ def material(name):
 MODULES = [("Front plate", ("mesh_cover_front", "button_switch_holder")),
            ("Front cover", ("front_cover", "light_power", "power_button", "button_retainer", "light_button")),
            ("Top", ("top_cover", "top_fan_plate", "light_top")),
-           ("Left panel", ("left_panel",)),
+           ("Left panel", ("left_panel", "grip_cup", "light_grip")),
            ("Window", ("window_bezel", "light_window")),
            ("Rear", ("rear_panel", "psu_bracket", "gpu_carrier", "gpu_slot_cover")),
            ("Base", ("bottom_plate", "foot", "floor_plate", "floor_cover", "floor_beam")),
@@ -135,6 +135,7 @@ def build(printed, frame, cut):
     m5("bh", "sled (tray posts)", P.TRAY_T, len(PR.SLED_FIX))
     m5("bh", "earth bond (ring terminal)", 1.5, 1)
     m5("cs", "left panel", P.PANEL_SIDE, len(E.LEFT_SCREWS))
+    m5("cs", "carry grip cup (up into the top left rail)", P.FRAME_H - P.PROFILE - E.GRIP_Z[1], len(E.GRIP_SCREWS_X))
     for boss in (False, True):
         n = sum(1 for _, _, bo in E.REAR_SCREWS if bo == boss)
         m5("cs", "rear panel" + (" (on the post_tray_rear boss)" if boss else ""), BOSS if boss else P.PANEL_REAR, n)
@@ -200,7 +201,7 @@ def build(printed, frame, cut):
     b.add(el, "Cherry MX2A Blue key switch, plate mount (MX2A-E1NW)", 1, "power button → F_PANEL PWR_SW", "power_switch")
     b.add(el, "WS2812D-F5 addressable LED, 5 mm through-hole", 2, "power button (own ARGB Gen2 header)", "power_led_")
     lengths = [("window rear", E.WIN_LINE_REAR[2] - E.WIN_LINE_REAR[1]), ("window bottom", E.WIN_LINE_BOTTOM[2] - E.WIN_LINE_BOTTOM[1]),
-               ("top", 400.0 - 40.0)]
+               ("top", 400.0 - 40.0), ("grip", E.GRIP_LED_X[1] - E.GRIP_LED_X[0])]
     b.add(el, "5 V addressable COB LED strip, 5 mm wide (WS2812B type)", round(sum(L for _, L in lengths) / 1000, 2),
           ", ".join(f"{n} {L:.0f} mm" for n, L in lengths), "led_strip_", modelled=len(lengths), unit="m",
           note="cut lengths: buy with margin for the cut points; must pass the 6.2 mm slot opening (§8); check the header's current rating")

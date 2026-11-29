@@ -406,8 +406,8 @@ def hardware():
     for i, (ax, x, y, z) in enumerate(LEFT_DOWELS):                # ... and the left panel's
         out.update(one(f"dowel_left_{i+1}", cyl(ax, (x, y, z), DOWEL_D / 2, DOWEL_L), METAL))
     # window module: dowels in its ring, block-magnet pairs (ring <-> top fan plate edge)
-    from .exterior import (LED_T, LED_W, TOP_LINE_Y, WIN_DOWELS, WIN_LINE_BOTTOM, WIN_LINE_REAR, WIN_MAG,
-                           WIN_MAG_X, WIN_MAG_Z)
+    from .exterior import (GRIP_LED_X, GRIP_LED_Z, LED_T, LED_W, TOP_LED_RECESS, TOP_LINE_Y, WIN_DOWELS, WIN_LINE_BOTTOM,
+                           WIN_LINE_REAR, WIN_MAG, WIN_MAG_X, WIN_MAG_Z)
     for i, (ax, x, y, z) in enumerate(WIN_DOWELS):
         out.update(one(f"dowel_window_{i+1}", cyl(ax, (x, y, z), DOWEL_D / 2, DOWEL_L), METAL))
     for i, x in enumerate(WIN_MAG_X):
@@ -421,8 +421,11 @@ def hardware():
     ys = W - P.SLOT_DEPTH + 0.1
     out.update(one("led_strip_window_rear", box(xr - LED_W / 2, ys, zr0, xr + LED_W / 2, ys + LED_T, zr1), led))
     out.update(one("led_strip_window_bottom", box(xb0, ys, zb - LED_W / 2, xb1, ys + LED_T, zb + LED_W / 2), led))
-    out.update(one("led_strip_top", box(40, TOP_LINE_Y - LED_W / 2, H + P.TOP_PLATE_T, 400, TOP_LINE_Y + LED_W / 2,
-                                        H + P.TOP_PLATE_T + LED_T), led))
+    zt = H + P.TOP_PLATE_T - TOP_LED_RECESS[1]                        # in the top fan plate's channel
+    out.update(one("led_strip_top", box(40, TOP_LINE_Y - LED_W / 2, zt, 400, TOP_LINE_Y + LED_W / 2, zt + LED_T), led))
+    gx0, gx1 = GRIP_LED_X                                               # grip light: on the floor of the top left rail's outer slot
+    out.update(one("led_strip_grip", box(gx0, P.SLOT_DEPTH - 0.1 - LED_T, GRIP_LED_Z - LED_W / 2, gx1, P.SLOT_DEPTH - 0.1,
+                                         GRIP_LED_Z + LED_W / 2), led))
     # GPU bracket screws: M3 x 6 button heads into inserts in the carrier's ledge
     # (position 0 holds a blanking cover with a 1.7 mm tab)
     bx = P.GPU_BRACKET_X

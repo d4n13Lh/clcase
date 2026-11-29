@@ -30,6 +30,7 @@ SURF_Y = P.TRAY_Y + P.TRAY_T + P.STANDOFF + P.BOARD_T     # component side of th
 H_IO, H_VRM, H_M2, H_CHIP = 34.0, 30.0, 9.0, 11.0
 H_DIMM, H_PCIE, H_POWER = 9.0, 11.3, 13.0
 IO_COVER_W = 158.0          # the I/O cover runs from the top edge to here
+IO_DEPTH = 8.0              # the port block (io_shield) at the rear edge: the I/O cover and its trim start behind it
 
 
 def b(u0, w0, u1, w1, h, n0=0.0):
@@ -72,7 +73,7 @@ def motherboard():
         pcb -= cz(fr, ft, 1.98, 4, n0=-2)
 
     # --- heatsinks (dark grey) ---
-    hs = pg([(0, 0), (18, 0), (40, 14), (40, IO_COVER_W), (0, IO_COVER_W)], H_IO)   # I/O cover
+    hs = pg([(IO_DEPTH, 0), (18, 0), (40, 14), (40, IO_COVER_W), (IO_DEPTH, IO_COVER_W)], H_IO)   # I/O cover
     left = b(40, 14, 72, 150, H_VRM)                                           # VRM, along the I/O cover
     for w in (33.0, 57.0, 81.0, 105.0, 130.0):
         left -= b(39, w - 0.8, 73, w + 0.8, 8, n0=H_VRM - 8)
@@ -89,9 +90,9 @@ def motherboard():
         hs += cz(85.4, 38.7 + k * 6.75, 2.7, 8)
 
     # --- trim (grey): logo plates, lettering, latches ---
-    trim = b(2, 36, 37, 128, 0.6, n0=H_IO)                                    # logo plate on the I/O cover
+    trim = b(IO_DEPTH + 1, 36, 37, 128, 0.6, n0=H_IO)                         # logo plate on the I/O cover
     trim += text("TUF GAMING", 17, 125, 5.5, 0.4, H_IO + 0.6, rot=90)
-    trim += b(4, 4, 30, 7, 0.4, n0=H_IO)                                      # hatch marks
+    trim += b(IO_DEPTH + 1, 4, 30, 7, 0.4, n0=H_IO)                           # hatch marks
     trim += text("TUF", 130, 221, 20, 0.5, H_CHIP)
     trim += text("GAMING", 172, 212.5, 8.5, 0.5, H_CHIP)
     trim += text("GET TUF. GAME TOUGH", 172, 220, 3.2, 0.5, H_CHIP)
@@ -167,7 +168,8 @@ def io_shield():
     inside the board edge, with the ports recessed into its rear face."""
     y0 = SURF_Y - P.IO_BELOW_TOP
     x1 = P.BOARD_REAR_X
-    s = Pos(x1 - 8, y0, P.BOARD_Z0) * Box(8, P.IO_H, P.IO_L, align=MIN3)
+    s = Pos(x1 - IO_DEPTH, y0, P.BOARD_Z0) * Box(IO_DEPTH, P.IO_H, P.IO_L, align=MIN3)
+    s -= Pos(x1 - IO_DEPTH - 1, SURF_Y - P.BOARD_T, P.BOARD_Z0 - 1) * Box(IO_DEPTH + 2, P.BOARD_T, P.IO_L + 2, align=MIN3)   # the PCB runs through
     for w0, w1, n0, n1 in IO_PORTS:
         s -= Pos(x1 - 1.5, SURF_Y + n0, P.BOARD_Z0 + w0) * Box(2, n1 - n0, w1 - w0, align=MIN3)
     for w, n in IO_JACKS:

@@ -309,7 +309,9 @@ WIN_LINE_REAR = (D - S / 2, 45.0, 440.0)      # x (rear right post slot), z0, z1
 WIN_LINE_BOTTOM = (S / 2, 30.0, 400.0)        # z (bottom right rail slot), x0, x1
 LED_W, LED_T = 5.0, 2.0
 TOP_LINE_Y = 256.3                            # top light strip centre (y), LED strip on the top fan plate under it
-TOP_LED_HOLE = (120.0, TOP_LINE_Y)            # its cable goes down through the plate here (clear of the bracket pockets)
+TOP_LED_RECESS = (7.5, 1.5, 38.0, 402.0)      # channel for the strip in the top fan plate: width, depth, x0, x1 (strips up to 7 mm wide)
+TOP_LED_SLOT = (26.0, 40.0, 249.5, 259.5)     # x0, x1, y0, y1: the strip's lead and plug drop into the case here (front end, beside the top right rail)
+TOP_LED_ROOM = 9.0                            # free width under the top light line in the cover (baffle to the inner wall)
 
 
 def slot_peg_y(x, z, face_y, along="z"):
@@ -530,7 +532,10 @@ def top_fan_plate():
     mx, my, mz = WIN_MAG
     for x in WIN_MAG_X:                                                      # window module magnets, in the plate's edge
         p -= box(x - mx / 2, W - my, WIN_MAG_Z - mz / 2, x + mx / 2, W + 0.01, WIN_MAG_Z + mz / 2)
-    p -= cyl("z", (TOP_LED_HOLE[0], TOP_LED_HOLE[1], H + t / 2), 3.0, t + 2)   # top light strip's cable, down into the case
+    w, d, x0, x1 = TOP_LED_RECESS                                               # top light strip: channel, and a slot for its lead
+    p -= box(x0, TOP_LINE_Y - w / 2, top - d, x1, TOP_LINE_Y + w / 2, top + 1)
+    sx0, sx1, sy0, sy1 = TOP_LED_SLOT
+    p -= box(sx0, sy0, H - 1, sx1, sy1, top + 1)
     return split("top_fan_plate", clip(p), xs=PLATE_SEAMS_X, ys=[110])
 
 
@@ -541,12 +546,12 @@ def top_cover():
     skin = 4.0
     fy0, fy1 = Y_L + CH_TL, Y_R - CH_TR                      # flat top between the top chamfers
     p = clip(box(X_F - 1, fy0, Z_PLATE, X_R + 1, fy1, Z_TOP + 1))
-    p -= box(X_F + 40, fy0 + 5, Z_PLATE - 1, X_R - 18, fy1 - 5, Z_TOP - skin)   # hollow (the mesh bars sit under the skin)
+    p -= box(X_F + 40, fy0 + 5, Z_PLATE - 1, X_R - 18, TOP_LINE_Y + TOP_LED_ROOM / 2, Z_TOP - skin)   # hollow (the mesh bars sit under the skin)
     # slanted slots across the whole flat top (like the bottom plate), clear of
     # the light line and the print seam; where no fan is below, the dark top
     # fan plate shows through
     edge = 6.0
-    yl, yr = fy0 + edge, fy1 - 14.0                          # window side: room for the light line and its baffle
+    yl, yr = fy0 + edge, TOP_LINE_Y - TOP_LED_ROOM / 2 - 3.0   # window side: room for the light line and its baffle
     xf, xr = TOP_SLOT_X
     p -= slant_vents([(xf, yl, xr, yr)], Z_PLATE - 1, Z_TOP + 1, axis="z", h=36.0, pitch_v=43.0,
                      seams_u=[TOP_SEAM_X], band=TOP_SEAM_BAND)
@@ -560,7 +565,7 @@ def top_cover():
     yc, zs0 = TOP_LINE_Y, Z_TOP - skin
     line = box(40, yc - 2, Z_TOP - 3, 400, yc + 2, Z_TOP) + box(40, yc - 3, zs0 - 1, 400, yc + 3, Z_TOP - 3)
     p -= box(39.95, yc - 2.05, Z_TOP - 3.05, 400.05, yc + 2.05, Z_TOP + 1) + box(39.95, yc - 3.05, zs0 - 1.05, 400.05, yc + 3.05, Z_TOP - 2.95)
-    p += box(40, yc - 4.4, Z_PLATE + 0.6, 400, yc - 3.1, zs0 + 0.01)        # baffle
+    p += box(40, yc - TOP_LED_ROOM / 2 - 1.3, Z_PLATE + 0.6, 400, yc - TOP_LED_ROOM / 2, zs0 + 0.01)   # baffle
     out = split("top_cover", p, xs=[TOP_SEAM_X])
     out.update(split("light_top", clip(line), xs=[TOP_SEAM_X], color=ACCENT_TRANS))
     # dust mesh: printed into the cover under the whole skin (model: the mesh volume)
@@ -581,7 +586,7 @@ def top_mesh_box():
     skin, up to the light line's baffle."""
     fy0, fy1 = Y_L + CH_TL, Y_R - CH_TR
     zs = Z_TOP - 4.0
-    return X_F + 40, fy0 + 5, X_R - 18, TOP_LINE_Y - 4.5, zs - 2 * MESH_LAYER, zs
+    return X_F + 40, fy0 + 5, X_R - 18, TOP_LINE_Y - TOP_LED_ROOM / 2 - 1.4, zs - 2 * MESH_LAYER, zs
 
 
 def top_mesh_bars(x_lo, x_hi):
@@ -1021,6 +1026,8 @@ def left_panel():
     hollow = box(hx0, Y_L + 3, hz0, hx1, 1, hz1)                             # hollow: 3 mm skin, rims carry the chamfers
     hollow -= box(P.LEFT_BAR_X, Y_L, 0, P.LEFT_BAR_X + S, 2, H)             # solid over the left bar
     hollow -= box(FRONT_IN, Y_L, LEFT_SEAM[1] - SEAM_BAND, D, Y_L + 7, LEFT_SEAM[1] + SEAM_BAND)   # seam ribs
+    g = GRIP_T + 4.0
+    hollow -= box(GRIP_X[0] - g, Y_L, GRIP_Z[0] - g, GRIP_X[1] + g, 2, H)                      # solid round the grip
     # 45° ends: the tiles print standing on their front / rear edge, where the
     # hollow's ends would be 7 mm flat ceilings
     ys, yo = Y_L + 3 - 0.01, 1.0
@@ -1032,6 +1039,12 @@ def left_panel():
     p -= slant_vents([(P.RAD_X0 + 6, P.RAD_Z0 + 8, P.RAD_X0 + P.RAD_W - 6, P.RAD_Z0 + P.RAD_L - 8),   # radiator exhaust
                       (D - P.PSU_L + 8, S + 6, D - S - 5, S + P.PSU_W - 6)],                         # PSU intake
                      Y_L - 2, 1, axis="y", seams_u=[LEFT_SEAM[0]], seams_v=[LEFT_SEAM[1]], bevel_face=Y_L)
+    c = GRIP_T + 0.3                                                         # grip: hole for the cup, light-line channel, cable groove
+    p -= box(GRIP_X[0] - c, Y_L - 1, GRIP_Z[0] - c, GRIP_X[1] + c, 1, H - S + 0.3)
+    lx0, lx1, zl = GRIP_LED_X[0], GRIP_LED_X[1], GRIP_LED_Z
+    p -= box(lx0 - 0.05, Y_L - 1, zl - 2.05, lx1 + 0.05, Y_L + 2.6, zl + 2.05)
+    p -= box(lx0 - 0.05, Y_L + 2.5, zl - 3.0, lx1 + 0.05, 1, zl + 3.0)
+    p -= box(lx1 + 1, -2.0, H - S - 10, lx1 + 5, 1, zl + 3.0)
     for x, z in LEFT_SCREWS:
         p -= cyl("y", (x, Y_L / 2, z), P.M5_CLEAR / 2, 14)
         p -= Pos(x, Y_L - 0.01, z) * (Rot(X=-90) * Cone(5.1, P.M5_CLEAR / 2, 2.4, align=(Align.CENTER, Align.CENTER, Align.MIN)))
@@ -1042,13 +1055,51 @@ def left_panel():
 
 # left panel screws (x, z): front-left post x 10, left bar x 180 (shared by
 # the front and rear tiles), rear-left post x 420, bottom / top rails z 10 / 460
+# (the rear tile's top screws clear of the grip's LED strip in the rail's slot)
 LEFT_SCREWS = ([(S / 2, 120.0), (60.0, S / 2), (130.0, S / 2), (S / 2, 360.0), (60.0, H - S / 2), (130.0, H - S / 2)]
-               + [(D - S / 2, 120.0), (250.0, S / 2), (350.0, S / 2), (D - S / 2, 360.0), (250.0, H - S / 2), (350.0, H - S / 2)]
+               + [(D - S / 2, 120.0), (250.0, S / 2), (350.0, S / 2), (D - S / 2, 360.0), (330.0, H - S / 2), (395.0, H - S / 2)]
                + [(LEFT_SEAM[0], z) for z in (60.0, 200.0, 290.0, 420.0)])
 # dowels: across the horizontal seam (rims, ribs, bar strip) and the bar seam
 LEFT_DOWELS = ([("z", x, Y_L / 2, LEFT_SEAM[1]) for x in (5.0, 175.0, 185.0, D - 15.0)]
                + [("z", x, Y_L + 3.5, LEFT_SEAM[1]) for x in (60.0, 120.0, 250.0, 330.0)]
                + [("x", LEFT_SEAM[0], Y_L / 2, z) for z in (130.0, 370.0)])
+
+
+# carry grip on the PSU side: a pocket in the left panel under the top left
+# rail, near the centre of mass (x ~230; clear of the left bar at x 170..190).
+# Fingers hook under the rail: a closed printed cup, screwed up into the rail's
+# bottom slot and hooked behind it, its 4 mm ceiling pressed to the rail's
+# underside (the load goes straight into the aluminium). A light line runs
+# above it: COB strip in the rail's outer slot, translucent T insert in the
+# panel (the strip stays on the frame; its lead leaves through a groove in the
+# panel's inner face behind the pocket).
+GRIP_X = (200.0, 310.0)       # pocket inside, along x
+GRIP_Z = (412.0, H - S - 4.0) # pocket inside, height (34 mm); ceiling 4 mm under the rail
+GRIP_DEPTH = 30.0             # pocket inside reaches y 30 (40 mm from the panel's face)
+GRIP_T = 2.5                  # cup walls
+GRIP_SCREWS_X = (225.0, 285.0)   # M5 countersunk up through the ceiling into the rail's bottom slot (y 10)
+GRIP_LED_X = (195.0, 315.0)   # light line / LED strip
+GRIP_LED_Z = H - S / 2        # the rail's outer slot centre
+
+
+def grip():
+    """The carry grip's cup and its light-line insert."""
+    t = GRIP_T
+    x0, x1, z0, z1 = GRIP_X[0] - t, GRIP_X[1] + t, GRIP_Z[0] - t, H - S
+    cup = box(x0, Y_L, z0, x1, GRIP_DEPTH + t, z1)
+    cup += box(x0, S, GRIP_Z[1], x1, S + 3.0, H - 4.0)                        # hook behind the rail's inner face
+    cup -= box(GRIP_X[0], Y_L - 1, GRIP_Z[0], GRIP_X[1], GRIP_DEPTH, GRIP_Z[1])
+    for zc, sgn in ((GRIP_Z[1], 1), (GRIP_Z[0], -1)):                          # 2 mm chamfers on the mouth's top and bottom edges
+        tri = [(Y_L - 0.01, zc + sgn * 0.01), (Y_L + 2.0, zc + sgn * 0.01), (Y_L - 0.01, zc + sgn * 2.0)]
+        cup -= Pos(x0 - 1, 0, 0) * (Rot(Z=90) * Rot(X=90) * extrude(make_face(Polyline(*tri, close=True)), amount=x1 - x0 + 2))
+    for x in GRIP_SCREWS_X:
+        cup -= cyl("z", (x, S / 2, (GRIP_Z[1] + z1) / 2), P.M5_CLEAR / 2, z1 - GRIP_Z[1] + 2)
+        cup -= Pos(x, S / 2, GRIP_Z[1] - 0.01) * Cone(5.1, P.M5_CLEAR / 2, 2.4, align=(Align.CENTER, Align.CENTER, Align.MIN))
+    lx0, lx1, zl = GRIP_LED_X[0], GRIP_LED_X[1], GRIP_LED_Z
+    insert = box(lx0, Y_L, zl - 2, lx1, Y_L + 2.5, zl + 2) + box(lx0, Y_L + 2.5, zl - 2.9, lx1, 1.6, zl + 2.9)
+    out = one("grip_cup", cup)
+    out.update(light("light_grip", insert))
+    return out
 
 
 ACR_X = (2.0, 428.0)
