@@ -150,7 +150,9 @@ def classify(name):
         return "Hardware", "rad"
     if n.startswith(("pump", "power_switch", "fan_hub", "argb_hub")) or re.match(r"^psu(\.\d+)?$", n):         # the PSU itself, not its printed bracket / cradle
         return "Hardware", "dark"
-    if n.endswith("_steel") or n.startswith(("front_io_module", "button_screw", "button_holder_screw", "gpu_screw", "win_magnet", "base_magnet")):
+    if n.startswith("base_magnet"):                       # with the plate / tiles they sit in (Case groups)
+        return "Case", "steel"
+    if n.endswith("_steel") or n.startswith(("front_io_module", "button_screw", "button_holder_screw", "gpu_screw", "win_magnet")):
         return "Hardware", "steel"
     if n.startswith("riser_"):
         return "Hardware", "riser"
@@ -174,7 +176,10 @@ CASE_MODULES = [
     ("Left panel", ("left_panel", "dowel_left", "grip_cup", "light_grip")),
     ("Window", ("window_bezel", "acrylic", "light_window", "dowel_window")),
     ("Rear panel", ("rear_panel", "psu_bracket", "gpu_carrier", "gpu_slot_cover")),
-    ("Base", ("bottom_plate", "mesh_bottom", "foot_", "floor_plate", "floor_cover", "floor_beam", "dowel_base")),
+    ("Bottom plate", ("bottom_plate", "mesh_bottom", "base_magnet_plate")),   # the magnetic floor filter with its mesh and magnets
+    ("Floor plate", ("floor_plate", "dowel_base", "base_magnet_tile")),       # the floor tiles with their dowels and magnets
+    ("Feet", ("foot_",)),
+    ("Inner floor", ("floor_cover", "floor_beam")),
     ("Sled", ("tray_", "dowel_tray")),
     ("Interior", ("sleeve_", "psu_", "gpu_rest", "cover_top_tray", "cover_left_bar", "cable_board")),
 ]
@@ -213,7 +218,7 @@ HARDWARE_GROUPS = [
     ("Top fans", ("top_fan",)),
     ("LED strips", ("led_strip",)),
     ("Hubs", ("fan_hub", "argb_hub")),
-    ("Small parts", ("win_magnet", "base_magnet", "power_switch", "power_led", "button_screw", "button_holder_screw", "front_io_module")),
+    ("Small parts", ("win_magnet", "power_switch", "power_led", "button_screw", "button_holder_screw", "front_io_module")),
 ]
 _hw_groups = {}
 
