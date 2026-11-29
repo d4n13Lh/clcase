@@ -17,6 +17,8 @@ A design (CoverDesign) supplies:
   button        -> its ButtonShape (exterior): plunger and island outlines,
                    flange growth, island depth, retainer screws, lit windows
                    (lit parts inside the BUTTON_W x BUTTON_Z envelope)
+  seam          -> optional: a (y, z) face, the region left of a vertical
+                   seam of its own (default: the straight cut at SEAM_Y)
 The island is added after face(), so a face may cut through its spot.
 
 FRONT_COVER picks the design built into the case (STLs, BOM, report checks);
@@ -39,7 +41,7 @@ from .exterior import (
 )
 from .shell import H, W, X_F, Y_L, Y_R, box, cyl, one, split
 
-CoverDesign = namedtuple("CoverDesign", "face finish button")
+CoverDesign = namedtuple("CoverDesign", "face finish button seam", defaults=(None,))
 FRONT_COVER = "fins"          # the design built into the case (COVER_DESIGNS)
 
 SEAM_Y = (Y_L + Y_R) / 2      # the tiles' vertical seam (y 139)
@@ -50,14 +52,18 @@ SEAM_GROOVE = 1.0             # 90° V-groove (2 wide, 1 deep) across the cover 
 SEAM_W = 6.0                  # solid band over each seam in the patterned designs (glue faces, 3 mm each side)
 
 
-def _seam_groove(z):
-    """V-groove cutter around the cover's front and side faces at height z."""
+def _seam_groove(z, front=True):
+    """V-groove cutter around the cover's front and side faces at height z
+    (front=False: the side faces only)."""
     g = SEAM_GROOVE
     def prism(pts, d, amount):
         return extrude(make_face(Polyline(*pts, close=True)), amount=amount, dir=d)
-    c = prism([(X_F - g, Y_L - 5, z - 2 * g), (X_F + g, Y_L - 5, z), (X_F - g, Y_L - 5, z + 2 * g)], (0, 1, 0), Y_R - Y_L + 10)
+    c = None
+    if front:
+        c = prism([(X_F - g, Y_L - 5, z - 2 * g), (X_F + g, Y_L - 5, z), (X_F - g, Y_L - 5, z + 2 * g)], (0, 1, 0), Y_R - Y_L + 10)
     for y, sgn in ((Y_L, 1), (Y_R, -1)):
-        c += prism([(X_F - 5, y - sgn * g, z - 2 * g), (X_F - 5, y + sgn * g, z), (X_F - 5, y - sgn * g, z + 2 * g)], (1, 0, 0), -X_F + 10)
+        side = prism([(X_F - 5, y - sgn * g, z - 2 * g), (X_F - 5, y + sgn * g, z), (X_F - 5, y - sgn * g, z + 2 * g)], (1, 0, 0), -X_F + 10)
+        c = side if c is None else c + side
     return c
 
 
@@ -118,15 +124,16 @@ def _rect(y0, z0, y1, z1):
     return make_face(Polyline((y0, z0), (y1, z0), (y1, z1), (y0, z1), close=True))
 
 
-def _clip_cells(faces, w=SEAM_W, min_area=2.0, min_size=0.0):
+def _clip_cells(faces, w=SEAM_W, min_area=2.0, min_size=0.0, y_band=True):
     """(y, z) cutter faces -> one compound of prisms along x, clipped in 2D to
     the frame opening (COVER_FRAME, straight through) with the seam bands left
-    solid. Only the faces that cross the frame or a band get a 2D boolean.
+    solid (y_band=False: no band over SEAM_Y, for a design with its own
+    vertical seam). Only the faces that cross the frame or a band get a 2D boolean.
     Pieces smaller than min_area, or thinner than min_size across their
     bounding box, are dropped (no slivers)."""
     poly = _opening_poly(COVER_FRAME)
     frame = make_face(Polyline(*poly, close=True))
-    bands = [((SEAM_Y - w / 2, Z_BOT - 10, SEAM_Y + w / 2, Z_TOP + 10))] + \
+    bands = ([(SEAM_Y - w / 2, Z_BOT - 10, SEAM_Y + w / 2, Z_TOP + 10)] if y_band else []) + \
             [(Y_L - 10, z - w / 2, Y_R + 10, z + w / 2) for z in FRONT_SPLIT_Z]
     out = []
     for f in faces:
@@ -322,7 +329,30 @@ def _slots_face(zone):
                 continue
             cells.append(make_face(Polyline((u, v), (u + SLOT_W, v), (u + SLOT_W + SLOT_SLANT, v + SLOT_H),
                                             (u + SLOT_SLANT, v + SLOT_H), close=True)))
-    return zone - _clip_cells(cells, min_area=20.0, min_size=4.0)
+    return zone - _clip_cells(cells, min_area=20.0, min_size=4.0, y_band=False)
+
+
+def _slots_seam():
+    """The region left of the slots' vertical seam: a zigzag up the middle of
+    the slanted web nearest the cover's centre in every row and across the
+    middle of the row webs, so no slot is split (glue faces: half a web, about
+    2.7 mm, each side)."""
+    yf, _ = button_centre()
+    pu, pv = SLOT_PITCH
+    i = round((SEAM_Y - yf) / pu - 0.5)                       # the web column whose middle is nearest SEAM_Y
+    yb = yf + i * pu + (pu - SLOT_SLANT) / 2                  # its middle at a row's bottom
+    pts = []
+    for j in range(int((Z_BOT - SLOT_Z0) / pv) - 2, int((Z_TOP - SLOT_Z0) / pv) + 3):
+        v = SLOT_Z0 + j * pv - SLOT_H / 2                     # the row's bottom
+        pts += [(yb, v - SEAM_W / 2), (yb, v), (yb + SLOT_SLANT, v + SLOT_H), (yb + SLOT_SLANT, v + SLOT_H + SEAM_W / 2)]
+    pts += [(Y_L - 50, pts[-1][1]), (Y_L - 50, pts[0][1])]
+    return make_face(Polyline(*pts, close=True))
+
+
+def _slots_finish(cover):
+    for z in FRONT_SPLIT_Z:                                   # the z seams lie in row webs: grooves on the sides only
+        cover -= _seam_groove(z, front=False)
+    return cover
 
 
 # --- facets: big triangles, V-grooves on their edges, slotted over the fans ----
@@ -413,7 +443,7 @@ def _facets_finish(cover):
 COVER_DESIGNS = {
     "fins": CoverDesign(_fins_face, _fins_finish, SLIM_BUTTON),
     "hex": CoverDesign(_hex_face, _grooved_seams, HEX_BUTTON),
-    "slots": CoverDesign(_slots_face, _grooved_seams, SLOT_BUTTON),
+    "slots": CoverDesign(_slots_face, _slots_finish, SLOT_BUTTON, _slots_seam),
     "facets": CoverDesign(_facets_face, _facets_finish, POINTED_BUTTON),
 }
 
@@ -448,7 +478,15 @@ def front_cover(design=None):
     for w in d.button.windows:                                # lit windows: holes for the inserts (0.05 clearance)
         cover -= _yz_prism(w(0.05), X_F - 1, COVER_BACK + 1)
     cover = d.finish(cover)
-    out = split("front_cover", cover, ys=[SEAM_Y], zs=FRONT_SPLIT_Z)   # y: centre of the case; z on the seams
+    if d.seam is None:
+        out = split("front_cover", cover, ys=[SEAM_Y], zs=FRONT_SPLIT_Z)   # y: centre of the case; z on the seams
+    else:                                                     # the design's own vertical seam, then the z seams
+        left = _yz_prism(d.seam(), X_F - 20, 20)
+        out = {}
+        for half in (cover & left, cover - left):
+            for p in split("front_cover", half, zs=FRONT_SPLIT_Z).values():
+                p.label = f"front_cover_{len(out) + 1}"
+                out[p.label] = p
     core, sleeve = button_plunger(d.button)
     if d.button.windows:                                      # the LEDs light the windows: the plunger is one opaque part
         out.update(one("power_button", core + sleeve))
