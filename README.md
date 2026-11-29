@@ -17,6 +17,7 @@ Faceted "cyber" styling in black PETG-CF with neon green light lines, an inverte
 - **Dust filters printed into the panels:** the front plate, the bottom plate and both top covers carry their own fine mesh. Nothing loose to lose.
 - **Inverted ATX on a sled:** fit the board, CPU, cooler block and RAM at the desk, set the sled on its rail, slide it back, five screws. It comes out through the window opening with every fan still in place.
 - **Exchangeable front cover in five designs** (fins, hex, slots, facets, cubes; the renders show the cubes): each brings its own lit power button at the same spot, its seams run through the pattern's webs, and the build compares open area, print support and the button's checks. Swap them in Blender with a tick.
+- **Neutral vents:** rounded 10 × 40 mm slots with chamfered edges on the top and the left panel, only where air moves (the rear gets its own design later).
 - **Carry grip** on the PSU side: your fingers curl round the top aluminium rail inside a printed cup, with a light line above it.
 - **Vertical GPU** in a printed carrier with a four-position slot bay (PCIe CEM geometry), bolted to two frame posts, plus a front support.
 - **Window module:** 4 mm acrylic bonded into a printed ring; it sits on snap pegs and four magnet pairs. Tip it out and lift it off. Addressable 5 V COB LED strips in the frame's slots light the green lines.
@@ -30,6 +31,15 @@ Faceted "cyber" styling in black PETG-CF with neon green light lines, an inverte
 | ![Front: exchangeable magnetic cover (cubes design; the lit cube is the power button) over the filtered front plate](docs/images/front.jpg) | ![Rear: I/O, GPU carrier, PSU bracket](docs/images/rear.jpg) |
 | **Window off** | **Board sled and cooler** |
 | ![Interior with the window module removed](docs/images/interior.jpg) | ![Motherboard sled with the AIO and its tubes](docs/images/sled_cooler.jpg) |
+
+## Front cover options
+
+The front cover is exchangeable (magnets). Every design brings its own power button at the same spot, runs its tile seams through its pattern and is checked on every build ([`cad/covers.py`](cad/covers.py)). In Blender each is a sub-collection of Case > Front cover: tick one.
+
+| Fins | Hex | Slots | Facets | Cubes |
+|---|---|---|---|---|
+| ![Fins cover](docs/images/cover_fins.jpg) | ![Hex cover](docs/images/cover_hex.jpg) | ![Slots cover](docs/images/cover_slots.jpg) | ![Facets cover](docs/images/cover_facets.jpg) | ![Cubes cover](docs/images/cover_cubes.jpg) |
+| 17 vertical blades; built into the STLs and the BOM | Hex cells; the button is one cell, the cells above and below light up | Slanted slots; the button is a lit slot | Triangles with V-grooves, slotted over the fans | Open isometric cubes; the lit cube is the button (shown in the other renders) |
 
 ![The aluminium frame with the hardware and the fan brackets](docs/images/frame.jpg)
 

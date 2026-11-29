@@ -208,7 +208,11 @@ def build(printed, frame, cut):
     b.add(el, "3-pin ARGB extension cable", 1, "power button LEDs → ARGB header")
     b.add(el, "3-pin ARGB leads / connectors to chain the 3 strips", 1, "light lines → one ARGB header", unit="set")
     b.add(el, "2-pin front-panel lead (e.g. a spare case power-switch cable)", 1, "power button → F_PANEL PWR_SW")
-    b.add(el, "Earth bond: 1.5 mm² green-yellow wire, ring terminals M5 / No. 6", 1, "PSU housing screw → frame T-nut", unit="set")
+    b.add(el, "Earth bond: 1.5 mm² green-yellow wire with ring terminals", 1, "PSU housing (a 6-32 screw, No. 6 terminal) → frame T-nut (M5 terminal), ~15 cm",
+          unit="set", note="the PSU bracket is printed: without it the frame floats")
+    b.add(el, "Earth bond: 1.5 mm² green-yellow wire with ring terminals", 1,
+          "PSU housing (the same 6-32 screw) → motherboard mounting hole near the rear edge (M3 terminal under the board screw: M3 × 6 there), ~40 cm",
+          unit="set", note="the board sits on a printed tray: brass standoffs, no path to the chassis otherwise")
     b.add(el, "120 mm RGB PWM fan, high static pressure", nrad, "radiator (replace the Silent Wings 3)",
           note="same lighting connector as the 140s")
     b.add(el, "140 mm RGB PWM fan (same model as the existing six)", n140 - 6, f"{n140} needed, 6 owned")

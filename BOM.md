@@ -79,7 +79,7 @@ Generated from the model by `uv run python -m cad.assembly` (`cad/bom.py`); edit
 | 3-pin ARGB extension cable | 1 | power button LEDs → ARGB header |  |
 | 3-pin ARGB leads / connectors to chain the 3 strips | 1 set | light lines → one ARGB header |  |
 | 2-pin front-panel lead (e.g. a spare case power-switch cable) | 1 | power button → F_PANEL PWR_SW |  |
-| Earth bond: 1.5 mm² green-yellow wire, ring terminals M5 / No. 6 | 1 set | PSU housing screw → frame T-nut |  |
+| Earth bond: 1.5 mm² green-yellow wire with ring terminals | 2 sets | PSU housing (a 6-32 screw, No. 6 terminal) → frame T-nut (M5 terminal), ~15 cm 1; PSU housing (the same 6-32 screw) → motherboard mounting hole near the rear edge (M3 terminal under the board screw: M3 × 6 there), ~40 cm 1 | the board sits on a printed tray: brass standoffs, no path to the chassis otherwise |
 | 120 mm RGB PWM fan, high static pressure | 3 | radiator (replace the Silent Wings 3) | same lighting connector as the 140s |
 | 140 mm RGB PWM fan (same model as the existing six) | 1 | 7 needed, 6 owned |  |
 | PCIe 4.0+ riser cable (PCIe 5.0 preferred) | 1 | vertical GPU | to choose (§8): ~136 mm + bends; modelled as be quiet! Riser Cable 5.0 envelopes |
@@ -96,7 +96,7 @@ Generated from the model by `uv run python -m cad.assembly` (`cad/bom.py`); edit
 
 | Item | Qty | Where | Notes |
 |---|---|---|---|
-| Filament: PETG-CF black | 10.1 kg | printed parts (solid model, upper bound) | the slicer gives the real figure after the test prints |
+| Filament: PETG-CF black | 9.9 kg | printed parts (solid model, upper bound) | the slicer gives the real figure after the test prints |
 | Filament: PETG black | 1 g | printed parts (solid model, upper bound) | the slicer gives the real figure after the test prints |
 | Filament: PETG neon green | 0.2 kg | printed parts (solid model, upper bound) | the slicer gives the real figure after the test prints |
 | Filament: PETG translucent green | 48 g | printed parts (solid model, upper bound) | the slicer gives the real figure after the test prints |
