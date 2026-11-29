@@ -23,7 +23,7 @@ Generated from the model by `uv run python -m cad.assembly` (`cad/bom.py`); edit
 | Item | Qty | Where | Notes |
 |---|---|---|---|
 | M5 × 8 button head, ISO 7380, black | 32 | front plate 12; top fan plate 16; cable board (tray posts' left faces) 4 |  |
-| M5 × 12 button head, ISO 7380, black | 11 | floor tiles (from below) 9; GPU rest (front face of post_tray_front, in counterbores) 2 |  |
+| M5 × 12 button head, ISO 7380, black | 10 | floor tiles (from below) 8; GPU rest (front face of post_tray_front, in counterbores) 2 |  |
 | M5 × 30 button head, ISO 7380, black | 4 | feet (from below, under the TPU pad) |  |
 | M5 × 10 button head, ISO 7380, black | 9 | floor beam 4; sled (tray posts) 5 |  |
 | M5 × 6 button head, ISO 7380, black | 13 | fan brackets (one each) 10; rail cover (top tray rail) 2; earth bond (ring terminal) 1 |  |
@@ -31,7 +31,7 @@ Generated from the model by `uv run python -m cad.assembly` (`cad/bom.py`); edit
 | M5 × 8 countersunk, ISO 10642, black | 2 | carry grip cup (up into the top left rail) |  |
 | M5 × 10 countersunk, ISO 10642, black | 17 | rear panel 11; GPU carrier 2; PSU bracket 4 |  |
 | M5 × 12 countersunk, ISO 10642, black | 6 | rear panel (on the post_tray_rear boss) 2; GPU carrier (on the post_tray_rear boss) 2; PSU bracket (on the PSU rail boss) 2 |  |
-| Drop-in T-nut M5, Nut 6 B-type (Hammermutter) | 110 | one per M5 screw above |  |
+| Drop-in T-nut M5, Nut 6 B-type (Hammermutter) | 109 | one per M5 screw above |  |
 
 ## 3. Other screws
 
@@ -63,7 +63,7 @@ Generated from the model by `uv run python -m cad.assembly` (`cad/bom.py`); edit
 
 | Item | Qty | Where | Notes |
 |---|---|---|---|
-| Disc magnet 10 × 3 mm | 32 | top covers (bosses) 12; bottom plate ↔ floor tiles (6) / floor brackets (4), pairs 20 |  |
+| Disc magnet 10 × 3 mm | 41 | top covers (bosses) 12; bottom plate ↔ floor tiles (10 pairs) + 9 in the plate under the floor fan brackets (partners for a closed floor) 29 |  |
 | Disc magnet 10 × 2 mm | 12 | top fan plate (partners of the covers') |  |
 | Block magnet 10 × 5 × 3 mm | 16 | fin cover ↔ front plate's top / bottom edges, pairs 8; window ring ↔ top fan plate's edge, pairs 8 |  |
 
@@ -95,7 +95,7 @@ Generated from the model by `uv run python -m cad.assembly` (`cad/bom.py`); edit
 
 | Item | Qty | Where | Notes |
 |---|---|---|---|
-| Filament: PETG-CF black | 10.1 kg | printed parts (solid model, upper bound) | the slicer gives the real figure after the test prints |
+| Filament: PETG-CF black | 10.2 kg | printed parts (solid model, upper bound) | the slicer gives the real figure after the test prints |
 | Filament: PETG black | 1 g | printed parts (solid model, upper bound) | the slicer gives the real figure after the test prints |
 | Filament: PETG neon green | 65 g | printed parts (solid model, upper bound) | the slicer gives the real figure after the test prints |
 | Filament: PETG translucent green | 48 g | printed parts (solid model, upper bound) | the slicer gives the real figure after the test prints |
@@ -113,8 +113,8 @@ Print orientation, sizes and support: `build/report.md`; STLs in `build/stl/`. F
 
 | Part | Material | Print size (mm) |
 |---|---|---|
-| bottom_plate_1 | PETG-CF black | 207 × 241 × 15 |
-| bottom_plate_2 | PETG-CF black | 222 × 241 × 15 |
+| bottom_plate_1 | PETG-CF black | 207 × 244 × 10 |
+| bottom_plate_2 | PETG-CF black | 222 × 244 × 10 |
 | floor_beam | PETG-CF black | 74 × 186 × 8 |
 | floor_cover_1 | PETG-CF black | 219 × 160 × 15 |
 | floor_cover_2 | PETG-CF black | 158 × 160 × 15 |

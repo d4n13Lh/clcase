@@ -189,8 +189,9 @@ def build(printed, frame, cut):
     # --- magnets
     mg = "Magnets (N52)"
     b.add(mg, "Disc magnet 10 × 3 mm", len(E.TOP_MAGS), "top covers (bosses)")
-    nb = len(E.BOTTOM_MAGS) + len(E.BOTTOM_MAGS_BRACKET)
-    b.add(mg, "Disc magnet 10 × 3 mm", 2 * nb, f"bottom plate ↔ floor tiles ({len(E.BOTTOM_MAGS)}) / floor brackets ({len(E.BOTTOM_MAGS_BRACKET)}), pairs")
+    pairs, only = E.bottom_magnets()
+    b.add(mg, "Disc magnet 10 × 3 mm", 2 * len(pairs) + len(only),
+          f"bottom plate ↔ floor tiles ({len(pairs)} pairs) + {len(only)} in the plate under the floor fan brackets (partners for a closed floor)")
     b.add(mg, "Disc magnet 10 × 2 mm", len(E.TOP_MAGS), "top fan plate (partners of the covers')")
     b.add(mg, "Block magnet 10 × 5 × 3 mm", 2 * 2 * len(E.EDGE_MAG_Y), "fin cover ↔ front plate's top / bottom edges, pairs")
     b.add(mg, "Block magnet 10 × 5 × 3 mm", 2 * len(E.WIN_MAG_X), "window ring ↔ top fan plate's edge, pairs", "win_magnet_")

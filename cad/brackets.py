@@ -104,7 +104,6 @@ def universal_bracket():
 FB_GAP_SLIDE, FB_GAP = 2.3, 0.3          # to the front bar's inner face (2 mm slide travel) / to the post's
 FB_WALL_BAR, FB_WALL_POST = 2.4, 4.0     # side walls: as thick as the 150 mm gap allows around the 140 fan
 MEMBER_IN = BR_SLOT - P.PROFILE / 2      # 75: members' inner faces at local x -75 / +75
-BRACKET_MAGS = [(65.0, -40.0), (65.0, 40.0)]   # side bracket: 10 x 3 mm magnet pockets in the outer face (floor: bottom plate)
 
 
 def front_bracket(width=BR_W, radiator=False):
@@ -169,8 +168,6 @@ def side_bracket():
         c = e.center()
         return abs(c.Z - BR_T) < 1e-3 and (abs(c.Y) > BR_W / 2 - 0.1 or c.X < -BR_L / 2 + 0.1 or c.X > m - 0.1)
     p = chamfer([e for e in p.edges() if outer(e)], BR_EDGE)
-    for x, y in BRACKET_MAGS:                                         # floor: holds the bottom plate (unused at the top)
-        p -= cyl("z", (x, y, BR_T - 1.6 + 0.01), 5.1, 3.2)
     return p
 
 

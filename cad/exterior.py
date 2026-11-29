@@ -369,18 +369,25 @@ BASE_SEAM = (250.0, P.TRAY_Y)  # tile seams: x (clear of fan 1's bracket clamp a
 # M5 from below into T-nuts in the rails' bottom slots, only where a tool gets
 # in (the bottom chamfers sit right under the side rails' slots): front and
 # rear rails and the tray rail in front of the floor brackets
-BASE_BOLTS = ([(S / 2, y) for y in (80.0, 140.0, 200.0)] + [(D - S / 2, y) for y in (80.0, 98.0, 140.0, 200.0)]
-              + [(x, P.TRAY_Y - S / 2) for x in (40.0, 110.0)])
+BASE_BOLTS = ([(x, y) for x in (S / 2, D - S / 2) for y in (80.0, 140.0, 200.0)]          # front / rear rails, mirrored
+              + [(x, P.TRAY_Y - S / 2) for x in (40.0, 105.0)])                            # tray rail (x 105: a grid node)
 # the left band (rear chamber floor) also hangs on the PSU cradle, which is
 # bolted to both rails: M3 from below into inserts in the cradle
 BASE_CRADLE_SCREWS = [(300.0, 55.0), (370.0, 55.0)]
 BASE_DOWELS = ([("y", x, BASE_SEAM[1]) for x in (25.0, 75.0, 125.0, 425.0)]
                + [("x", BASE_SEAM[0], y) for y in (30.0, 70.0, 271.0)])
 BOTTOM_T = 4.0                # bottom plate (floor filter), z -20..-16
-BOTTOM_MAGS = [(105.0, 50.0), (105.0, 230.0), (170.0, 28.0), (290.0, 28.0), (380.0, 28.0), (422.0, 170.0)]   # in the floor tiles, on the plate's bars / rim
-# window side: no tile there (the skirt chamfer, the brackets), so these sit in
-# pockets on the floor brackets' undersides (brackets.BRACKET_MAGS)
-BOTTOM_MAGS_BRACKET = [(xc + dx, 250.0) for xc in FLOOR_TOP_FAN_XC for dx in (-40.0, 40.0)]
+# bottom plate grid: its bars (x 105 / 320, y 100 / 180), the seam (x 210) and the rim. Every node holds a
+# fixing: a magnet pair (plate + floor tile), or where a floor fan bracket is (no tile) a magnet in the plate
+# only (its partner goes into a blank if the floor is ever closed), or a screw (tray rail at x 105). Front /
+# rear: magnets on the rails' lines between the M5s. The window edge hangs in a groove (WIN_GROOVE).
+BOTTOM_BARS_X, BOTTOM_BARS_Y = (105.0, 320.0), (100.0, 180.0)
+BOTTOM_GRID_X = (S / 2, BOTTOM_BARS_X[0], BOTTOM_SEAM_X - 12.0, BOTTOM_SEAM_X + 12.0, BOTTOM_BARS_X[1], D - S / 2)
+BOTTOM_GRID_Y = (28.0, BOTTOM_BARS_Y[0], BOTTOM_BARS_Y[1], W - 28.0)
+BOTTOM_SCREW_NODES = [(BOTTOM_BARS_X[0], P.TRAY_Y - S / 2)]
+# window edge: the plate's upstand + tongue slides into a groove in a rib along the skirt's inside (x range,
+# rib inner face y, groove z0 / z1, tongue z0 / z1 and tip y)
+WIN_GROOVE = (38.0, 392.0, 261.0, -12.6, -10.4, -12.3, -10.7, 263.5)
 MAG_D, MAG_H = 10.2, 3.2      # 10 x 3 mm magnet pockets
 
 
@@ -412,6 +419,33 @@ def _floor_bracket_cut():
     return box(x0, y0, -FLOOR_T - 1, x1, y1, 1)
 
 
+def bottom_magnets():
+    """(pairs, plate_only): bottom-plate grid nodes with a floor tile above (magnet in both) and those under
+    a floor fan bracket (magnet in the plate only); nodes in a foot's way or holding a screw are skipped."""
+    cut = _floor_bracket_cut().bounding_box()
+    feet = [foot_centre(x, y) for x, y in FOOT_XY]
+    pairs, only = [], []
+    for y in BOTTOM_GRID_Y:
+        for x in BOTTOM_GRID_X:
+            if (x, y) in BOTTOM_SCREW_NODES or any(abs(x - cx) < FOOT_X / 2 + 9.5 and abs(y - cy) < FOOT_Y / 2 + 9.5 for cx, cy in feet):
+                continue
+            under_bracket = cut.min.X - 6 < x < cut.max.X + 6 and y > cut.min.Y - 6
+            (only if under_bracket else pairs).append((x, y))
+    return pairs, only
+
+
+def _window_groove_rib():
+    """Rib along the skirt's inside on the window side (45 deg underside: prints without support) with the
+    groove the bottom plate's tongue slides into."""
+    from build123d import Plane
+    gx0, gx1, ry, gz0, gz1 = WIN_GROOVE[:5]
+    prof = Plane.YZ * make_face(Polyline((ry, -FLOOR_T), (ry, gz0 - 1.0), (ry + 6.0, gz0 - 7.0), (W + 12.0, gz0 - 7.0),
+                                         (W + 12.0, -FLOOR_T), close=True))
+    rib = Pos(gx0, 0, 0) * extrude(prof, amount=gx1 - gx0)
+    rib &= _base_slab(Z_BOT, -P.FLOOR_PLATE_T)
+    return rib - box(gx0 - 1, ry - 1, gz0, gx1 + 1, WIN_GROOVE[7] + 0.7, gz1)
+
+
 def floor_plate():
     """Floor tiles (4): the 10 mm floor under the bottom rails with the skirt
     printed on (upside down, no supports). Every tile is bolted from below
@@ -425,6 +459,7 @@ def floor_plate():
     p += _base_slab(-t, -P.FLOOR_PLATE_T)                            # out to the skirt below the panels
     p += _skirt_ring()
     p -= _floor_bracket_cut()
+    p += _window_groove_rib()
     for x, y in FOOT_XY:                                             # the feet pass through to the rails
         p -= foot_body_box(x, y, Z_BOT - 1, 1, grow=0.4)
     for x, y in BASE_BOLTS:
@@ -435,7 +470,7 @@ def floor_plate():
         p -= cyl("z", (x, y, -t + 1.5 - 0.01), 3.2, 3.0)
     for ax, x, y in BASE_DOWELS:
         p -= cyl(ax, (x, y, -t / 2), DOWEL_D / 2 + 0.05, DOWEL_L + 0.4)
-    for x, y in BOTTOM_MAGS:
+    for x, y in bottom_magnets()[0]:
         p -= cyl("z", (x, y, -t + MAG_H / 2 - 0.01), MAG_D / 2, MAG_H)
     return split("floor_plate", p, xs=[BASE_SEAM[0]], ys=[BASE_SEAM[1]], color=BODY)
 
@@ -444,8 +479,11 @@ def bottom_plate():
     """Floor filter, 2 halves: 4 mm plate with the mesh printed in (like the
     front plate: solid frame + mesh volume for a slicer modifier), flush with
     the skirt's bottom edge. Hangs on magnets under the floor tiles (bosses on
-    top); the foot holes are larger than the foot bases, so it comes off by
-    hand without touching the feet. Ribs on top stiffen the mesh."""
+    top, one on every node of its bar grid; under the floor fan brackets they
+    wait for a closed floor) and, at the window edge, on a tongue in a groove
+    of the skirt: hook that edge in, swing the plate up. The foot holes are
+    larger than the foot bases, so it comes off by hand without touching the
+    feet. Ribs on top stiffen the mesh."""
     z0, z1 = Z_BOT, Z_BOT + BOTTOM_T
     slab = _base_slab(z0 - 1, -P.FLOOR_PLATE_T)
     shell = offset(slab, amount=-(SKIRT_T + 0.3), openings=[f for f in slab.faces() if abs(f.normal_at().Z) > 0.99])
@@ -458,26 +496,29 @@ def bottom_plate():
     frame = outer - extrude(offset(bottom, amount=-rim), amount=BOTTOM_T + 1, dir=(0, 0, 1))
     full = (-10.0, -50.0, X_R + 10, Y_R + 50)
     frame += outer & box(BOTTOM_SEAM_X - rim, full[1], z0, BOTTOM_SEAM_X + rim, full[3], z1)       # seam rims
-    for xb in (105.0, 320.0):                                                                     # cross bars
+    for xb in BOTTOM_BARS_X:                                                                      # cross bars
         frame += outer & box(xb - bar / 2, full[1], z0, xb + bar / 2, full[3], z1)
-    for yb in (100.0, 180.0):
+    for yb in BOTTOM_BARS_Y:
         frame += outer & box(full[0], yb - bar / 2, z0, full[2], yb + bar / 2, z1)
-    for x, y in BOTTOM_MAGS + BOTTOM_MAGS_BRACKET:
+    pairs, only = bottom_magnets()
+    for x, y in pairs + only:
         frame += outer & cyl("z", (x, y, (z0 + z1) / 2), 9.0, BOTTOM_T)
     mesh = outer - frame
     # ribs and magnet bosses on top (in the plenum, under the floor tiles at z -10)
     ribs = None
-    for xb in (105.0, 320.0, BOTTOM_SEAM_X - 2.5, BOTTOM_SEAM_X + 2.5):
+    for xb in (*BOTTOM_BARS_X, BOTTOM_SEAM_X - 2.5, BOTTOM_SEAM_X + 2.5):
         r = box(xb - 1.25, full[1], z1 - 0.01, xb + 1.25, full[3], z1 + 4)
         ribs = r if ribs is None else ribs + r
-    for yb in (100.0, 180.0):
+    for yb in BOTTOM_BARS_Y:
         ribs += box(full[0], yb - 1.25, z1 - 0.01, full[2], yb + 1.25, z1 + 4)
     ribs &= extrude(outer.faces().sort_by(Axis.Z)[-1], amount=4)
     frame += ribs
-    for mags, ztop in ((BOTTOM_MAGS, -FLOOR_T), (BOTTOM_MAGS_BRACKET, -5.0)):     # up to the tile / bracket underside
-        for x, y in mags:
-            frame += cyl("z", (x, y, (z1 + ztop) / 2), 7.0, ztop - z1)
-            frame -= cyl("z", (x, y, ztop - MAG_H / 2 + 0.01), MAG_D / 2, MAG_H)
+    ztop = -FLOOR_T                                                               # up to the tile's underside (or a blank's)
+    for x, y in pairs + only:
+        frame += cyl("z", (x, y, (z1 + ztop) / 2), 7.0, ztop - z1)
+        frame -= cyl("z", (x, y, ztop - MAG_H / 2 + 0.01), MAG_D / 2, MAG_H)
+    gx0, gx1, ry, gz0, gz1, tz0, tz1, tip = WIN_GROOVE                           # window edge: upstand + tongue into the groove
+    frame += box(gx0, ry - 3.7, z1 - 0.01, gx1, ry - 0.7, tz1) + box(gx0, ry - 0.71, tz0, gx1, tip, tz1)
     seam = box(BOTTOM_SEAM_X - 0.15, full[1], z0 - 1, BOTTOM_SEAM_X + 0.15, full[3], z1 + 10)
     frame -= seam
     mesh -= seam
