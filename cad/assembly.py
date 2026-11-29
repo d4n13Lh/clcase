@@ -220,16 +220,21 @@ def button_check(printed, hw):
     free = hit(E.BUTTON_TRAVEL - 0.05, cover + [ret]) < 0.01
     captive = hit(E.BUTTON_TRAVEL + 0.1, [ret]) > 0.01
     on_stem = abs(printed["light_power_button"].bounding_box().max.X - hw["power_switch"].bounding_box().min.X) < 0.01
+    from build123d import Vector
+    shape = E.COVER_DESIGNS[E.FRONT_COVER].button
     yf, zc = E.button_centre()
     holes = [(yf, zc, E.TAIL_D / 2 + 0.4)] + [(yf, zc + s * E.LED_DZ, E.LED_D / 2 + 0.1) for s in (-1, 1)]
+    screws = [(yf, zc + s * E.RETAINER_SCREW_DZ, 2.05) for s in (-1, 1)]     # the retainer's countersunk M2 heads
 
-    def margin(outline, y, z, r):                         # distance inside a chamfered rectangle centred on the button
-        w, h, c = outline
-        a, b, dy, dz = w / 2, h / 2, abs(y - yf), abs(z - zc)
-        return min(a - dy, b - dz, (a + b - c - dy - dz) / 2 ** 0.5) - r
+    def margin(outline, y, z, r):                         # how far a circle (y, z, r) lies inside an outline face
+        f = outline.face()
+        p = Vector(y, z, 0)
+        d = f.outer_wire().distance_to(p)
+        return (d if f.is_inside(p) else -d) - r
 
-    m_island = min(margin(E.island_outline(0), *q) for q in holes)
-    m_flange = min(margin(E.plunger_outline(E.FLANGE_GROW), *q) for q in holes[1:])
+    m_island = min(margin(shape.island(0), *q) for q in holes)
+    m_flange = min(margin(shape.plunger(E.FLANGE_GROW), *q) for q in holes[1:])
+    m_screws = min(margin(shape.island(-1.2), *q) for q in screws)
     click, bottom = E.MX_PRETRAVEL - E.MX_PRELOAD, E.MX_TRAVEL - E.MX_PRELOAD
 
     def ok(b):
@@ -244,7 +249,8 @@ def button_check(printed, hw):
             f"- Seated on its taper at rest: {ok(seated)}; free over the whole travel: {ok(free)}; held by the retainer "
             f"with the cover off: {ok(captive)}",
             f"- Light / tail openings in the plate's front face {m_island:.1f} mm inside the island (min 3): {ok(m_island >= 3)}; "
-            f"LED windows {m_flange:.1f} mm inside the plunger's flange: {ok(m_flange >= 0)}",
+            f"LED windows {m_flange:.1f} mm inside the plunger's flange: {ok(m_flange >= 0)}; retainer screw heads "
+            f"{m_screws:.1f} mm inside the retainer: {ok(m_screws >= 0)}",
             f"- Stem height {E.MX_STEM_H:.1f} mm above the mounting face is an ESTIMATE: measure the real switch and set MX_STEM_H", ""]
 
 
@@ -298,8 +304,8 @@ def to_world(part):
 def cover_designs():
     """Front cover designs for the Blender scene (tools/blender_scene.py): every
     design except the one built into the case goes into build/front_covers/
-    <design>.glb (its tiles, named front_cover_<design>_N, in place), with
-    designs.json naming the built-in one."""
+    <design>.glb (its tiles and button parts, named front_cover_<design>_N /
+    <part>_<design>, in place), with designs.json naming the built-in one."""
     import json
     d = OUT / "front_covers"
     d.mkdir(exist_ok=True)
@@ -310,9 +316,8 @@ def cover_designs():
             continue
         tiles = []
         for n, p in exterior.front_cover(name).items():
-            if n.startswith("front_cover_"):
-                p.label = n.replace("front_cover_", f"front_cover_{name}_")
-                tiles.append(to_world(p))
+            p.label = n.replace("front_cover_", f"front_cover_{name}_") if n.startswith("front_cover_") else f"{n}_{name}"
+            tiles.append(to_world(p))
         export_gltf(Compound(children=tiles, label=f"front_cover_{name}"), str(d / f"{name}.glb"), binary=True)
     (d / "designs.json").write_text(json.dumps({"selected": exterior.FRONT_COVER, "designs": list(exterior.COVER_DESIGNS)}, indent=1) + "\n")
 

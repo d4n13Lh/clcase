@@ -7,8 +7,9 @@ Collections:
   Case        printed parts, grouped by module (Front plate, Front cover, Top, Left
               panel, Window, Rear panel, Base, Sled, Interior): hide a whole module
               with its eye icon. Front cover holds one sub-collection per cover
-              design (build/front_covers/): the one built into the case is ticked,
-              the others are excluded; tick another (untick the first) to swap
+              design (its tiles and power button; build/front_covers/): the one
+              built into the case is ticked, the others are excluded; tick
+              another (untick the first) to swap
   Hardware    grouped: Motherboard, CPU cooler, GPU + riser, PSU, Front / Floor /
               Top fans, LED strips, Small parts (RGB fans glow green)
   Frame       2020 aluminium skeleton (visible in the main scene too; also
@@ -246,8 +247,8 @@ for o in list(scene.objects):
 
 # front cover designs: Case > Front cover > <design>. The built-in design's
 # tiles come from the main export, the others from build/front_covers/*.glb
-# (excluded, so only one shows and renders). The button parts stay directly in
-# Front cover: every design shares them.
+# (excluded, so only one shows and renders). Each holds its tiles and its power
+# button (plunger, sleeve, retainer).
 COVERS = ROOT / "build" / "front_covers"
 if (COVERS / "designs.json").exists():
     info = json.loads((COVERS / "designs.json").read_text())
@@ -270,7 +271,7 @@ if (COVERS / "designs.json").exists():
 
     sel = design_group(info["selected"])
     for o in list(front.objects):
-        if re.match(r"^front_cover_\d+(\.\d+)?$", o.name.lower()):
+        if re.match(r"^(front_cover_\d+|light_power_button|power_button_sleeve|button_retainer)(\.\d+)?$", o.name.lower()):
             front.objects.unlink(o)
             sel.objects.link(o)
     for d in info["designs"]:

@@ -7,6 +7,7 @@ panel seams. Light lines are translucent PETG inserts in channels, with an
 LED strip behind each.
 """
 
+from collections import namedtuple
 from functools import lru_cache
 
 from build123d import (
@@ -35,18 +36,22 @@ CH_FL, CH_FR = 0.0, 0.0       # front vertical edges: square
 CH_KL, CH_KR = 0.0, 0.0       # rear vertical edges: square
 FRONT_IN = P.FRONT_FAN_X0                   # inner face of the front panel
 
-# Power button (no front ports): a slim chamfered island in the fins (top left,
-# flush with the fin fronts so the cover prints flat) guides a slim plunger,
-# 2 mm proud, that presses a Cherry MX2A Blue key switch held behind the fixed
-# front plate. The switch is the end stop (made to be bottomed out); the
+# Power button (no front ports): an island in the front cover (top left, flush
+# with the cover's front so it prints flat) guides a plunger, 2 mm proud, that
+# presses a Cherry MX2A Blue key switch held behind the fixed front plate. The
+# position, the x stack (travel, flange, retainer, tail) and everything on the
+# plate are fixed; the island's and the plunger's shapes belong to the cover
+# design (CoverDesign.button, see the Front cover section). The switch is the end stop (made to be bottomed out); the
 # plunger rests on its stem pressed in a little, so it doesn't rattle and its
 # flange closes the guide gap to light. Two addressable LEDs (WS2812D-F5, own
 # ARGB header) light the plunger from behind; only its front face glows (black
 # sleeve, 2nd material). No wiring in the removable cover.
-BUTTON_Y = 60.0                             # centred on the fin nearest this y (top left, no fan behind)
-BUTTON_Z = (398.0, 448.0)                   # island height
-ISLAND_W, ISLAND_CH = 14.0, 3.5             # slim chamfered bar around the fin
-PLUNGER_W, PLUNGER_H, PLUNGER_CH = 5.4, 30.0, 1.5
+BUTTON_YC = 57.611111111111114              # fixed for every design (top left, no fan behind): the fins design's 5th blade
+BUTTON_Z = (398.0, 448.0)                   # island envelope height: centre z 423
+ISLAND_W = 14.0                             # island envelope width: every design's island fits in ISLAND_W x BUTTON_Z
+                                            # (the plate's solid pad round the button is sized from it)
+ISLAND_CH = 3.5                             # the slim button (SLIM_BUTTON): chamfered bar round the blade ...
+PLUNGER_W, PLUNGER_H, PLUNGER_CH = 5.4, 30.0, 1.5   # ... and a chamfered bar plunger
 PLUNGER_PROUD = 2.0                         # front face proud of the island: the island stops a finger after the click
 PLUNGER_FRONT_CH = 0.6
 PLUNGER_SLEEVE = 0.8                        # opaque side wall (black PETG, multi-material print): only the front face glows
@@ -640,16 +645,6 @@ FIN_SLOT = (P.CASE_W - 8.0 - 17 * FIN_T) / 18   # 17 blades, 18 gaps filling the
 FIN_INSET = 0.0               # blade fronts flush with the frame face: the fin cover prints face down, flat on the bed
 
 
-def button_fin_y():
-    """Centre y of the fin nearest BUTTON_Y (same field layout as fins())."""
-    y0, y1 = Y_L + COVER_FRAME, Y_R - COVER_FRAME
-    pitch = FIN_SLOT + FIN_T
-    n = int((y1 - y0 - FIN_SLOT) / pitch + 1e-6) + 1
-    start = y0 + (y1 - y0 - FIN_SLOT - (n - 1) * pitch) / 2
-    centres = [start + i * pitch + FIN_SLOT + FIN_T / 2 for i in range(n - 1)]
-    return min(centres, key=lambda c: abs(c - BUTTON_Y))
-
-
 # --- Power button -------------------------------------------------------------
 # x stack (front to back): plunger front, island face (X_F), guide, tapered
 # flange seat, flange pocket (BUTTON_TRAVEL of free travel), retainer in the
@@ -666,17 +661,31 @@ TAPER_K = FLANGE_TAPER_L / FLANGE_GROW                  # axial mm per radial mm
 
 
 def button_centre():
-    return button_fin_y(), sum(BUTTON_Z) / 2
+    return BUTTON_YC, sum(BUTTON_Z) / 2
 
 
-def plunger_outline(g):
-    """(w, h, chamfer) of the plunger outline grown by g all round (a true
-    parallel offset of the chamfered rectangle, so clearances are even)."""
-    return PLUNGER_W + 2 * g, PLUNGER_H + 2 * g, PLUNGER_CH + g * (2 - 2 ** 0.5)
+def chamfered_outline(w, h, ch):
+    """Outline for a button shape: a w x h rectangle with 45° corners ch,
+    centred on the button. outline(g) is it grown by g all round (a true
+    parallel offset, so clearances stay even), as a face in the (y, z) sketch
+    plane. Keep ch + g(2 - √2) <= half the width for the smallest g used
+    (-PLUNGER_SLEEVE on the plunger, -1.2 on the island)."""
+    def outline(g):
+        yf, zc = button_centre()
+        w_, h_, c_ = w + 2 * g, h + 2 * g, ch + g * (2 - 2 ** 0.5)
+        return make_face(Polyline(*_chamfered(yf - w_ / 2, zc - h_ / 2, yf + w_ / 2, zc + h_ / 2, c_, c_, c_, c_), close=True))
+    return outline
 
 
-def island_outline(g):
-    return ISLAND_W + 2 * g, BUTTON_Z[1] - BUTTON_Z[0] + 2 * g, ISLAND_CH + g * (2 - 2 ** 0.5)
+# A button shape: plunger(g) and island(g) -> outline faces grown by g (any
+# shape whose offsets keep their topology, so the flange taper can loft).
+# The island must fit the ISLAND_W x BUTTON_Z envelope and keep the light /
+# tail openings 3 mm inside, the plunger's flange must cover the LED windows,
+# and the retainer (island - 1.2) must hold its two screws: the report's power
+# button section checks all of it for the built-in design.
+ButtonShape = namedtuple("ButtonShape", "plunger island")
+SLIM_BUTTON = ButtonShape(chamfered_outline(PLUNGER_W, PLUNGER_H, PLUNGER_CH),
+                          chamfered_outline(ISLAND_W, BUTTON_Z[1] - BUTTON_Z[0], ISLAND_CH))
 
 
 def _yz(face, x):
@@ -684,61 +693,58 @@ def _yz(face, x):
     return Pos(x, 0, 0) * (Rot(Z=90) * Rot(X=90) * face)
 
 
-def _btn_face(w, h, ch):
-    yf, zc = button_centre()
-    return make_face(Polyline(*_chamfered(yf - w / 2, zc - h / 2, yf + w / 2, zc + h / 2, ch, ch, ch, ch), close=True))
+def _btn_prism(face, x0, x1):
+    return Pos(x0, 0, 0) * (Rot(Z=90) * Rot(X=90) * extrude(face, amount=x1 - x0))
 
 
-def _btn_prism(outline, x0, x1):
-    return Pos(x0, 0, 0) * (Rot(Z=90) * Rot(X=90) * extrude(_btn_face(*outline), amount=x1 - x0))
+def _btn_taper(f0, x0, f1, x1):
+    return loft([_yz(f0, x0), _yz(f1, x1)])
 
 
-def _btn_taper(o0, x0, o1, x1):
-    return loft([_yz(_btn_face(*o0), x0), _yz(_btn_face(*o1), x1)])
-
-
-def button_plunger():
+def button_plunger(shape):
     """(core, sleeve). Core (translucent PETG): the bar, the flange with its
     tapered front and the round tail onto the switch's stem. Sleeve (black
     PETG, printed with it): the bar's side walls, so only the front face
     glows. Prints front face down; the flange taper needs no support."""
+    po = shape.plunger
     xf, xb, x0 = X_FLANGE_FRONT, X_FLANGE_BACK, X_PLUNGER_FRONT
-    body = _btn_taper(plunger_outline(-PLUNGER_FRONT_CH), x0, plunger_outline(0), x0 + PLUNGER_FRONT_CH)
-    body += _btn_prism(plunger_outline(0), x0 + PLUNGER_FRONT_CH, xf)
-    inner = _btn_prism(plunger_outline(-PLUNGER_SLEEVE), x0 - 1, xf + 1)
+    body = _btn_taper(po(-PLUNGER_FRONT_CH), x0, po(0), x0 + PLUNGER_FRONT_CH)
+    body += _btn_prism(po(0), x0 + PLUNGER_FRONT_CH, xf)
+    inner = _btn_prism(po(-PLUNGER_SLEEVE), x0 - 1, xf + 1)
     sleeve = body - inner
     core = body & inner
-    core += _btn_taper(plunger_outline(0), xf, plunger_outline(FLANGE_GROW), xf + FLANGE_TAPER_L)
-    core += _btn_prism(plunger_outline(FLANGE_GROW), xf + FLANGE_TAPER_L, xb)
+    core += _btn_taper(po(0), xf, po(FLANGE_GROW), xf + FLANGE_TAPER_L)
+    core += _btn_prism(po(FLANGE_GROW), xf + FLANGE_TAPER_L, xb)
     yf, zc = button_centre()
     core += cyl("x", ((xb - 0.01 + X_TAIL_END) / 2, yf, zc), TAIL_D / 2, X_TAIL_END - xb + 0.01)
     return core, sleeve
 
 
-def button_cover_cuts():
-    """(island, cut) for the fin cover: the island around the button's fin,
-    then the guide, the tapered flange seat (the flange's taper extended, so
+def button_cover_cuts(shape):
+    """(island, cut) for the front cover: the island (flush with the cover's
+    front), then the guide, the tapered flange seat (the flange's taper extended, so
     they touch at rest), the flange pocket, the retainer recess and the
     retainer's two M2 pilot holes."""
+    po, io = shape.plunger, shape.island
     k, g0, g1 = TAPER_K, GUIDE_CLEAR, FLANGE_GROW + GUIDE_CLEAR
     xs0, xs1 = X_FLANGE_FRONT + g0 * k, X_FLANGE_FRONT + g1 * k
-    island = _btn_prism(island_outline(0), X_F + FIN_INSET, COVER_BACK)
-    cut = _btn_prism(plunger_outline(g0), X_F - 1, xs0)
-    cut += _btn_taper(plunger_outline(g0), xs0, plunger_outline(g1), xs1)
-    cut += _btn_prism(plunger_outline(g1), xs1, COVER_BACK + 1)
-    cut += _btn_prism(island_outline(-1.0), X_RETAINER, COVER_BACK + 1)
+    island = _btn_prism(io(0), X_F, COVER_BACK)
+    cut = _btn_prism(po(g0), X_F - 1, xs0)
+    cut += _btn_taper(po(g0), xs0, po(g1), xs1)
+    cut += _btn_prism(po(g1), xs1, COVER_BACK + 1)
+    cut += _btn_prism(io(-1.0), X_RETAINER, COVER_BACK + 1)
     yf, zc = button_centre()
     for s in (-1, 1):
         cut += cyl("x", (COVER_BACK - 3.5, yf, zc + s * RETAINER_SCREW_DZ), 0.85, 8.0)   # 7.5 deep
     return island, cut
 
 
-def button_retainer():
+def button_retainer(shape):
     """Black PETG plate in the island's back (flush with the cover's back
     face): stops the plunger after BUTTON_TRAVEL with the cover off. Windows
     for the light and the tail; 2 x M2 x 6 countersunk self-tapping screws."""
     yf, zc = button_centre()
-    r = _btn_prism(island_outline(-1.2), X_RETAINER, COVER_BACK)
+    r = _btn_prism(shape.island(-1.2), X_RETAINER, COVER_BACK)
     xm = (X_RETAINER + COVER_BACK) / 2
     r -= cyl("x", (xm, yf, zc), TAIL_D / 2 + 0.4, RETAINER_T + 2)
     for s in (-1, 1):
@@ -915,22 +921,25 @@ def front_plate():
 # The exchangeable cover in front of the front plate: the whole front skin of
 # the hull (cover_zone), so it takes in the top facet, the bottom chamfer and
 # the corner chamfers. Every design shares the mount (the edge running back
-# round the plate, its edge magnets), the power button (island, plunger,
-# retainer; position from button_centre()) and the tiles (seams at
-# FRONT_SPLIT_Z and the middle of the width, glued). A design only supplies
-# its face, as two steps:
+# round the plate, its edge magnets), the button's position and mechanics
+# (button_centre(), the x stack) and the tiles (seams at FRONT_SPLIT_Z and
+# the middle of the width, glued). A design (CoverDesign) supplies:
 #   face(zone)    -> the cover zone with the design cut / added, before the mount
 #   finish(cover) -> cuts made after the mount and the button island (e.g.
 #                    grooves that also run over the edge)
-# It must leave the button island's spot solid enough to take the island, and
-# give the tile seams glue faces behind the face (the fins design: hidden ribs).
+#   button        -> its ButtonShape: the island's and the plunger's outlines
+# The island is added after face(), so the face may cut through its spot.
+# The tile seams need glue faces behind the face (the fins design: hidden ribs).
+CoverDesign = namedtuple("CoverDesign", "face finish button")
 FRONT_COVER = "fins"          # the design built into the case (COVER_DESIGNS)
 
 
 def _fins_face(zone):
     """Fins design: vertical blades over the whole cover, through in front of
     the fans, blind elsewhere (5 mm back skin) so no frame shows. Hidden back
-    ribs tie the blades at the tile seams (glue faces)."""
+    ribs tie the blades at the tile seams (glue faces); the button's island
+    is a slim bar round the blade at BUTTON_YC."""
+    assert min(abs(g1 + FIN_T / 2 - BUTTON_YC) for _, g1 in _fin_gaps()) < 1e-6, "no blade at BUTTON_YC"
     cover = zone
     outline = make_face(Polyline(*_chamfered(Y_L, Z_BOT, Y_R, Z_TOP, CH_BL, CH_BR, CH_TR, CH_TL), close=True))
 
@@ -968,7 +977,7 @@ def _fins_finish(cover):
     return cover
 
 
-COVER_DESIGNS = {"fins": (_fins_face, _fins_finish)}
+COVER_DESIGNS = {"fins": CoverDesign(_fins_face, _fins_finish, SLIM_BUTTON)}
 
 
 def _cover_mount(cover):
@@ -986,19 +995,23 @@ def _cover_mount(cover):
 
 def front_cover(design=None):
     """Exchangeable front cover (held by magnets) in the given design
-    (COVER_DESIGNS; default FRONT_COVER), split into its tiles, with the power
-    button's plunger and retainer."""
-    face, finish = COVER_DESIGNS[design or FRONT_COVER]
-    cover = _cover_mount(face(cover_zone()))
-    island, cut = button_cover_cuts()                         # power button: island, guide, flange seat, retainer recess
+    (COVER_DESIGNS; default FRONT_COVER), split into its tiles, with the
+    design's power button plunger and retainer."""
+    d = COVER_DESIGNS[design or FRONT_COVER]
+    yf, zc = button_centre()
+    ib = d.button.island(0).bounding_box()
+    assert (ib.min.X >= yf - ISLAND_W / 2 - 1e-6 and ib.max.X <= yf + ISLAND_W / 2 + 1e-6
+            and ib.min.Y >= BUTTON_Z[0] - 1e-6 and ib.max.Y <= BUTTON_Z[1] + 1e-6), "island outside the ISLAND_W x BUTTON_Z envelope"
+    cover = _cover_mount(d.face(cover_zone()))
+    island, cut = button_cover_cuts(d.button)                 # power button: island, guide, flange seat, retainer recess
     cover += island
     cover -= cut
-    cover = finish(cover)
+    cover = d.finish(cover)
     out = split("front_cover", cover, ys=[(Y_L + Y_R) / 2], zs=FRONT_SPLIT_Z)   # y: centre of the case; z on the seams
-    core, sleeve = button_plunger()
+    core, sleeve = button_plunger(d.button)
     out.update(light("light_power_button", core))                              # translucent: lit by the LEDs behind
     out.update(one("power_button_sleeve", sleeve))                             # black side walls, printed with it
-    out.update(one("button_retainer", button_retainer()))
+    out.update(one("button_retainer", button_retainer(d.button)))
     return out
 
 
