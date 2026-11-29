@@ -29,7 +29,7 @@ in the report ("Front cover designs").
 
 import math
 from collections import namedtuple
-from functools import lru_cache
+from functools import lru_cache, reduce
 
 from build123d import Compound, Kind, Polyline, Pos, Rot, extrude, loft, make_face, offset
 
@@ -343,6 +343,105 @@ def _hex_face(zone):
     return zone - _clip_cells(cells, y_band=False, z_band=False)
 
 
+# --- cubes: an all-open isometric cube pattern ---------------------------------
+# Pointy-top hexagons (the cubes), each split into its top, left and right
+# face by webs from the centre to three corners (a cube seen from above);
+# every face is open, only the 2.5 mm webs remain. The grid has a cube on the
+# button and is mirror-symmetric about the middle of the width: 5 half cubes
+# from the button to it; the rows put the middle of the height halfway
+# between two rows (13 half rows from the button), so the top and bottom
+# borders cut the cubes alike. Cubes CUBE_RZ tall (half), 0.4 % taller than
+# regular.
+CUBE_WEB = 2.5
+CUBE_HW = (SEAM_Y - button_centre()[0]) / 5                                   # half a cube's width
+CUBE_ROW = 2 * (button_centre()[1] - (Z_BOT + Z_TOP) / 2) / 13                # row to row
+CUBE_RZ = CUBE_ROW / 1.5                                                      # centre to top corner
+
+
+def _cube_corners(y, z):
+    """The corners at 30, 90, 150, 210, 270, 330° of the cube centred at (y, z)."""
+    hw, r = CUBE_HW, CUBE_RZ
+    return {a: (y + dy, z + dz) for a, (dy, dz) in
+            {30: (hw, r / 2), 90: (0, r), 150: (-hw, r / 2), 210: (-hw, -r / 2), 270: (0, -r), 330: (hw, -r / 2)}.items()}
+
+
+def _cube_faces(y, z):
+    """The cube's top, left and right faces (rhombi, the webs' middles as edges)."""
+    v, c = _cube_corners(y, z), (y, z)
+    return [make_face(Polyline(c, v[30], v[90], v[150], close=True)),
+            make_face(Polyline(c, v[150], v[210], v[270], close=True)),
+            make_face(Polyline(c, v[270], v[330], v[30], close=True))]
+
+
+def _cube_outline(y, z, g=0.0):
+    v = _cube_corners(y, z)
+    f = make_face(Polyline(*[v[a] for a in (30, 90, 150, 210, 270, 330)], close=True))
+    return f if g == 0 else offset(f, amount=g, kind=Kind.INTERSECTION).face()
+
+
+def _cube_centres():
+    """(i, j, y, z) of every cube on and round the cover (row j)."""
+    yf, zc = button_centre()
+    for j in range(int((Z_BOT - zc) / CUBE_ROW) - 2, int((Z_TOP - zc) / CUBE_ROW) + 3):
+        for i in range(-int((yf - Y_L) / (2 * CUBE_HW)) - 2, int((Y_R - yf) / (2 * CUBE_HW)) + 3):
+            yield i, j, yf + 2 * i * CUBE_HW + (CUBE_HW if j % 2 else 0.0), zc + j * CUBE_ROW
+
+
+def _cube_marks(g):
+    """The button cube's three inner webs (a Y), to print black in its face."""
+    yf, zc = button_centre()
+    v, w = _cube_corners(yf, zc), CUBE_WEB / 2
+    bars = []
+    for a in (30, 150, 270):
+        dy, dz = v[a][0] - yf, v[a][1] - zc
+        L = math.hypot(dy, dz)
+        ny, nz = -dz / L * w, dy / L * w
+        bars.append(make_face(Polyline((yf + ny, zc + nz), (v[a][0] + ny, v[a][1] + nz), (v[a][0] - ny, v[a][1] - nz),
+                                       (yf - ny, zc - nz), close=True)))
+    return bars[0] + bars[1] + bars[2]
+
+
+# The button is the whole cube on it, lit: the plunger is the cube (its guide
+# exactly the cube's outline hole), its inner webs printed black in its
+# face, so it glows as three faces. A 1 mm flange (1.5 mm walls to the
+# neighbouring holes); the retainer is a plug glued into the back of the
+# flange pocket.
+CUBE_BUTTON = ButtonShape(
+    plunger=lambda g: _cube_outline(*button_centre(), g - CUBE_WEB / 2 - GUIDE_CLEAR),
+    island=lambda g: _cube_outline(*button_centre(), g + CUBE_WEB / 2 - 0.25),
+    grow=1.0,
+    screws=(),
+    marks=_cube_marks,
+    plug=True)
+
+
+def _cubes_face(zone):
+    """Every face open (less half a web round it), the button cube left solid
+    here (its guide makes it a hole again); faces at the frame cut off there."""
+    holes = []
+    for i, j, y, z in _cube_centres():
+        if (i, j) == (0, 0) or not (Y_L - 2 * CUBE_HW < y < Y_R + 2 * CUBE_HW):
+            continue
+        holes += [offset(f, amount=-CUBE_WEB / 2, kind=Kind.INTERSECTION).face() for f in _cube_faces(y, z)]
+    return zone - _clip_cells(holes, min_area=15.0, min_size=3.0, y_band=False, z_band=False)
+
+
+def _cubes_tiles():
+    """Seams along the web middles: every face goes to the tile its centroid
+    lies in (left of SEAM_Y or right; below z 165, 305 or above), so the
+    seams zigzag along face edges near the straight cuts. The top faces of
+    the cubes on the middle line go left and right in turn, so the vertical
+    seam winds evenly round it. Glue faces: half a web (1.25 mm) each side."""
+    groups = [[] for _ in range(6)]
+    for _, j, y, z in _cube_centres():
+        for f in _cube_faces(y, z):
+            c = f.center()
+            band = 0 if c.Y < FRONT_SPLIT_Z[0] else 1 if c.Y < FRONT_SPLIT_Z[1] else 2
+            left = c.X < SEAM_Y - 1e-6 or (abs(c.X - SEAM_Y) <= 1e-6 and (j // 2) % 2 == 0)
+            groups[(0 if left else 3) + band].append(f)
+    return [reduce(lambda a, b: a + b, g) for g in groups]
+
+
 # --- slots: the slanted slots of the top / bottom / side vents ----------------
 # Rows: three per tile height (the z seams 140 mm apart), the 6 mm webs
 # between rows centred on the z seams, so no slot is split across two tiles.
@@ -506,6 +605,7 @@ COVER_DESIGNS = {
     "hex": CoverDesign(_hex_face, lambda c: c, HEX_BUTTON, _hex_tiles),
     "slots": CoverDesign(_slots_face, _slots_finish, SLOT_BUTTON, _slots_tiles),
     "facets": CoverDesign(_facets_face, _facets_finish, POINTED_BUTTON),
+    "cubes": CoverDesign(_cubes_face, lambda c: c, CUBE_BUTTON, _cubes_tiles),
 }
 
 

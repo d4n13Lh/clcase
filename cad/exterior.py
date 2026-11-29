@@ -49,7 +49,7 @@ FRONT_IN = P.FRONT_FAN_X0                   # inner face of the front panel
 # sleeve, 2nd material). No wiring in the removable cover.
 BUTTON_YC = 57.611111111111114              # fixed for every design (top left, no fan behind): the fins design's 5th blade
 BUTTON_Z = (398.0, 448.0)                   # light envelope height: centre z 423
-BUTTON_W = 29.0                             # light envelope width: every design's lit parts (flange pocket, lit windows)
+BUTTON_W = 33.0                             # light envelope width: every design's lit parts (flange pocket, lit windows)
                                             # stay inside BUTTON_W x BUTTON_Z; the plate's solid pad is it + 3 mm all round
 ISLAND_W, ISLAND_CH = 14.0, 3.5             # the slim button (SLIM_BUTTON): chamfered bar round the blade ...
 PLUNGER_W, PLUNGER_H, PLUNGER_CH = 5.4, 30.0, 1.5   # ... and a chamfered bar plunger
@@ -694,10 +694,16 @@ def slot_outline(w, h, slant, dz=0.0):
 #       the cover, against the plate). With windows the LEDs light them and the
 #       plunger is one opaque part; without, the LEDs light the plunger (its
 #       translucent core, black sleeve) through its flange.
+#   marks    optional g -> face: lines printed black (with the sleeve) into
+#       the plunger's front, MARK_T deep
+#   plug     the retainer is a plug in the back of the flange pocket, glued
+#       round its edge (no recess round the pocket: for buttons as big as the
+#       pattern allows)
 # The lit parts (the flange pocket, windows) stay inside BUTTON_W x BUTTON_Z
 # (front_cover asserts it); the report's power button checks cover the rest.
-ButtonShape = namedtuple("ButtonShape", "plunger island grow island_x screws windows",
-                         defaults=(FLANGE_GROW, None, ((0.0, -RETAINER_SCREW_DZ), (0.0, RETAINER_SCREW_DZ)), ()))
+ButtonShape = namedtuple("ButtonShape", "plunger island grow island_x screws windows marks plug",
+                         defaults=(FLANGE_GROW, None, ((0.0, -RETAINER_SCREW_DZ), (0.0, RETAINER_SCREW_DZ)), (), None, False))
+MARK_T = 1.2                                # depth of the black marks in a plunger's front
 SLIM_BUTTON = ButtonShape(chamfered_outline(PLUNGER_W, PLUNGER_H, PLUNGER_CH),
                           chamfered_outline(ISLAND_W, BUTTON_Z[1] - BUTTON_Z[0], ISLAND_CH))
 
@@ -739,6 +745,10 @@ def button_plunger(shape):
     inner = _btn_prism(po(-PLUNGER_SLEEVE), x0 - 1, xf + 1)
     sleeve = body - inner
     core = body & inner
+    if shape.marks is not None:                             # black lines in the front face, printed with the sleeve
+        m = _btn_prism(shape.marks(0), x0 - 1, x0 + MARK_T) & core
+        sleeve += m
+        core -= m
     core += _btn_taper(po(0), xf, po(fg), xf + FLANGE_TAPER_L)
     core += _btn_prism(po(fg), xf + FLANGE_TAPER_L, xb)
     yf, zc = button_centre()
@@ -758,7 +768,8 @@ def button_cover_cuts(shape):
     cut = _btn_prism(po(g0), X_F - 1, xs0)
     cut += _btn_taper(po(g0), xs0, po(g1), xs1)
     cut += _btn_prism(po(g1), xs1, COVER_BACK + 1)
-    cut += _btn_prism(io(-1.0), X_RETAINER, COVER_BACK + 1)
+    if not shape.plug:
+        cut += _btn_prism(io(-1.0), X_RETAINER, COVER_BACK + 1)
     for y, z in button_screws(shape):
         cut += cyl("x", (COVER_BACK - 3.5, y, z), 0.85, 8.0)   # 7.5 deep
     return island, cut
@@ -770,7 +781,8 @@ def button_retainer(shape):
     for the light and the tail; held by the shape's screws (M2 x 6 countersunk
     self-tapping) or, without screws, glued."""
     yf, zc = button_centre()
-    r = _btn_prism(shape.island(-1.2), X_RETAINER, COVER_BACK)
+    outline = shape.plunger(shape.grow + GUIDE_CLEAR - 0.05) if shape.plug else shape.island(-1.2)
+    r = _btn_prism(outline, X_RETAINER, COVER_BACK)
     xm = (X_RETAINER + COVER_BACK) / 2
     r -= cyl("x", (xm, yf, zc), TAIL_D / 2 + 0.4, RETAINER_T + 2)
     for s in (-1, 1):
