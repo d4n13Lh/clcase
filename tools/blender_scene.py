@@ -4,14 +4,18 @@ Run:  blender -b --python tools/blender_scene.py
 Then open build/case.blend (or run this script from Blender / Blender MCP).
 
 Collections:
-  Case        printed parts, grouped by module (Front, Top, Left panel, Window,
-              Rear panel, Base, Sled, Interior): hide a whole module with its eye icon
+  Case        printed parts, grouped by module (Front plate, Front cover, Top, Left
+              panel, Window, Rear panel, Base, Sled, Interior): hide a whole module
+              with its eye icon. Front cover holds one sub-collection per cover
+              design (build/front_covers/): the one built into the case is ticked,
+              the others are excluded; tick another (untick the first) to swap
   Hardware    grouped: Motherboard, CPU cooler, GPU + riser, PSU, Front / Floor /
               Top fans, LED strips, Small parts (RGB fans glow green)
   Frame       2020 aluminium skeleton (visible in the main scene too; also
               in the "Frame + hardware" scene, pick it top right)
   Envelopes   GPU 360 mm space and cable keep-out zones (hidden by default)
 """
+import json
 import math
 import re
 from pathlib import Path
@@ -239,6 +243,51 @@ for o in list(scene.objects):
     elif cname == "Hardware":
         target = hw_group(o.name)
     target.objects.link(o)
+
+# front cover designs: Case > Front cover > <design>. The built-in design's
+# tiles come from the main export, the others from build/front_covers/*.glb
+# (excluded, so only one shows and renders). The button parts stay directly in
+# Front cover: every design shares them.
+COVERS = ROOT / "build" / "front_covers"
+if (COVERS / "designs.json").exists():
+    info = json.loads((COVERS / "designs.json").read_text())
+    front = case_group("Front cover")
+
+    def layer(coll, lc=None):
+        lc = lc or bpy.context.view_layer.layer_collection
+        if lc.collection == coll:
+            return lc
+        for ch in lc.children:
+            hit = layer(coll, ch)
+            if hit:
+                return hit
+        return None
+
+    def design_group(d):
+        c = bpy.data.collections.new(d)
+        front.children.link(c)
+        return c
+
+    sel = design_group(info["selected"])
+    for o in list(front.objects):
+        if re.match(r"^front_cover_\d+(\.\d+)?$", o.name.lower()):
+            front.objects.unlink(o)
+            sel.objects.link(o)
+    for d in info["designs"]:
+        glb = COVERS / f"{d}.glb"
+        if d == info["selected"] or not glb.exists():
+            continue
+        grp = design_group(d)
+        before = set(bpy.data.objects)
+        bpy.ops.import_scene.gltf(filepath=str(glb))
+        for o in set(bpy.data.objects) - before:
+            for c in list(o.users_collection):
+                c.objects.unlink(o)
+            grp.objects.link(o)
+            if o.type == "MESH":
+                o.data.materials.clear()
+                o.data.materials.append(MAT[classify(o.name)[1]])
+        layer(grp).exclude = True
 
 # board bodies: flat faces (imported smooth normals smear the I/O shield's ports)
 for o in list(scene.objects):

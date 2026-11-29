@@ -8,6 +8,7 @@ Writes to build/:
                        print sizes and support area per part
   stl/                 every printed part in its print orientation (+ mesh
                        modifier STLs, fit-test coupons)
+  front_covers/        the other front cover designs, one GLB each (Blender)
 """
 
 from pathlib import Path
@@ -294,6 +295,28 @@ def to_world(part):
     return m
 
 
+def cover_designs():
+    """Front cover designs for the Blender scene (tools/blender_scene.py): every
+    design except the one built into the case goes into build/front_covers/
+    <design>.glb (its tiles, named front_cover_<design>_N, in place), with
+    designs.json naming the built-in one."""
+    import json
+    d = OUT / "front_covers"
+    d.mkdir(exist_ok=True)
+    for old in d.glob("*.glb"):
+        old.unlink()
+    for name in exterior.COVER_DESIGNS:
+        if name == exterior.FRONT_COVER:
+            continue
+        tiles = []
+        for n, p in exterior.front_cover(name).items():
+            if n.startswith("front_cover_"):
+                p.label = n.replace("front_cover_", f"front_cover_{name}_")
+                tiles.append(to_world(p))
+        export_gltf(Compound(children=tiles, label=f"front_cover_{name}"), str(d / f"{name}.glb"), binary=True)
+    (d / "designs.json").write_text(json.dumps({"selected": exterior.FRONT_COVER, "designs": list(exterior.COVER_DESIGNS)}, indent=1) + "\n")
+
+
 def main():
     OUT.mkdir(exist_ok=True)
     frame, cut = build_frame()
@@ -483,6 +506,7 @@ def main():
     asm = Compound(children=frame + list(allp.values()), label="pc_case_D_open")
     export_step(asm, str(OUT / "case_assembly.step"))
     export_gltf(asm, str(OUT / "case_assembly.glb"), binary=True)
+    cover_designs()
     print(f"Exported {OUT / 'case_assembly.step'} and .glb, STLs in {stl}")
 
 
