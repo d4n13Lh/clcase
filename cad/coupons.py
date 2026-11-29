@@ -86,11 +86,11 @@ def cut_coupons(printed):
     win = box(P.FRAME_D - 1, s - 6, s - 6, E.X_R + 1, s + P.PSU_H + 6, s + P.PSU_W + 6)
     out["coupon_psu_holes"] = [("psu_bracket", printed["psu_bracket"] & win, [])]
 
-    # T11 top cover, front corner on the left: rim, a magnet boss, 3 slot columns, the bar mesh
-    fy0 = E.Y_L + E.CH_TL
-    win = box(-1, fy0 - 1, E.Z_PLATE - 1, 88, fy0 + 62, E.Z_TOP + 1)
+    # T11 top cover: the vent field's corner by the seam's magnet stripe: 3 slot columns, a magnet boss, the bar mesh
+    x0, x1, y0, y1 = 155.0, E.TOP_SEAM_X + 2.5, 116.0, 186.0
+    win = box(x0, y0, E.Z_PLATE - 1, x1, y1, E.Z_TOP + 1)
     n, c = _piece(printed, "top_cover_", win)
-    bars = [b & win for b in E.top_mesh_bars(-1, 88) if _bb_overlap(b, win)]
+    bars = [b & win for b in E.top_mesh_bars(x0, x1) if _bb_overlap(b, win)]
     out["coupon_top_corner"] = [(n, c, [b for b in bars if b is not None and b.volume > 1e-3])]
 
     # T12 window module: the bezel's front-bottom corner with a snap peg, and one

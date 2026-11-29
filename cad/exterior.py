@@ -12,7 +12,7 @@ from collections import namedtuple
 from functools import lru_cache
 
 from build123d import (
-    Align, Axis, Color, Cone, Kind, Plane, Polyline, Pos, Rot, chamfer, extrude, loft, make_face, offset,
+    Align, Axis, Color, Compound, Cone, Kind, Plane, Polyline, Pos, Rot, SlotOverall, chamfer, extrude, loft, make_face, offset,
 )
 
 from . import params as P
@@ -180,8 +180,6 @@ TOP_MAGS = ([(9.0, y) for y in (60.0, 140.0, 220.0)] + [(X_R - 11.0, y) for y in
             + [(TOP_SEAM_X + dx, y) for dx in (-9.0, 9.0) for y in (60.0, 140.0, 220.0)])
 TOP_MAG_COVER = (10.2, 3.2)       # 10 × 3 mm magnets in bosses under the cover
 TOP_MAG_PLATE = (10.2, 2.2)       # 10 × 2 mm magnets in the 3 mm top fan plate
-VENT_X = (38.0, 392.0)            # slot fields on the top cover AND the bottom plate (same range; clear of the feet)
-TOP_SLOT_X = VENT_X
 TOP_SEAM_BAND = 18.0              # solid stripe across the middle carries the seam magnets
 LEFT_SEAM = (P.LEFT_BAR_X + S / 2, 245.0)   # left panel: x on the left bar (shared screws), z
 _BOARD_Y = P.TRAY_Y + P.TRAY_T + P.STANDOFF + P.BOARD_T
@@ -224,40 +222,74 @@ def _split_free(free, seams_u=(), seams_v=(), band=SEAM_BAND):
     return free
 
 
-def slant_vents(free, w0, w1, axis="x", w=7.0, h=34.0, slant=12.0, pitch_u=14.0, pitch_v=42.0,
-                seams_u=(), seams_v=(), band=SEAM_BAND, bevel_face=None):
-    """Parallelogram slots (MODCASE-style) through w0..w1 along `axis`.
+VENT_W, VENT_L, VENT_GAP, VENT_PITCH = 8.0, 60.0, 10.0, 13.5   # rounded vent slots: width, length, gap in a row, row pitch
+VENT_STRETCH = 0.15           # a field may stretch / shrink its slots this much to fill its length with whole slots
 
-    (u, v) are the in-plane axes in xyz order without `axis`. Slots are h
-    long along v and lean toward +u; only whole slots inside one of the free
-    (u0, v0, u1, v1) rectangles are kept, centred in each rectangle.
-    bevel_face (axis "y" only): the slots run through the wall at 45° in u,
-    with their outline exact on this visible face, so a panel printed standing
-    on its u end (slots lying almost flat) prints them without supports."""
-    lean = 0.0 if bevel_face is None else 1.0
-    tool = None
-    for u0, v0, u1, v1 in _split_free(free, seams_u, seams_v, band):
-        nu = int((u1 - u0 - w - slant) // pitch_u) + 1
-        nv = int((v1 - v0 - h) // pitch_v) + 1
-        if nu < 1 or nv < 1:
-            continue
-        ou = u0 + (u1 - u0 - (w + slant) - (nu - 1) * pitch_u) / 2
-        ov = v0 + (v1 - v0 - h - (nv - 1) * pitch_v) / 2
-        for j in range(nv):
-            for i in range(nu):
-                u, v = ou + i * pitch_u, ov + j * pitch_v
-                if lean:                             # outline shifts lean·t through the wall; exact on the visible face
-                    u -= lean * (w1 - bevel_face)
-                prism = extrude(make_face(Polyline((u, v), (u + w, v), (u + w + slant, v + h), (u + slant, v + h), close=True)),
-                                amount=(w1 - w0) * (1 + lean * lean) ** 0.5, dir=(lean, 0, 1))
-                if axis == "x":                      # (u, v) = (y, z)
-                    cell = Pos(w0, 0, 0) * (Rot(Z=90) * Rot(X=90) * prism)
-                elif axis == "y":                    # (u, v) = (x, z)
-                    cell = Pos(0, w1, 0) * (Rot(X=90) * prism)
-                else:                                # (u, v) = (x, y)
-                    cell = Pos(0, 0, w0) * prism
-                tool = cell if tool is None else tool + cell
-    return tool
+
+def vent_slots(free, w0, w1, axis="x", along="u", cut_seams=(), row_seams=(), band=SEAM_BAND):
+    """Rounded vent slots (VENT_W x VENT_L) through w0..w1 along `axis`.
+
+    (u, v) are the in-plane axes in xyz order without `axis`; the slots run
+    along `along`, rows stack across it. Each free (u0, v0, u1, v1[, opts])
+    rectangle gets whole slots only: k per row (lengths stretched up to
+    VENT_STRETCH to fill the rectangle, else centred; a rectangle shorter than a
+    slot gets one short slot per row), every other row one fewer and offset by
+    half (staggered) when k >= 2. cut_seams cross the slots: the rectangles are
+    split there with `band` of solid each side. row_seams run between rows:
+    the rows are anchored so a seam lies in the middle of a normal web (even
+    spacing, no gap). opts (dict): "seams" replaces row_seams for this
+    rectangle; "anchor" "lo" / "hi" starts the rows at that edge instead of
+    centring them (fields that meet a solid stripe)."""
+    l_ax, r_ax = (0, 1) if along == "u" else (1, 0)
+    seams_u = cut_seams if along == "v" else ()
+    seams_v = cut_seams if along == "u" else ()
+    cells = []
+    for rect in free:
+        opts = rect[4] if len(rect) > 4 else {}
+        own = opts.get("seams", row_seams)
+        for r in _split_free([rect[:4]], seams_u, seams_v, band):
+            lo, hi = (r[0], r[2]) if l_ax == 0 else (r[1], r[3])
+            r0, r1 = (r[1], r[3]) if l_ax == 0 else (r[0], r[2])
+            span = hi - lo
+            k = round((span + VENT_GAP) / (VENT_L + VENT_GAP))
+            L = (span + VENT_GAP) / k - VENT_GAP if k >= 1 else 0.0
+            if k < 1 or abs(L - VENT_L) > VENT_STRETCH * VENT_L:
+                k, L = int((span + VENT_GAP) // (VENT_L + VENT_GAP)), VENT_L
+            if k == 0:
+                if span < 3 * VENT_W:
+                    continue
+                k, L = 1, span
+            seams = [s for s in own if r0 < s < r1]
+            if seams:                                     # rows anchored on the first seam, the others skipped
+                a = seams[0] + VENT_PITCH / 2
+                j0 = -int((a - r0) // VENT_PITCH) - 1
+                rows = [(j, a + j * VENT_PITCH) for j in range(j0, j0 + int((r1 - r0) // VENT_PITCH) + 3)]
+                rows = [(j, c) for j, c in rows if r0 + VENT_W / 2 <= c <= r1 - VENT_W / 2
+                        and all(abs(c - s) >= VENT_PITCH / 2 - 0.01 for s in seams)]
+            else:                                         # centred, or from one edge
+                n = int((r1 - r0 - VENT_W) // VENT_PITCH) + 1
+                if opts.get("anchor") == "lo":
+                    rows = [(j, r0 + VENT_W / 2 + j * VENT_PITCH) for j in range(n)]
+                elif opts.get("anchor") == "hi":
+                    rows = [(j, r1 - VENT_W / 2 - j * VENT_PITCH) for j in range(n)]
+                else:
+                    c0 = r0 + (r1 - r0 - VENT_W - (n - 1) * VENT_PITCH) / 2 + VENT_W / 2
+                    rows = [(j, c0 + j * VENT_PITCH) for j in range(n)]
+            for j, c in rows:
+                cnt = k if k < 2 or j % 2 == 0 else k - 1
+                start = lo + (span - (cnt * L + (cnt - 1) * VENT_GAP)) / 2
+                for i in range(cnt):
+                    m = start + i * (L + VENT_GAP) + L / 2
+                    uc, vc = (m, c) if l_ax == 0 else (c, m)
+                    slot = SlotOverall(L, VENT_W) if l_ax == 0 else Rot(Z=90) * SlotOverall(L, VENT_W)
+                    prism = extrude(Pos(uc, vc) * slot, amount=w1 - w0)
+                    if axis == "x":                       # (u, v) = (y, z)
+                        cells.append(Pos(w0, 0, 0) * (Rot(Z=90) * Rot(X=90) * prism))
+                    elif axis == "y":                     # (u, v) = (x, z)
+                        cells.append(Pos(0, w1, 0) * (Rot(X=90) * prism))
+                    else:                                 # (u, v) = (x, y)
+                        cells.append(Pos(0, 0, w0) * prism)
+    return Compound(children=cells) if cells else None
 
 
 def light(name, part):
@@ -547,14 +579,13 @@ def top_cover():
     fy0, fy1 = Y_L + CH_TL, Y_R - CH_TR                      # flat top between the top chamfers
     p = clip(box(X_F - 1, fy0, Z_PLATE, X_R + 1, fy1, Z_TOP + 1))
     p -= box(X_F + 40, fy0 + 5, Z_PLATE - 1, X_R - 18, TOP_LINE_Y + TOP_LED_ROOM / 2, Z_TOP - skin)   # hollow (the mesh bars sit under the skin)
-    # slanted slots across the whole flat top (like the bottom plate), clear of
-    # the light line and the print seam; where no fan is below, the dark top
-    # fan plate shows through
-    edge = 6.0
-    yl, yr = fy0 + edge, TOP_LINE_Y - TOP_LED_ROOM / 2 - 3.0   # window side: room for the light line and its baffle
-    xf, xr = TOP_SLOT_X
-    p -= slant_vents([(xf, yl, xr, yr)], Z_PLATE - 1, Z_TOP + 1, axis="z", h=36.0, pitch_v=43.0,
-                     seams_u=[TOP_SEAM_X], band=TOP_SEAM_BAND)
+    # rounded slots across the cover over the two top fans, clear of the light
+    # line; the columns sit symmetric about the seam's magnet stripe
+    yl, yr = SIDE_FAN_Y0 + 4.0, TOP_LINE_Y - TOP_LED_ROOM / 2 - 3.0     # window side: room for the light line and its baffle
+    xf, xr = FLOOR_TOP_FAN_XC[0] - P.FAN140 / 2 + 4, FLOOR_TOP_FAN_XC[-1] + P.FAN140 / 2 - 4
+    sb = TOP_SEAM_BAND                                                  # the seam's 36 mm magnet stripe: columns start at its edges
+    p -= vent_slots([(xf, yl, TOP_SEAM_X - sb, yr, {"anchor": "hi"}), (TOP_SEAM_X + sb, yl, xr, yr, {"anchor": "lo"})],
+                    Z_PLATE - 1, Z_TOP + 1, axis="z", along="v")
     # magnets: bosses down from the skin, 10 × 3 mm magnet pockets from below
     for x, y in TOP_MAGS:
         p += cyl("z", (x, y, (Z_PLATE + Z_TOP - skin) / 2 + 0.5), 6.5, Z_TOP - skin - Z_PLATE + 1)
@@ -1036,9 +1067,9 @@ def left_panel():
         tri = [(xe - sgn * k, ys), (xe + sgn * 0.01, ys), (xe + sgn * 0.01, yo)]
         hollow -= extrude(Plane.XY.offset(hz0 - 1) * make_face(Polyline(*tri, close=True)), amount=hz1 - hz0 + 2)
     p -= hollow
-    p -= slant_vents([(P.RAD_X0 + 6, P.RAD_Z0 + 8, P.RAD_X0 + P.RAD_W - 6, P.RAD_Z0 + P.RAD_L - 8),   # radiator exhaust
-                      (D - P.PSU_L + 8, S + 6, D - S - 5, S + P.PSU_W - 6)],                         # PSU intake
-                     Y_L - 2, 1, axis="y", seams_u=[LEFT_SEAM[0]], seams_v=[LEFT_SEAM[1]], bevel_face=Y_L)
+    p -= vent_slots([(P.RAD_X0 + 6, P.RAD_Z0 + 8, P.RAD_X0 + P.RAD_W - 6, P.RAD_Z0 + P.RAD_L - 8),   # radiator exhaust
+                     (D - P.PSU_L + 8, S + 6, D - S - 5, S + P.PSU_W - 6)],                          # PSU intake
+                    Y_L - 2, 1, axis="y", along="u", cut_seams=[LEFT_SEAM[0]], row_seams=[LEFT_SEAM[1]])   # slots front to back
     c = GRIP_T + 0.3                                                         # grip: hole for the cup, light-line channel, cable groove
     p -= box(GRIP_X[0] - c, Y_L - 1, GRIP_Z[0] - c, GRIP_X[1] + c, 1, H - S + 0.3)
     lx0, lx1, zl = GRIP_LED_X[0], GRIP_LED_X[1], GRIP_LED_Z
@@ -1061,7 +1092,7 @@ LEFT_SCREWS = ([(S / 2, 120.0), (60.0, S / 2), (130.0, S / 2), (S / 2, 360.0), (
                + [(LEFT_SEAM[0], z) for z in (60.0, 200.0, 290.0, 420.0)])
 # dowels: across the horizontal seam (rims, ribs, bar strip) and the bar seam
 LEFT_DOWELS = ([("z", x, Y_L / 2, LEFT_SEAM[1]) for x in (5.0, 175.0, 185.0, D - 15.0)]
-               + [("z", x, Y_L + 3.5, LEFT_SEAM[1]) for x in (60.0, 120.0, 250.0, 330.0)]
+               + [("z", x, Y_L + 3.5, LEFT_SEAM[1]) for x in (55.0, 137.0, 250.0, 330.0)]   # clear of the radiator field's slots (x 65..125)
                + [("x", LEFT_SEAM[0], Y_L / 2, z) for z in (130.0, 370.0)])
 
 
@@ -1169,17 +1200,17 @@ def rear_panel():
     p -= box(D - 1, IO_Y0 - 0.5, P.BOARD_Z0 - 1, X_R + 1, io_y1, P.BOARD_Z0 + P.IO_L + 1)   # ATX aperture + 0.5
     p -= box(D - 1, Y_L - 2, -50, X_R + 1, REAR_SEAM[0], REAR_LEFT_Z[0])    # the PSU bracket takes the lower-left corner
     p -= _gpu_carrier_outline(D - 1, X_R + 1)                               # the GPU carrier takes the band above the I/O
-    # slanted slot vents (MODCASE-style cutouts), only whole slots that fit in
-    # the free areas: clear of the openings, brackets and the frame members
-    # right behind the panel
+    # rounded slot vents, horizontal, only whole slots that fit in the free
+    # areas: clear of the openings, brackets and the frame members right
+    # behind the panel
     gpu_post_y = W - S                                                      # post_rear_right
     cz0, cz2 = GPU_CARRIER_Z
     free = [
-        (S + 3, P.PSU_RAIL_Z + S + 6, GPU_CARRIER_Y0 - 5, H - S - 3),       # above the PSU, left of the tray post
+        (S + 3, P.PSU_RAIL_Z + S + 6, GPU_CARRIER_Y0 - 5, H - S - 3, {"seams": [REAR_LEFT_Z[1]]}),   # above the PSU, left of the tray post
         (io_y1 + 4, S + 3, gpu_post_y - 3, cz0 - 4),                       # beside the I/O, below the carrier
         (P.TRAY_Y + 3, cz2 + 4, gpu_post_y - 3, H - S - 3),                 # above the carrier
     ]
-    p -= slant_vents(free, D - 1, X_R + 1, axis="x", seams_u=[REAR_SEAM[0]], seams_v=[REAR_SEAM[1], REAR_LEFT_Z[1]])
+    p -= vent_slots(free, D - 1, X_R + 1, axis="x", along="u", cut_seams=[REAR_SEAM[0]])
     for y, z, boss in REAR_SCREWS:                                          # countersunk M5 into the rear posts / rails
         if boss:                                                            # post_tray_rear's rear face is at x 428.2
             p += box(P.TRAY_POST_REAR_X + S, y - 8, z - 8, D + 0.01, y + 8, z + 8)
@@ -1262,7 +1293,7 @@ def gpu_carrier():
         yc = gpu_pcb_y(P.GPU_SLOTS - s) + 0.8
         for x in GPU_ADAPTER_X:
             c -= cyl("z", (x, yc, az0 + P.INSERT_M3_L / 2 - 0.5), P.INSERT_M3_D / 2, P.INSERT_M3_L + 1)
-    c -= slant_vents([(P.TRAY_Y + 3, cz0 + 5, yb0 - 9, cz1 - 5)], D - 1, X_R + 1, axis="x")   # between the board and the card
+    c -= vent_slots([(P.TRAY_Y + 3, cz0 + 5, yb0 - 9, cz1 - 5)], D - 1, X_R + 1, axis="x", along="u")   # between the board and the card
     for y, z in GPU_CARRIER_SCREWS:
         c -= cyl("x", (D, y, z), P.M5_CLEAR / 2, 14)
         c -= Pos(X_R + 0.01, y, z) * (Rot(Y=-90) * Cone(5.1, P.M5_CLEAR / 2, 2.4, align=(Align.CENTER, Align.CENTER, Align.MIN)))
