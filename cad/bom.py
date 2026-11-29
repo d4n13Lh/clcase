@@ -191,7 +191,8 @@ def build(printed, frame, cut):
     b.add(mg, "Disc magnet 10 × 3 mm", len(E.TOP_MAGS), "top covers (bosses)")
     pairs, only = E.bottom_magnets()
     b.add(mg, "Disc magnet 10 × 3 mm", 2 * len(pairs) + len(only),
-          f"bottom plate ↔ floor tiles ({len(pairs)} pairs) + {len(only)} in the plate under the floor fan brackets (partners for a closed floor)")
+          f"bottom plate ↔ floor tiles ({len(pairs)} pairs) + {len(only)} in the plate under the floor fan brackets (partners for a closed floor)",
+          "base_magnet_")
     b.add(mg, "Disc magnet 10 × 2 mm", len(E.TOP_MAGS), "top fan plate (partners of the covers')")
     b.add(mg, "Block magnet 10 × 5 × 3 mm", 2 * 2 * len(E.EDGE_MAG_Y), "fin cover ↔ front plate's top / bottom edges, pairs")
     b.add(mg, "Block magnet 10 × 5 × 3 mm", 2 * len(E.WIN_MAG_X), "window ring ↔ top fan plate's edge, pairs", "win_magnet_")

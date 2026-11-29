@@ -510,6 +510,14 @@ def hardware():
     for i, x in enumerate(WIN_MAG_X):
         for side, y0 in (("bezel", W + 0.1), ("plate", W - 3.1)):
             out.update(one(f"win_magnet_{side}_{i+1}", box(x - 5, y0, WIN_MAG_Z - 2.5, x + 5, y0 + 3, WIN_MAG_Z + 2.5), METAL))
+    # bottom plate magnets (10 x 3 discs): in the plate's bosses (top at the tiles' underside, z -10) and,
+    # where a floor tile is above, its partner in the tile's pocket
+    from .exterior import FLOOR_T, MAG_H, bottom_magnets
+    pairs, only = bottom_magnets()
+    for i, (x, y) in enumerate(pairs + only):
+        out.update(one(f"base_magnet_plate_{i+1}", cyl("z", (x, y, -FLOOR_T - MAG_H / 2 - 0.05), 5.0, 3.0), METAL))
+    for i, (x, y) in enumerate(pairs):
+        out.update(one(f"base_magnet_tile_{i+1}", cyl("z", (x, y, -FLOOR_T + MAG_H / 2 + 0.05), 5.0, 3.0), METAL))
     # 5 mm COB LED strips: in the window-side profile slots (on the slot floor),
     # and on the top fan plate under the top light line
     led = Color(0.3, 1.0, 0.35)
