@@ -11,11 +11,13 @@ Faceted "cyber" styling in black PETG-CF with neon green light lines, an inverte
 ## Highlights
 
 - **Built around one specific PC**: ASUS TUF Gaming X670E-Plus, Ryzen 9 7900X with a be quiet! Silent Loop 2 360, Radeon RX 6800 XT (room for cards up to 360 mm and 4 slots), be quiet! Dark Power 12 1000 W.
-- **465 × 298 × 533 mm (≈ 74 L)**, 83 printed parts. Every part fits a 256 × 256 × 256 mm bed (Bambu Lab X1C).
+- **465 × 298 × 533 mm (≈ 74 L)**, 87 printed parts. Every part fits a 256 × 256 × 256 mm bed (Bambu Lab X1C).
 - **The aluminium carries the load, the plastic dresses it.** A 6.8 m 2020 skeleton carries the GPU, PSU and radiator; printed panels, brackets and covers hide it completely, outside and through the window.
 - **Airflow:** 3 × 140 mm front + 2 × 140 mm floor intake; radiator (3 × 120 mm, out through the left panel) + 2 × 140 mm top exhaust. All ten fans sit on printed brackets that slide into the frame and are held by one screw each.
 - **Dust filters printed into the panels:** the front plate, the bottom plate and both top covers carry their own fine mesh. Nothing loose to lose.
 - **Inverted ATX on a sled:** fit the board, CPU, cooler block and RAM at the desk, set the sled on its rail, slide it back, five screws. It comes out through the window opening with every fan still in place.
+- **Exchangeable front cover in five designs** (fins, hex, slots, facets, cubes; the renders show the cubes): each brings its own lit power button at the same spot, its seams run through the pattern's webs, and the build compares open area, print support and the button's checks. Swap them in Blender with a tick.
+- **Carry grip** on the PSU side: your fingers curl round the top aluminium rail inside a printed cup, with a light line above it.
 - **Vertical GPU** in a printed carrier with a four-position slot bay (PCIe CEM geometry), bolted to two frame posts, plus a front support.
 - **Window module:** 4 mm acrylic bonded into a printed ring; it sits on snap pegs and four magnet pairs. Tip it out and lift it off. Addressable 5 V COB LED strips in the frame's slots light the green lines.
 - **Designed for print and assembly:** M5 screws into T-nuts for anything on the frame, heat-set inserts plastic-to-plastic, steel dowels on every glued seam. Print orientations are chosen per part to keep supports to a minimum.
@@ -25,7 +27,7 @@ Faceted "cyber" styling in black PETG-CF with neon green light lines, an inverte
 
 | Front | Rear |
 |---|---|
-| ![Front: exchangeable magnetic fin cover over the filtered front plate](docs/images/front.jpg) | ![Rear: I/O, GPU carrier, PSU bracket](docs/images/rear.jpg) |
+| ![Front: exchangeable magnetic cover (cubes design; the lit cube is the power button) over the filtered front plate](docs/images/front.jpg) | ![Rear: I/O, GPU carrier, PSU bracket](docs/images/rear.jpg) |
 | **Window off** | **Board sled and cooler** |
 | ![Interior with the window module removed](docs/images/interior.jpg) | ![Motherboard sled with the AIO and its tubes](docs/images/sled_cooler.jpg) |
 
@@ -63,6 +65,7 @@ You need [uv](https://docs.astral.sh/uv/) (Python 3.12) and, for the renders, [B
 uv sync
 uv run python -m cad.assembly              # ~5 min
 blender -b --python tools/blender_scene.py # optional: build/case.blend
+blender -b --python tools/render_covers.py # optional: renders of every front cover design
 uv run python tools/sled_path.py           # optional: sled removal check
 ```
 
@@ -71,6 +74,7 @@ uv run python tools/sled_path.py           # optional: sled removal check
 - `report.md`: case size, frame cut list, clearances, collisions, hull and frame checks, and every printed part with its print size and support area
 - `stl/`: every printed part in its print orientation, plus mesh modifier STLs and the fit-test coupons
 - `case_assembly.step` (CAD) and `case_assembly.glb` (Blender)
+- `front_covers/`: the other front cover designs for the Blender scene (Case > Front cover > design: tick one)
 
 The model uses design coordinates (x to the rear, y toward the window, z up) and mirrors them on export, so the real case has its window on the right.
 

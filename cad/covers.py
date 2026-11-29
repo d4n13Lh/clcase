@@ -22,9 +22,10 @@ A design (CoverDesign) supplies:
                    cuts at SEAM_Y and FRONT_SPLIT_Z
 The island is added after face(), so a face may cut through its spot.
 
-FRONT_COVER picks the design built into the case (STLs, BOM, report checks);
-cad/assembly.py exports the others for the Blender scene and compares them all
-in the report ("Front cover designs").
+FRONT_COVER picks the design built into the case (STLs, BOM, report checks),
+SHOWN_COVER the one ticked in the Blender scene; cad/assembly.py exports the
+others for the Blender scene and compares them all in the report ("Front cover
+designs").
 """
 
 import math
@@ -43,7 +44,8 @@ from .exterior import (
 from .shell import H, W, X_F, Y_L, Y_R, box, cyl, one, split
 
 CoverDesign = namedtuple("CoverDesign", "face finish button tiles", defaults=(None,))
-FRONT_COVER = "fins"          # the design built into the case (COVER_DESIGNS)
+FRONT_COVER = "fins"          # the design built into the case (COVER_DESIGNS): STLs, BOM, report checks
+SHOWN_COVER = "cubes"         # the design ticked in the Blender scene (and so in the README renders)
 
 SEAM_Y = (Y_L + Y_R) / 2      # the tiles' vertical seam (y 139)
 COVER_FRAME = 4.0             # frame width at the front face

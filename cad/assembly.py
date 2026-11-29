@@ -339,7 +339,8 @@ def cover_designs(variants):
             q.label = n.replace("front_cover_", f"front_cover_{name}_") if n.startswith("front_cover_") else f"{n}_{name}"
             tiles.append(q)
         export_gltf(Compound(children=tiles, label=f"front_cover_{name}"), str(d / f"{name}.glb"), binary=True)
-    (d / "designs.json").write_text(json.dumps({"selected": covers.FRONT_COVER, "designs": list(covers.COVER_DESIGNS)}, indent=1) + "\n")
+    (d / "designs.json").write_text(json.dumps({"selected": covers.FRONT_COVER, "shown": covers.SHOWN_COVER,
+                                                "designs": list(covers.COVER_DESIGNS)}, indent=1) + "\n")
 
 
 def cover_table(variants, hw):

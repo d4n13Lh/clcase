@@ -1,21 +1,21 @@
 # Custom 3D-Printed Gaming PC Case — Plan
 
 Status: **Phase 6 – full design modelled** (every part with fixings, print orientation and assembly path; the build checks collisions, hull, bed fit and support). Next: test prints (Phase 5) and the open items in §8.
-Last updated: 2026-11-27
+Last updated: 2026-11-29
 
 How to read this file: §0 is the current design at a glance; §3–§8 are kept current. The dated sections at the end are a design log: later entries supersede earlier ones (superseded points are marked).
 
 ---
 
-## 0. Current design (2026-11-27)
+## 0. Current design (2026-11-29)
 - **Case** 465 × 298 × 533 mm (≈ 73.9 L), concept **D-open**: inverted ATX on the left wall, window on the right. The design coordinates are mirrored on export (`assembly.to_world`), so the real case has the window on its right.
 - **Frame:** 2020 slot-6 aluminium, 19 pieces, 6.82 m (4 × 470, 3 × 430, 6 × 390, 1 × 258, 4 × 240, 1 × 90); every member touches ≥ 2 others. No aluminium visible from outside or through the window.
 - **Airflow:** in 3 × 140 front + 2 × 140 floor; out radiator 3 × 120 (left panel) + 2 × 140 top. All 10 fans on printed brackets (side variant top / floor, hat variant front, narrow hat variant radiator).
 - **Dust filters:** mesh printed into the front plate (slicer modifier), the bottom plate (floor filter on 10 magnet pairs) and the two top covers (bar mesh under the slots). The PSU intake in the left panel has none yet.
-- **Front:** magnetic fin cover (17 blades) over the 10 mm front plate; power button = lit plunger (2 mm proud) in the cover pressing a Cherry MX2A Blue key switch held behind the plate, lit by 2 addressable LEDs on their own ARGB header.
+- **Front:** exchangeable magnetic cover over the 10 mm front plate, in five designs (`cad/covers.py`): **fins** (17 blades; built into the STLs and the BOM), **hex**, **slots**, **facets** and **cubes** (all-open isometric cubes with a lit cube as the button; ticked in Blender and shown in the README). Every design brings its own power button at the same spot: a plunger (2 mm proud) in the cover pressing a Cherry MX2A Blue key switch held behind the plate, lit by 2 addressable LEDs on their own ARGB header. `build/report.md` compares the designs; `tools/render_covers.py` renders them.
 - **Top:** 10 mm top fan plate on the rails, two magnetic top covers (12 magnet pairs), top light line.
-- **Left panel:** 4 tiles, 16 countersunk M5 into the frame's outer slots; prints standing on its front / rear edge.
-- **Window:** one removable module (4 mm acrylic VHB-bonded into a printed ring; 2 snap pegs, 4 magnet pairs). Light lines along the window's rear and bottom edge and the top, lit by 5 V COB LED strips.
+- **Left panel:** 4 tiles, 16 countersunk M5 into the frame's outer slots; prints standing on its front / rear edge. **Carry grip** in its top edge (PSU side, near the centre of mass): the fingers curl round the top left rail inside a printed cup; a light line above it.
+- **Window:** one removable module (4 mm acrylic VHB-bonded into a printed ring; 2 snap pegs, 4 magnet pairs). Light lines along the window's rear and bottom edge, the top and the grip, lit by 5 V COB LED strips on the frame (the top strip in a channel in the top fan plate, its lead through a slot at its front end).
 - **Rear:** 4 panel tiles, the PSU bracket and the GPU carrier, all countersunk M5; rear I/O aperture per ATX.
 - **Board sled:** two PETG-CF tiles, glued + 4 dowels; stands on the bottom tray rail, 5 × M5 into the tray posts; brass standoffs. Comes out through the window opening with all fans in place (`tools/sled_path.py`).
 - **GPU:** vertical, contacts up, in a printed PETG-CF carrier (4-position slot bay) bolted to two posts, plus a front support pillar / cradle. Riser not chosen yet.

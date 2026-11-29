@@ -7,8 +7,8 @@ Collections:
   Case        printed parts, grouped by module (Front plate, Front cover, Top, Left
               panel, Window, Rear panel, Base, Sled, Interior): hide a whole module
               with its eye icon. Front cover holds one sub-collection per cover
-              design (its tiles and power button; build/front_covers/): the one
-              built into the case is ticked, the others are excluded; tick
+              design (its tiles and power button; build/front_covers/): the shown
+              one (covers.SHOWN_COVER) is ticked, the others are excluded; tick
               another (untick the first) to swap
   Hardware    grouped: Motherboard, CPU cooler, GPU + riser, PSU, Front / Floor /
               Top fans, LED strips, Small parts (RGB fans glow green)
@@ -245,9 +245,10 @@ for o in list(scene.objects):
     target.objects.link(o)
 
 # front cover designs: Case > Front cover > <design>. The built-in design's
-# tiles come from the main export, the others from build/front_covers/*.glb
-# (excluded, so only one shows and renders). Each holds its tiles and its power
-# button (plunger, sleeve, retainer).
+# tiles come from the main export, the others from build/front_covers/*.glb.
+# Only the shown design (designs.json "shown", else the built-in one) is
+# ticked; the others are excluded, so one shows and renders. Each holds its
+# tiles and its power button (plunger, sleeve, retainer, windows).
 COVERS = ROOT / "build" / "front_covers"
 if (COVERS / "designs.json").exists():
     info = json.loads((COVERS / "designs.json").read_text())
@@ -268,6 +269,7 @@ if (COVERS / "designs.json").exists():
         front.children.link(c)
         return c
 
+    shown = info.get("shown", info["selected"])
     sel = design_group(info["selected"])
     for o in list(front.objects):
         if re.match(r"^(front_cover_\d+|light_power_button|power_button_sleeve|power_button|button_retainer|light_button_\d+)(\.\d+)?$", o.name.lower()):
@@ -287,7 +289,9 @@ if (COVERS / "designs.json").exists():
             if o.type == "MESH":
                 o.data.materials.clear()
                 o.data.materials.append(MAT[classify(o.name)[1]])
-        layer(grp).exclude = True
+        layer(grp).exclude = d != shown
+    if shown != info["selected"]:
+        layer(sel).exclude = True
 
 # board bodies: flat faces (imported smooth normals smear the I/O shield's ports)
 for o in list(scene.objects):
@@ -379,10 +383,10 @@ if psu:
         add(bpy.ops.mesh.primitive_cube_add, MAT["pin"], name="psu_inlet_pin", size=1, location=(fx + 0.003, yi + dy, zi + dz),
             scale=(0.004, sy, sz))
     add(bpy.ops.mesh.primitive_cube_add, MAT["dark"], name="psu_switch", size=1, location=(fx + 0.001, ys, zi), scale=(0.002, 0.016, 0.022))
-    add(bpy.ops.mesh.primitive_cube_add, MAT["socket"], name="psu_switch_rocker", size=1, location=(fx + 0.0028, ys, zi),
-        scale=(0.003, 0.0125, 0.0185), rotation=(math.radians(8), 0, 0))
-    for dz, w in ((-0.0045, 0.0008), (0.0045, 0.003)):                    # "I" and "O"
-        add(bpy.ops.mesh.primitive_cube_add, MAT["mark"], name="psu_switch_mark", size=1, location=(fx + 0.0045, ys, zi + dz),
+    add(bpy.ops.mesh.primitive_cube_add, MAT["socket"], name="psu_switch_rocker", size=1, location=(fx + 0.0025, ys, zi),
+        scale=(0.003, 0.0125, 0.0185))                                    # straight, its face 4 mm proud
+    for dz, w in ((-0.0045, 0.0008), (0.0045, 0.003)):                    # "I" and "O" on the rocker's face
+        add(bpy.ops.mesh.primitive_cube_add, MAT["mark"], name="psu_switch_mark", size=1, location=(fx + 0.0041, ys, zi + dz),
             scale=(0.0004, 0.005, w))
     zv = z0 + 0.040                                                       # vent slots across the height, from the column to the far end
     while zv < hi_.z - 0.006:
