@@ -81,7 +81,6 @@ MAT = {
     "dark": principled("Hardware dark", (0.03, 0.03, 0.035), rough=0.5),
     "rgb": principled("RGB fan ring", GREEN, rough=0.4, emission=GREEN, strength=3.0),
     "fan": principled("Fan frame", (0.015, 0.015, 0.018), rough=0.6),
-    "carrier": principled("Fan carrier (highlight)", (0.95, 0.42, 0.03), rough=0.45),   # orange so the carriers stand out
     "deco": principled("Decorative shell (white)", (0.7, 0.7, 0.68), rough=0.5),      # outer, mainly decorative parts
     "zone": principled("Keep-out zone", (1.0, 0.55, 0.1), alpha=0.15),
     "space": principled("GPU 360 space", (0.3, 0.6, 1.0), alpha=0.1),
@@ -103,7 +102,7 @@ ACCENT_NAMES = ("tray_strip", "gpu_support_pillar", "gpu_support_cradle")
 
 
 # outer, mainly decorative printed parts (shown white); structural/internal
-# printed parts stay black, carriers orange, light inserts green
+# printed parts stay black (fan brackets too, in their own collection), light inserts green
 DECO_NAMES = ("front_cover", "top_cover", "left_panel", "window_bezel", "rear_panel",
               "base_skirt", "bottom_plate", "floor_plate", "drawer_front")
 
@@ -111,7 +110,7 @@ DECO_NAMES = ("front_cover", "top_cover", "left_panel", "window_bezel", "rear_pa
 def classify(name):
     n = name.lower()
     if n.startswith("bracket_"):
-        return "Carriers", "carrier"
+        return "Carriers", "body"
     if n.startswith(DECO_NAMES):
         return "Case", "deco"
     if n.startswith(("post_", "rail_")):

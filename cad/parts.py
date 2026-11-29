@@ -47,13 +47,26 @@ def profile_2020(name: str, length: float, axis: str, at) -> Part:
     return p
 
 
-def fan(name: str, size: float, thick: float, normal: str, at, rgb=True) -> Part:
-    """Fan as a square frame with a round bore and a hub; `normal` is the airflow axis."""
+STRUT_W, STRUT_T = 4.0, 3.0   # the motor struts on a fan's outlet side
+
+
+def fan(name: str, size: float, thick: float, normal: str, at, outlet=1) -> Part:
+    """Fan as a square frame with a round bore and a hub; `normal` is the airflow
+    axis, `outlet` (+1 / -1) the side the air leaves on, where the motor hub
+    sits on its cross of struts (to the corners)."""
     dims = {"x": (thick, size, size), "y": (size, thick, size), "z": (size, size, thick)}[normal]
     f = Pos(*at) * Box(*dims, align=MIN3)
     c = [a + d / 2 for a, d in zip(at, dims)]
-    f -= _axial(normal, c, size / 2 - 3, thick + 2)
+    bore = size / 2 - 3
+    f -= _axial(normal, c, bore, thick + 2)
     f += _axial(normal, c, size * 0.19, thick)
+    ax = "xyz".index(normal)
+    sc = list(c)
+    sc[ax] += outlet * (thick - STRUT_T) / 2                     # flush with the outlet face
+    cross = (Rot(Z=45) * Box(2 * bore, STRUT_W, STRUT_T)) + (Rot(Z=-45) * Box(2 * bore, STRUT_W, STRUT_T))
+    cross &= Cylinder(bore + 0.5, STRUT_T)
+    turn = {"x": Rot(Y=90), "y": Rot(X=90), "z": Rot()}[normal]
+    f += Pos(*sc) * (turn * cross)
     f.label = name
     f.color = Color(0.1, 0.1, 0.11)
     return f

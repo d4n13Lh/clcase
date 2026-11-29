@@ -62,7 +62,7 @@ def components():
         t.label, t.color = f"aio_tube_{i + 1}", Color(*DARK)
         c[t.label] = t
     for i in range(3):                                             # side by side over the core, above the tube tank
-        _fan(c, f"rad_fan_{i+1}", 120, P.FAN120_T, "y", (P.RAD_X0, brackets.RAD_FAN_Y0, cooler.rad_fan_z0(i)))
+        _fan(c, f"rad_fan_{i+1}", 120, P.FAN120_T, "y", (P.RAD_X0, brackets.RAD_FAN_Y0, cooler.rad_fan_z0(i)), -1)   # push through the radiator
 
     c["psu"] = block("psu", (P.PSU_L, P.PSU_H, P.PSU_W), (P.PSU_REAR_X - P.PSU_L, P.PROFILE, P.PROFILE), DARK)
     c["psu_cable_zone"] = block("psu_cable_zone", (P.PSU_CABLE_CLEAR, P.PSU_H - 20, P.PSU_W),
@@ -72,13 +72,13 @@ def components():
         _fan(c, f"front_fan_{i+1}", P.FAN140, P.FAN140_T, "x",
              (brackets.FRONT_FAN_X0, P.FAN_Y0, P.PROFILE + 5 + i * P.FAN140))
     for i, x in enumerate((130.0, 270.0)):
-        _fan(c, f"floor_fan_{i+1}", P.FAN140, P.FAN140_T, "z", (x, shell.SIDE_FAN_Y0, brackets.FLOOR_FAN_Z0))
-        _fan(c, f"top_fan_{i+1}", P.FAN140, P.FAN140_T, "z", (x, shell.SIDE_FAN_Y0, brackets.TOP_FAN_Z0))
+        _fan(c, f"floor_fan_{i+1}", P.FAN140, P.FAN140_T, "z", (x, shell.SIDE_FAN_Y0, brackets.FLOOR_FAN_Z0))   # in, blowing up
+        _fan(c, f"top_fan_{i+1}", P.FAN140, P.FAN140_T, "z", (x, shell.SIDE_FAN_Y0, brackets.TOP_FAN_Z0))       # out, blowing up
     return c
 
 
-def _fan(c, name, size, thick, normal, at):
-    c[name] = fan(name, size, thick, normal, at)
+def _fan(c, name, size, thick, normal, at, outlet=1):
+    c[name] = fan(name, size, thick, normal, at, outlet)
     c[f"{name}_ring"] = fan_ring(name, size, thick, normal, at)
 
 
