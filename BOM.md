@@ -2,7 +2,7 @@
 
 Generated from the model by `uv run python -m cad.assembly` (`cad/bom.py`); edit the model or `cad/bom.py`, not this file. Quantities follow the holes, pockets and parts in the model; `build/report.md` → BOM check confirms that every modelled hardware part is listed here. Screws into the frame are sized for drop-in T-nuts: the clamp + 4 to 5.5 mm.
 
-**Printed parts:** 90 (§9; the report lists 88 print files: the bottom window-ring pieces print as a pair, the plunger's black sleeve with its core). **Bought:** §1-8. **Already owned:** §10. **Open:** §11.
+**Printed parts:** 89 (§9; the report lists 87 print files: the bottom window-ring pieces print as a pair, the plunger's black sleeve with its core). **Bought:** §1-8. **Already owned:** §10. **Open:** §11.
 
 ## 1. Frame (2020, slot 6 B-type)
 
@@ -25,13 +25,13 @@ Generated from the model by `uv run python -m cad.assembly` (`cad/bom.py`); edit
 | M5 × 8 button head, ISO 7380, black | 32 | front plate 12; top fan plate 16; cable board (tray posts' left faces) 4 |  |
 | M5 × 12 button head, ISO 7380, black | 9 | floor tiles (from below) |  |
 | M5 × 30 button head, ISO 7380, black | 4 | feet (from below, under the TPU pad) |  |
-| M5 × 10 button head, ISO 7380, black | 13 | floor beam 4; PSU cradle (side slots) 4; sled (tray posts) 5 |  |
+| M5 × 10 button head, ISO 7380, black | 9 | floor beam 4; sled (tray posts) 5 |  |
 | M5 × 6 button head, ISO 7380, black | 13 | fan brackets (one each) 10; rail cover (top tray rail) 2; earth bond (ring terminal) 1 |  |
 | M5 × 14 countersunk, ISO 10642, black | 16 | left panel |  |
 | M5 × 8 countersunk, ISO 10642, black | 2 | carry grip cup (up into the top left rail) |  |
 | M5 × 10 countersunk, ISO 10642, black | 17 | rear panel 11; GPU carrier 2; PSU bracket 4 |  |
 | M5 × 12 countersunk, ISO 10642, black | 6 | rear panel (on the post_tray_rear boss) 2; GPU carrier (on the post_tray_rear boss) 2; PSU bracket (on the PSU rail boss) 2 |  |
-| Drop-in T-nut M5, Nut 6 B-type (Hammermutter) | 112 | one per M5 screw above |  |
+| Drop-in T-nut M5, Nut 6 B-type (Hammermutter) | 108 | one per M5 screw above |  |
 
 ## 3. Other screws
 
@@ -97,17 +97,17 @@ Generated from the model by `uv run python -m cad.assembly` (`cad/bom.py`); edit
 
 | Item | Qty | Where | Notes |
 |---|---|---|---|
-| Filament: PETG-CF black | 10.1 kg | printed parts (solid model, upper bound) | the slicer gives the real figure after the test prints |
+| Filament: PETG-CF black | 10.2 kg | printed parts (solid model, upper bound) | the slicer gives the real figure after the test prints |
 | Filament: PETG black | 1 g | printed parts (solid model, upper bound) | the slicer gives the real figure after the test prints |
 | Filament: PETG neon green | 0.2 kg | printed parts (solid model, upper bound) | the slicer gives the real figure after the test prints |
 | Filament: PETG translucent green | 48 g | printed parts (solid model, upper bound) | the slicer gives the real figure after the test prints |
-| Filament: TPU black | 48 g | printed parts (solid model, upper bound) | the slicer gives the real figure after the test prints |
+| Filament: TPU black | 19 g | printed parts (solid model, upper bound) | the slicer gives the real figure after the test prints |
 | Hook-and-loop strap 20 × 200 mm | 2 | cable board: the hubs |  |
 | Hook-and-loop cable ties 12 mm and zip ties ≤ 4.8 mm | 1 set | cable board tie slots, cable runs |  |
 | Hook-up wire (AWG 24-26) and heat-shrink | 1 set | power button (switch, 2 LEDs), LED strip joints |  |
 | Glue for PETG-CF seams (2-part epoxy or similar) | 1 set | fin cover (6 tiles), sled tiles, window ring (4 pieces), light-line inserts | type to choose (test with T06) |
 
-## 9. Printed parts (90)
+## 9. Printed parts (89)
 
 Print orientation, sizes and support: `build/report.md`; STLs in `build/stl/`. Filament totals: §8.
 
@@ -176,7 +176,7 @@ Print orientation, sizes and support: `build/report.md`; STLs in `build/stl/`. F
 | mesh_cover_front_5 | PETG-CF black | 140 × 180 × 10 |
 | mesh_cover_front_6 | PETG-CF black | 165 × 180 × 10 |
 
-### Interior (9)
+### Interior (8)
 
 | Part | Material | Print size (mm) |
 |---|---|---|
@@ -187,8 +187,7 @@ Print orientation, sizes and support: `build/report.md`; STLs in `build/stl/`. F
 | gpu_support_pad_2 | TPU black | 28 × 15 × 6 |
 | gpu_support_pad_3 | TPU black | 28 × 15 × 6 |
 | gpu_support_pillar | PETG neon green | 178 × 36 × 27 |
-| psu_cradle | PETG-CF black | 145 × 70 × 18 |
-| psu_pad_bottom | TPU black | 141 × 56 × 7 |
+| psu_cradle | PETG-CF black | 202 × 75 × 20 |
 
 ### Rear (7)
 

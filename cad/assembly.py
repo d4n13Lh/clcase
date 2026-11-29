@@ -513,7 +513,7 @@ def main():
             r = Rot(X=90)
         elif name == "gpu_carrier":                       # rear face on the bed, the arm straight up
             r = Rot(Y=90)
-        elif name.startswith(("floor_plate", "floor_beam", "floor_cover_1", "floor_cover_2", "floor_cover_left", "psu_cradle")):
+        elif name.startswith(("floor_plate", "floor_beam", "floor_cover_1", "floor_cover_2", "floor_cover_left")):
             r = Rot(X=180)                                # upside down: ribs / skirt / webs grow up from the flat top
         else:
             r = print_orientation(name, part)[2]

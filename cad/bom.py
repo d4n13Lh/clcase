@@ -71,7 +71,7 @@ def _frame_joints(frame):
 
 
 def material(name):
-    if name.startswith(("foot_pad_", "psu_pad_", "gpu_support_pad_", "floor_cover_pad_")):
+    if name.startswith(("foot_pad_", "gpu_support_pad_", "floor_cover_pad_")):
         return "TPU black"
     if name.startswith("light_"):
         return "PETG translucent green"
@@ -129,7 +129,6 @@ def build(printed, frame, cut):
     m5("bh", "floor tiles (from below)", E.FLOOR_T - 3.0, len(E.BASE_BOLTS))
     m5("bh", "feet (from below, under the TPU pad)", P.FEET_H - E.FOOT_PAD_T - 6.0, len(E.FOOT_XY))
     m5("bh", "floor beam", (P.MAIN_FLOOR_Z - 2 - 3.0) - S, 4)
-    m5("bh", "PSU cradle (side slots)", 6.0, 4)
     m5("bh", "fan brackets (one each)", BR.BR_T - 3.0, len(BR.bracket_placements()))
     m5("bh", "rail cover (top tray rail)", P.COVER_T, len(shell.RAIL_COVER_X))
     m5("bh", "sled (tray posts)", P.TRAY_T, len(PR.SLED_FIX))

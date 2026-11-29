@@ -129,7 +129,7 @@ def classify(name):
         return "Hardware", "light"
     if n.startswith(ACCENT_NAMES):
         return "Case", "accent"
-    if n.startswith(("foot_", "psu_pad", "gpu_support_pad", "floor_cover_pad")):
+    if n.startswith(("foot_", "gpu_support_pad", "floor_cover_pad")):
         return "Case", "tpu"
     if n.startswith(("mesh_top", "mesh_front", "mesh_bottom")):
         return "Case", "mesh"

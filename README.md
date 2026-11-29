@@ -11,7 +11,7 @@ Faceted "cyber" styling in black PETG-CF with neon green light lines, an inverte
 ## Highlights
 
 - **Built around one specific PC**: ASUS TUF Gaming X670E-Plus, Ryzen 9 7900X with a be quiet! Silent Loop 2 360, Radeon RX 6800 XT (room for cards up to 360 mm and 4 slots), be quiet! Dark Power 12 1000 W.
-- **465 × 298 × 533 mm (≈ 74 L)**, 88 printed parts. Every part fits a 256 × 256 × 256 mm bed (Bambu Lab X1C).
+- **465 × 298 × 533 mm (≈ 74 L)**, 87 printed parts. Every part fits a 256 × 256 × 256 mm bed (Bambu Lab X1C).
 - **The aluminium carries the load, the plastic dresses it.** A 6.8 m 2020 skeleton carries the GPU, PSU and radiator; printed panels, brackets and covers hide it completely, outside and through the window.
 - **Airflow:** 3 × 140 mm front + 2 × 140 mm floor intake; radiator (3 × 120 mm, out through the left panel) + 2 × 140 mm top exhaust. All ten fans sit on printed brackets that slide into the frame and are held by one screw each.
 - **Dust filters printed into the panels:** the front plate, the bottom plate and both top covers carry their own fine mesh. Nothing loose to lose.

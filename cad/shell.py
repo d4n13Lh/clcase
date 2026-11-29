@@ -262,36 +262,47 @@ def radiator_frame():
 
 # --- Interior mounts (used by the build) -------------------------------------
 
+# PSU cradle: captured by the frame (tongues in three rails' slots, no screws)
+CRADLE_X = (P.TRAY_POST_FRONT_X + P.PROFILE, D - S - 0.3)   # 210 .. 409.7: carries PSUs up to 220 mm (post_tray_front)
+CRADLE_GAP = 0.3                                            # to each rail face
+CRADLE_TONGUE = (2.5, 5.6)                                  # into the slot from the rail face (past the 1.8 mm lip), height
+
+
 def psu_supports():
-    """Cradle under the PSU between the left and tray bottom rails, bolted into
-    their side slots (4 x M5, heads inside, hex key through slots in the top)
-    so it is located and puts no load on the floor tiles. The PSU rests on a
-    TPU pad in a 1 mm recess of the cradle top (3 pegs pressed into holes).
-    (No pad above: the PSU is held by its rear bracket; 2 mm air gap to the
-    PSU rail.) Prints upside down."""
-    x0, x1 = D - P.PSU_L + 5, D - S - 5
-    y0, y1 = S, P.TRAY_Y - S - 0.3
-    cradle = box(x0, y0, 0, x1, y1, S - 2)
-    cradle -= box(x0 + 6, y0 + 6, -1, x1 - 6, y1 - 6, S - 6)
-    for x in (x0 + 20, x1 - 20):
-        cradle -= cyl("y", (x, y0 + 3, S / 2), P.M5_CLEAR / 2, 8) + box(x - 6, y0 + 6, S - 7, x + 6, y0 + 18, S)
-        cradle -= cyl("y", (x, y1 - 3, S / 2), P.M5_CLEAR / 2, 8) + box(x - 6, y1 - 18, S - 7, x + 6, y1 - 6, S)
+    """Cradle under the PSU, built in while the frame is assembled: straight
+    tongues (like the fan brackets' hooks) along three sides go into the inner
+    slots of the left and tray bottom rails and the front-face slot of the rear
+    bottom rail; nothing is screwed, no T-nuts. Its front edge is free, so any
+    PSU up to 220 mm long (post_tray_front) fits and rests on it. Assembly: hook
+    the left tongue into the left rail, slide the cradle back along it into the
+    rear rail, push the tray rail onto the third tongue, bolt the tray rail's
+    ends. Open-top tray (3 mm floor, 4 mm walls and ribs) flush with the rail
+    tops: the PSU stands directly on its walls and ribs (no pad; it is held by
+    its rear bracket, 2 mm air gap to the PSU rail). The floor tile's left band
+    hangs on its two columns (M3 from below). Prints upright."""
+    x0, x1 = CRADLE_X
+    g = CRADLE_GAP
+    y0, y1 = S + g, P.TRAY_Y - S - g
+    zt, w, fl = S, 4.0, 3.0                                                   # top flush with the rails: the PSU's seat
+    cradle = box(x0, y0, 0, x1, y1, zt)
+    cradle -= box(x0 + w, y0 + w, fl, x1 - w, y1 - w, zt + 1)                # open top
+    for k in (1, 2):                                                          # ribs along x, at thirds of the width
+        yc = y0 + w + k * (y1 - y0 - 2 * w) / 3
+        cradle += box(x0, yc - w / 2, 0, x1, yc + w / 2, zt)
+    for x in (D - P.PSU_L, 300.0, 370.0):                                     # ribs across: the PSU's front edge, the columns
+        cradle += box(x - w / 2, y0, 0, x + w / 2, y1, zt)
     from .exterior import BASE_CRADLE_SCREWS
-    for x, y in BASE_CRADLE_SCREWS:                                    # the floor tile's left band hangs on these
-        cradle += box(x - 6, y - 6, 0, x + 6, y + 6, S - 6 + 0.01)                  # column up to the top plate
+    for x, y in BASE_CRADLE_SCREWS:                                           # the floor tile's left band hangs on these
+        cradle += box(x - 6, y - 6, 0, x + 6, y + 6, zt)
         cradle -= cyl("z", (x, y, P.INSERT_M3_L / 2 - 0.01), P.INSERT_M3_D / 2, P.INSERT_M3_L)
-    px0, px1, py0, py1 = x0 + 2, x1 - 2, S + 10, P.TRAY_Y - S - 4
-    cradle -= box(px0 - 0.2, py0 - 0.2, S - 3, px1 + 0.2, py1 + 0.2, S)       # pad recess
-    pad = box(px0, py0, S - 3, px1, py1, S)
-    for x, y in PSU_PAD_PEGS:
-        cradle -= cyl("z", (x, y, S - 5), 2.1, 4.02)
-        pad += cyl("z", (x, y, S - 5), 2.0, 4.0)
-    out = one("psu_cradle", cradle)
-    out.update(one("psu_pad_bottom", pad, TPU))
-    return out
+    reach, th = CRADLE_TONGUE
+    za, zb = S / 2 - th / 2, S / 2 + th / 2                                   # slot centres z 10
+    cradle += box(x0 + 3, S - reach, za, x1 - 3, y0 + 0.01, zb)                                   # left rail
+    cradle += box(x0 + 3, y1 - 0.01, za, x1 - 3, P.TRAY_Y - S + reach, zb)                        # tray rail
+    cradle += box(x1 - 0.01, y0 + 3, za, D - S + reach, y1 - 3, zb)                               # rear rail
+    return one("psu_cradle", cradle)
 
 
-PSU_PAD_PEGS = [(275.0, 58.0), (335.0, 58.0), (390.0, 58.0)]
 
 
 # --- Cable board: above the PSU, on the tray posts' left faces ------------------
