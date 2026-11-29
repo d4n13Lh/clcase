@@ -12,7 +12,7 @@ from collections import namedtuple
 from functools import lru_cache
 
 from build123d import (
-    Align, Axis, Color, Cone, Plane, Polyline, Pos, Rot, chamfer, extrude, loft, make_face, offset,
+    Align, Axis, Color, Cone, Kind, Plane, Polyline, Pos, Rot, chamfer, extrude, loft, make_face, offset,
 )
 
 from . import params as P
@@ -49,7 +49,7 @@ FRONT_IN = P.FRONT_FAN_X0                   # inner face of the front panel
 # sleeve, 2nd material). No wiring in the removable cover.
 BUTTON_YC = 57.611111111111114              # fixed for every design (top left, no fan behind): the fins design's 5th blade
 BUTTON_Z = (398.0, 448.0)                   # light envelope height: centre z 423
-BUTTON_W = 19.0                             # light envelope width: every design's lit parts (flange pocket, lit windows)
+BUTTON_W = 29.0                             # light envelope width: every design's lit parts (flange pocket, lit windows)
                                             # stay inside BUTTON_W x BUTTON_Z; the plate's solid pad is it + 3 mm all round
 ISLAND_W, ISLAND_CH = 14.0, 3.5             # the slim button (SLIM_BUTTON): chamfered bar round the blade ...
 PLUNGER_W, PLUNGER_H, PLUNGER_CH = 5.4, 30.0, 1.5   # ... and a chamfered bar plunger
@@ -667,6 +667,18 @@ def hex_outline(af, dy=0.0, dz=0.0, flat_top=True):
         a0 = 0.0 if flat_top else 30.0
         return make_face(Polyline(*[(yf + dy + r * math.cos(math.radians(a0 + 60 * k)),
                                      zc + dz + r * math.sin(math.radians(a0 + 60 * k))) for k in range(6)], close=True))
+    return outline
+
+
+def slot_outline(w, h, slant):
+    """Outline for a button shape: a slanted slot like the vents' (w wide, h
+    tall, its top shifted `slant` toward +y), centred (centroid) on the
+    button. outline(g) is it grown by g (sharp corners)."""
+    def outline(g):
+        yf, zc = button_centre()
+        u, v = yf - (w + slant) / 2, zc - h / 2
+        base = make_face(Polyline((u, v), (u + w, v), (u + w + slant, v + h), (u + slant, v + h), close=True))
+        return base if g == 0 else offset(base, amount=g, kind=Kind.INTERSECTION).face()
     return outline
 
 

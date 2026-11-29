@@ -35,7 +35,7 @@ from .exterior import (
     BUTTON_W, BUTTON_Z, CH_BL, CH_BR, CH_TL, CH_TR, COVER_BACK, EDGE_MAG, EDGE_MAG_Y, FIN_DEPTH, FRONT_IN, FRONT_SPLIT_Z,
     GUIDE_CLEAR, ISLAND_W, MAG_POS, MAGNET, PLATE_GAP, PLUNGER_H, PLUNGER_W, SLIM_BUTTON, X_RETAINER, Z_BOT, Z_TOP, ButtonShape,
     _chamfered, button_centre, button_cover_cuts, button_light, button_plunger, button_retainer, chamfered_outline,
-    cover_zone, fins, hex_outline, hull, light,
+    cover_zone, fins, hex_outline, hull, light, slot_outline,
 )
 from .shell import H, W, X_F, Y_L, Y_R, box, cyl, one, split
 
@@ -114,29 +114,16 @@ def _union(parts):
     return Compound(children=list(parts))
 
 
-def _seam_bands(w=SEAM_W):
-    """Solid bands over the tile seams (both z seams and SEAM_Y), full depth: glue faces."""
-    t = box(X0 - 1, SEAM_Y - w / 2, Z_BOT - 10, X1 + 1, SEAM_Y + w / 2, Z_TOP + 10)
-    for z in FRONT_SPLIT_Z:
-        t += box(X0 - 1, Y_L - 10, z - w / 2, X1 + 1, Y_R + 10, z + w / 2)
-    return t
-
-
-def _patterned(zone, tool):
-    """The cover zone with `tool` (clipped to the tapered opening) cut out, the
-    seam bands left solid. For cutters that aren't straight along x (few
-    solids: the clip is a 3D boolean)."""
-    return zone - ((tool & cover_opening()) - _seam_bands())
-
-
 def _rect(y0, z0, y1, z1):
     return make_face(Polyline((y0, z0), (y1, z0), (y1, z1), (y0, z1), close=True))
 
 
-def _clip_cells(faces, w=SEAM_W):
+def _clip_cells(faces, w=SEAM_W, min_area=2.0, min_size=0.0):
     """(y, z) cutter faces -> one compound of prisms along x, clipped in 2D to
     the frame opening (COVER_FRAME, straight through) with the seam bands left
-    solid. Only the faces that cross the frame or a band get a 2D boolean."""
+    solid. Only the faces that cross the frame or a band get a 2D boolean.
+    Pieces smaller than min_area, or thinner than min_size across their
+    bounding box, are dropped (no slivers)."""
     poly = _opening_poly(COVER_FRAME)
     frame = make_face(Polyline(*poly, close=True))
     bands = [((SEAM_Y - w / 2, Z_BOT - 10, SEAM_Y + w / 2, Z_TOP + 10))] + \
@@ -152,7 +139,10 @@ def _clip_cells(faces, w=SEAM_W):
                 bb = f.bounding_box() if f is not None and f.faces() else None
         if f is None:
             continue
-        out += [_yz_prism(q) for q in f.faces() if q.area > 2.0]
+        for q in f.faces():
+            qb = q.bounding_box().size
+            if q.area > min_area and min(qb.X, qb.Y) >= min_size:
+                out.append(_yz_prism(q))
     return _union(out)
 
 
@@ -290,51 +280,43 @@ def _hex_face(zone):
     return zone - _clip_cells(through)
 
 
-# --- angled: the fins turned 30° -----------------------------------------------
-ANGLE_TILT = 30.0             # the gaps run away from the window going back: from the window side you look along them to the fans
-
-
-def _angled_face(zone):
-    """The fins' blade layout at the face, every gap leaning ANGLE_TILT away
-    from the window through the depth (walls 30° off the print's vertical:
-    no support). Seam bands across the blades."""
-    k = math.tan(math.radians(ANGLE_TILT))
-    gaps = []
-    for g0, g1 in _fin_gaps():
-        pts = [(X0, g0 - k * (X0 - X_F)), (X0, g1 - k * (X0 - X_F)), (X1, g1 - k * (X1 - X_F)), (X1, g0 - k * (X1 - X_F))]
-        gaps.append(Pos(0, 0, Z_BOT - 10) * extrude(make_face(Polyline(*pts, close=True)), amount=Z_TOP - Z_BOT + 20))
-    return _patterned(zone, _union(gaps))
-
-
 # --- slots: the slanted slots of the top / bottom / side vents ----------------
-SLOT_W, SLOT_H, SLOT_SLANT = 8.0, 38.0, 12.0     # parallelogram slot: width, height, lean over its height
-SLOT_PITCH = (13.0, 44.0)                        # along y, along z
+SLOT_W, SLOT_H, SLOT_SLANT = 10.0, 38.0, 12.0    # parallelogram slot: width, height, lean over its height
+SLOT_PITCH = (15.5, 44.0)                        # along y, along z (webs 5.5 / 6 mm)
+# The button is one slot of the lattice (a lit slanted bar, its guide exactly a
+# slot). Its flange grows 2.3 mm so it still covers both LEDs where the slant
+# moves the slot 4 mm off them; the island stays 0.5 mm inside the webs round
+# it; the retainer is glued (no room for screws next to the flange pocket).
+SLOT_BUTTON = ButtonShape(
+    plunger=lambda g: _slot(g - GUIDE_CLEAR),
+    island=lambda g: _slot(g + 4.7),
+    grow=2.3,
+    screws=())
+
+
+def _slot(g):
+    return slot_outline(SLOT_W, SLOT_H, SLOT_SLANT)(g)
 
 
 def _slots_face(zone):
-    """Whole slanted slots, centred in each tile's panel (between the frame
-    and the seam bands, like the vents' slant_vents), clear of the frame's
-    chamfered corners and the button."""
-    m = COVER_FRAME_BACK + 2.0
-    poly = _opening_poly(m)
-    isl = _island_box(SLIM_BUTTON, 4.0)
+    """One lattice of slanted slots over the whole face with a slot on the
+    button: slots at the frame and the seam bands are cut off there (partial
+    slots fill the edges), the button's slot is left solid here (its guide
+    makes it a slot again)."""
+    yf, zc = button_centre()
     pu, pv = SLOT_PITCH
-    cols = [(Y_L + m, SEAM_Y - SEAM_W / 2), (SEAM_Y + SEAM_W / 2, Y_R - m)]
-    edges = [Z_BOT + m] + [z for zs in FRONT_SPLIT_Z for z in (zs - SEAM_W / 2, zs + SEAM_W / 2)] + [Z_TOP - m]
     cells = []
-    for u0, u1 in cols:
-        for v0, v1 in zip(edges[::2], edges[1::2]):
-            nu = int((u1 - u0 - SLOT_W - SLOT_SLANT) // pu) + 1
-            nv = int((v1 - v0 - SLOT_H) // pv) + 1
-            ou = u0 + (u1 - u0 - (SLOT_W + SLOT_SLANT) - (nu - 1) * pu) / 2
-            ov = v0 + (v1 - v0 - SLOT_H - (nv - 1) * pv) / 2
-            for j in range(nv):
-                for i in range(nu):
-                    u, v = ou + i * pu, ov + j * pv
-                    pts = [(u, v), (u + SLOT_W, v), (u + SLOT_W + SLOT_SLANT, v + SLOT_H), (u + SLOT_SLANT, v + SLOT_H)]
-                    if _inside(poly, pts) and _clear(isl, u, v, u + SLOT_W + SLOT_SLANT, v + SLOT_H):
-                        cells.append(_yz_prism(make_face(Polyline(*pts, close=True))))
-    return zone - _union(cells)
+    for j in range(-int((zc - Z_BOT) / pv) - 2, int((Z_TOP - zc) / pv) + 3):
+        for i in range(-int((yf - Y_L) / pu) - 3, int((Y_R - yf) / pu) + 3):
+            if i == 0 and j == 0:
+                continue
+            u = yf + i * pu - (SLOT_W + SLOT_SLANT) / 2
+            v = zc + j * pv - SLOT_H / 2
+            if u + SLOT_W + SLOT_SLANT < Y_L or u > Y_R or v + SLOT_H < Z_BOT or v > Z_TOP:
+                continue
+            cells.append(make_face(Polyline((u, v), (u + SLOT_W, v), (u + SLOT_W + SLOT_SLANT, v + SLOT_H),
+                                            (u + SLOT_SLANT, v + SLOT_H), close=True)))
+    return zone - _clip_cells(cells, min_area=20.0, min_size=4.0)
 
 
 # --- facets: big triangles, V-grooves on their edges, slotted over the fans ----
@@ -422,66 +404,11 @@ def _facets_finish(cover):
     return cover
 
 
-# --- waves: blades rippling sideways ------------------------------------------
-WAVE_A, WAVE_L = 4.0, 140.0   # amplitude (sideways), wavelength (= the fan pitch)
-
-
-def _waves_face(zone):
-    """The fins' blades, each rippling sideways along z: amplitude
-    WAVE_A·|sin| across the width (straight at the frame and the middle
-    blade, which holds the y seam), phase zero at the button (the button's
-    blade passes through the island's ends). Seam bands across the blades."""
-    gaps = _fin_gaps()
-    zc = button_centre()[1]
-
-    def amp(y):
-        return WAVE_A * abs(math.sin(2 * math.pi * (y - Y_L) / (Y_R - Y_L)))
-
-    zs = [Z_BOT - 10 + 4.0 * i for i in range(int((Z_TOP - Z_BOT + 20) / 4.0) + 1)]
-    cells = []
-    for i, (g0, g1) in enumerate(gaps):
-        a0 = amp(g0 - FIN_T / 2) if i > 0 else 0.0                # blade on the left (none at the frame)
-        a1 = amp(g1 + FIN_T / 2) if i < len(gaps) - 1 else 0.0    # blade on the right
-        left = [(g0 + a0 * math.sin(2 * math.pi * (z - zc) / WAVE_L), z) for z in zs]
-        right = [(g1 + a1 * math.sin(2 * math.pi * (z - zc) / WAVE_L), z) for z in reversed(zs)]
-        cells.append(make_face(Polyline(*left, *right, close=True)))
-    return zone - _clip_cells(cells)
-
-
-# --- louvres: horizontal blades tilted down toward the back --------------------
-LOUVRE_TILT = 40.0            # the slots run down going back, along a look from above: the fans' glow shows from above
-LOUVRE_SLOT, LOUVRE_PITCH = 9.0, 14.0   # slot height at the face, pitch (5 mm blades)
-
-
-def _louvres_face(zone):
-    """Three louvre panels (between the z seams, one per fan) split by the
-    middle seam band. Each slot stays inside its panel through the whole depth,
-    so the bars over the seams stay solid (glue faces); walls 40° off the
-    print's vertical."""
-    k = math.tan(math.radians(LOUVRE_TILT))
-    drop = k * FIN_DEPTH                          # how far a slot falls from the face to the back
-    edges = [Z_BOT + COVER_FRAME_BACK] + [z for zs in FRONT_SPLIT_Z for z in (zs - SEAM_W / 2, zs + SEAM_W / 2)] + [Z_TOP - COVER_FRAME_BACK]
-    cells = []
-    for lo, hi in zip(edges[::2], edges[1::2]):   # a = slot bottom at the face: lo + drop <= a, a + slot <= hi
-        n = int((hi - lo - drop - LOUVRE_SLOT) // LOUVRE_PITCH) + 1
-        a0 = lo + drop + (hi - lo - drop - LOUVRE_SLOT - (n - 1) * LOUVRE_PITCH) / 2
-        for i in range(n):
-            a = a0 + i * LOUVRE_PITCH
-            pts = [(X0, a + k * (X_F - X0)), (X0, a + LOUVRE_SLOT + k * (X_F - X0)),
-                   (X1, a + LOUVRE_SLOT - k * (X1 - X_F)), (X1, a - k * (X1 - X_F))]
-            face = make_face(Polyline(*[(x, 0.0, z) for x, z in pts], close=True))     # (x, z) section
-            cells.append(Pos(0, Y_L - 10, 0) * extrude(face, amount=Y_R - Y_L + 20, dir=(0, 1, 0)))
-    return _patterned(zone, _union(cells))
-
-
 COVER_DESIGNS = {
     "fins": CoverDesign(_fins_face, _fins_finish, SLIM_BUTTON),
     "hex": CoverDesign(_hex_face, _grooved_seams, HEX_BUTTON),
-    "angled": CoverDesign(_angled_face, _grooved_seams, SLIM_BUTTON),
-    "slots": CoverDesign(_slots_face, _grooved_seams, SLIM_BUTTON),
+    "slots": CoverDesign(_slots_face, _grooved_seams, SLOT_BUTTON),
     "facets": CoverDesign(_facets_face, _facets_finish, POINTED_BUTTON),
-    "waves": CoverDesign(_waves_face, _grooved_seams, SLIM_BUTTON),
-    "louvres": CoverDesign(_louvres_face, _grooved_seams, SLIM_BUTTON),
 }
 
 

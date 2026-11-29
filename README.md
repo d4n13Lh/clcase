@@ -29,9 +29,9 @@ Faceted "cyber" styling in black PETG-CF with neon green light lines, an inverte
 | **Window off** | **Board sled and cooler** |
 | ![Interior with the window module removed](docs/images/interior.jpg) | ![Motherboard sled with the AIO and its tubes](docs/images/sled_cooler.jpg) |
 
-![The aluminium frame with the hardware; fan brackets highlighted in orange](docs/images/frame.jpg)
+![The aluminium frame with the hardware and the fan brackets](docs/images/frame.jpg)
 
-*Aluminium frame and hardware, fan brackets in orange. The board and the cooler are modelled from the manufacturers' drawings and photos; the GPU, PSU and fans are envelopes.*
+*Aluminium frame, hardware and fan brackets. The board and the cooler are modelled from the manufacturers' drawings and photos; the GPU, PSU and fans are envelopes.*
 
 ## Repository layout
 
@@ -43,7 +43,7 @@ Faceted "cyber" styling in black PETG-CF with neon green light lines, an inverte
 | [`cad/params.py`](cad/params.py) | Every dimension in one place (hardware, frame, panels, clearances) |
 | [`cad/frame.py`](cad/frame.py) | The 2020 aluminium skeleton and its cut list |
 | [`cad/exterior.py`](cad/exterior.py) | The faceted hull and every outer part: front plate, power button, top, left panel, window module, rear panel, base |
-| [`cad/covers.py`](cad/covers.py) | The exchangeable front cover and its designs (fins, hex, angled, slots, facets, waves, louvres) |
+| [`cad/covers.py`](cad/covers.py) | The exchangeable front cover and its designs (fins, hex, slots, facets) |
 | [`cad/brackets.py`](cad/brackets.py) | Fan brackets (side, hat and radiator variants) |
 | [`cad/printed.py`](cad/printed.py) | The motherboard sled, its hardware, and the synthetic fit-test coupons |
 | [`cad/coupons.py`](cad/coupons.py) | Test coupons cut from the real parts (see [`TESTPRINTS.md`](TESTPRINTS.md)) |
