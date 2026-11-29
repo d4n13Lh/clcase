@@ -237,7 +237,7 @@ def button_check(printed, hw, design=None):
         d = f.outer_wire().distance_to(p)
         return (d if f.is_inside(p) else -d) - r
 
-    m_screws = min(margin(shape.island(-1.2), *q) for q in screws)
+    m_screws = min((margin(shape.island(-1.2), *q) for q in screws), default=None)
     if shape.windows:                                     # the LEDs light fixed windows; the tail runs in the flange pocket
         m_led = min(max(margin(w(0), *q) for w in shape.windows) for q in holes[1:])
         m_tail = margin(shape.plunger(shape.grow + E.GUIDE_CLEAR), *holes[0])
@@ -258,7 +258,8 @@ def button_check(printed, hw, design=None):
             f"{E.BUTTON_TRAVEL:.1f} mm",
             f"- Seated on its taper at rest: {ok(seated)}; free over the whole travel: {ok(free)}; held by the retainer "
             f"with the cover off: {ok(captive)}",
-            f"- {light}; retainer screw heads {m_screws:.1f} mm inside the retainer: {ok(m_screws >= 0)}",
+            f"- {light}; " + (f"retainer screw heads {m_screws:.1f} mm inside the retainer: {ok(m_screws >= 0)}" if screws
+                              else "retainer glued (no screws)"),
             f"- Stem height {E.MX_STEM_H:.1f} mm above the mounting face is an ESTIMATE: measure the real switch and set MX_STEM_H", ""]
 
 

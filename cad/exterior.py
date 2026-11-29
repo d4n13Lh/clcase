@@ -676,7 +676,8 @@ def hex_outline(af, dy=0.0, dz=0.0, flat_top=True):
 #       solid block round the guide, from island_x (default the cover's front)
 #       to its back; its back holds the retainer (island - 1.2) in a recess.
 #   grow     the flange: the plunger grown by this (seats on a matching taper)
-#   screws   the retainer's 2 screws, (dy, dz) from the button's centre
+#   screws   the retainer's screws, (dy, dz) from the button's centre; none:
+#       the retainer is glued in
 #   windows  outlines of fixed translucent windows over the LEDs (inserts in
 #       the cover, against the plate). With windows the LEDs light them and the
 #       plunger is one opaque part; without, the LEDs light the plunger (its
@@ -754,7 +755,8 @@ def button_cover_cuts(shape):
 def button_retainer(shape):
     """Black PETG plate in the island's back (flush with the cover's back
     face): stops the plunger after BUTTON_TRAVEL with the cover off. Windows
-    for the light and the tail; 2 x M2 x 6 countersunk self-tapping screws."""
+    for the light and the tail; held by the shape's screws (M2 x 6 countersunk
+    self-tapping) or, without screws, glued."""
     yf, zc = button_centre()
     r = _btn_prism(shape.island(-1.2), X_RETAINER, COVER_BACK)
     xm = (X_RETAINER + COVER_BACK) / 2

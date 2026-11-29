@@ -28,12 +28,12 @@ import math
 from collections import namedtuple
 from functools import lru_cache
 
-from build123d import Compound, Polyline, Pos, Rot, extrude, loft, make_face, offset
+from build123d import Compound, Kind, Polyline, Pos, Rot, extrude, loft, make_face, offset
 
 from . import params as P
 from .exterior import (
     BUTTON_W, BUTTON_Z, CH_BL, CH_BR, CH_TL, CH_TR, COVER_BACK, EDGE_MAG, EDGE_MAG_Y, FIN_DEPTH, FRONT_IN, FRONT_SPLIT_Z,
-    GUIDE_CLEAR, ISLAND_W, MAG_POS, MAGNET, PLATE_GAP, PLUNGER_H, PLUNGER_W, SLIM_BUTTON, Z_BOT, Z_TOP, ButtonShape,
+    GUIDE_CLEAR, ISLAND_W, MAG_POS, MAGNET, PLATE_GAP, PLUNGER_H, PLUNGER_W, SLIM_BUTTON, X_RETAINER, Z_BOT, Z_TOP, ButtonShape,
     _chamfered, button_centre, button_cover_cuts, button_light, button_plunger, button_retainer, chamfered_outline,
     cover_zone, fins, hex_outline, hull, light,
 )
@@ -243,42 +243,51 @@ def _fins_finish(cover):
 HEX_AF, HEX_WEB = 14.0, 2.5   # hex holes (flat top, so cells stack straight up): across flats, web between them
 HEX_PITCH = HEX_AF + HEX_WEB  # cell to cell up a column (z)
 HEX_COL = HEX_PITCH * 3 ** 0.5 / 2   # column to column (y); every other column half a cell up
-HEX_BLIND = 10.0              # depth of the blind cells beside the button (the solid behind them holds the retainer)
+
+
+def _hex_column(g):
+    """The button's cell and the two window cells above and below it, with
+    the webs between them, as one outline (the island), grown by g."""
+    yf, zc = button_centre()
+    r, h = HEX_AF / 3 ** 0.5, HEX_AF / 2
+    right = []
+    for dz in (-HEX_PITCH, 0.0, HEX_PITCH):                    # up the right side: bottom flat corner, side corner, top flat corner
+        right += [(r / 2, dz - h), (r, dz), (r / 2, dz + h)]
+    pts = [(yf + y, zc + z) for y, z in right] + [(yf - y, zc + z) for y, z in reversed(right)]
+    base = make_face(Polyline(*pts, close=True))
+    return base if g == 0 else offset(base, amount=g, kind=Kind.INTERSECTION).face()
+
+
 # The button is one cell of the grid: a black hex plunger (its guide is exactly
-# a cell), the cells above and below are lit windows over the two LEDs. A bar
-# behind the button, between the windows, holds the retainer; its screws sit
-# behind the blind cells left and right.
+# a cell), the cells above and below are lit windows over the two LEDs. The
+# retainer is a black bar glued into the cover's back over that column of
+# three cells (onto the windows' backs and the webs), with holes for the LEDs'
+# light and the tail; the windows end at its front. No screws, so every cell
+# round the button stays open.
 HEX_BUTTON = ButtonShape(
     plunger=hex_outline(HEX_AF - 2 * GUIDE_CLEAR),
-    island=chamfered_outline(38.0, 17.0, 3.0),
+    island=lambda g: _hex_column(g + 2.0),        # 0.5 mm inside the webs round the column: adds nothing visible
     grow=1.0,                                     # 1 mm flange: 1.5 mm walls to the neighbouring cells
-    island_x=X_F + HEX_BLIND,
-    screws=((-HEX_COL, 0.0), (HEX_COL, 0.0)),
+    screws=(),
     windows=(hex_outline(HEX_AF - 0.1, dz=HEX_PITCH), hex_outline(HEX_AF - 0.1, dz=-HEX_PITCH)))
 
 
 def _hex_face(zone):
-    """Flat-top hex holes on a grid with a cell on the button. The button's
-    cell stays solid here (its guide makes it a cell again), the cells over
-    the island bar beside it are blind (HEX_BLIND deep), the windows' cells
-    are open like the rest; the seam bands cut straight through."""
+    """Flat-top hex holes on a grid with a cell on the button: every cell
+    through, the button's cell left solid here (its guide makes it a cell
+    again); the seam bands cut straight through."""
     yf, zc = button_centre()
     r = HEX_AF / 3 ** 0.5
-    bar = _island_box(HEX_BUTTON, 0.0)
-    through, blind = [], []
+    through = []
     for i in range(-int((yf - Y_L) / HEX_COL) - 2, int((Y_R - yf) / HEX_COL) + 3):
         y = yf + i * HEX_COL
         for j in range(-int((zc - Z_BOT) / HEX_PITCH) - 2, int((Z_TOP - zc) / HEX_PITCH) + 3):
             z = zc + j * HEX_PITCH + (HEX_PITCH / 2 if i % 2 else 0.0)
             if i == 0 and j == 0:
                 continue
-            face = make_face(Polyline(*[(y + r * math.cos(math.radians(60 * k)), z + r * math.sin(math.radians(60 * k)))
-                                        for k in range(6)], close=True))
-            if _clear(bar, y - r, z - HEX_AF / 2, y + r, z + HEX_AF / 2):
-                through.append(face)
-            else:
-                blind.append(_yz_prism(face, X0, X_F + HEX_BLIND))
-    return zone - _clip_cells(through) - _union(blind)
+            through.append(make_face(Polyline(*[(y + r * math.cos(math.radians(60 * k)), z + r * math.sin(math.radians(60 * k)))
+                                                for k in range(6)], close=True)))
+    return zone - _clip_cells(through)
 
 
 # --- angled: the fins turned 30° -----------------------------------------------
@@ -511,7 +520,7 @@ def front_cover(design=None):
     if d.button.windows:                                      # the LEDs light the windows: the plunger is one opaque part
         out.update(one("power_button", core + sleeve))
         for i, w in enumerate(d.button.windows):              # translucent inserts, glued in, against the plate
-            out.update(light(f"light_button_{i + 1}", _yz_prism(w(0), X_F, COVER_BACK)))
+            out.update(light(f"light_button_{i + 1}", _yz_prism(w(0), X_F, X_RETAINER)))   # the retainer behind them
     else:
         out.update(light("light_power_button", core))                          # translucent: lit by the LEDs behind
         out.update(one("power_button_sleeve", sleeve))                         # black side walls, printed with it
