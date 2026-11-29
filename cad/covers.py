@@ -17,8 +17,9 @@ A design (CoverDesign) supplies:
   button        -> its ButtonShape (exterior): plunger and island outlines,
                    flange growth, island depth, retainer screws, lit windows
                    (lit parts inside the BUTTON_W x BUTTON_Z envelope)
-  seam          -> optional: a (y, z) face, the region left of a vertical
-                   seam of its own (default: the straight cut at SEAM_Y)
+  tiles         -> optional: the 6 tiles' (y, z) outlines, its own seams
+                   (e.g. through the pattern's webs); default the straight
+                   cuts at SEAM_Y and FRONT_SPLIT_Z
 The island is added after face(), so a face may cut through its spot.
 
 FRONT_COVER picks the design built into the case (STLs, BOM, report checks);
@@ -37,11 +38,11 @@ from .exterior import (
     BUTTON_W, BUTTON_Z, CH_BL, CH_BR, CH_TL, CH_TR, COVER_BACK, EDGE_MAG, EDGE_MAG_Y, FIN_DEPTH, FRONT_IN, FRONT_SPLIT_Z,
     GUIDE_CLEAR, ISLAND_W, MAG_POS, MAGNET, PLATE_GAP, PLUNGER_H, PLUNGER_W, SLIM_BUTTON, X_RETAINER, Z_BOT, Z_TOP, ButtonShape,
     _chamfered, button_centre, button_cover_cuts, button_light, button_plunger, button_retainer, chamfered_outline,
-    cover_zone, fins, hex_outline, hull, light, slot_outline,
+    cover_zone, fins, hull, light, slot_outline,
 )
 from .shell import H, W, X_F, Y_L, Y_R, box, cyl, one, split
 
-CoverDesign = namedtuple("CoverDesign", "face finish button seam", defaults=(None,))
+CoverDesign = namedtuple("CoverDesign", "face finish button tiles", defaults=(None,))
 FRONT_COVER = "fins"          # the design built into the case (COVER_DESIGNS)
 
 SEAM_Y = (Y_L + Y_R) / 2      # the tiles' vertical seam (y 139)
@@ -124,17 +125,17 @@ def _rect(y0, z0, y1, z1):
     return make_face(Polyline((y0, z0), (y1, z0), (y1, z1), (y0, z1), close=True))
 
 
-def _clip_cells(faces, w=SEAM_W, min_area=2.0, min_size=0.0, y_band=True):
+def _clip_cells(faces, w=SEAM_W, min_area=2.0, min_size=0.0, y_band=True, z_band=True):
     """(y, z) cutter faces -> one compound of prisms along x, clipped in 2D to
     the frame opening (COVER_FRAME, straight through) with the seam bands left
-    solid (y_band=False: no band over SEAM_Y, for a design with its own
-    vertical seam). Only the faces that cross the frame or a band get a 2D boolean.
+    solid (y_band / z_band False: no band over SEAM_Y / the z seams, for a
+    design with seams of its own). Only the faces that cross the frame or a band get a 2D boolean.
     Pieces smaller than min_area, or thinner than min_size across their
     bounding box, are dropped (no slivers)."""
     poly = _opening_poly(COVER_FRAME)
     frame = make_face(Polyline(*poly, close=True))
     bands = ([(SEAM_Y - w / 2, Z_BOT - 10, SEAM_Y + w / 2, Z_TOP + 10)] if y_band else []) + \
-            [(Y_L - 10, z - w / 2, Y_R + 10, z + w / 2) for z in FRONT_SPLIT_Z]
+            ([(Y_L - 10, z - w / 2, Y_R + 10, z + w / 2) for z in FRONT_SPLIT_Z] if z_band else [])
     out = []
     for f in faces:
         if not _inside(poly, [(v.X, v.Y) for v in f.vertices()]):
@@ -162,6 +163,16 @@ def _island_box(shape, m=3.0):
 def _clear(bb, y0, z0, y1, z1):
     """Rectangle (y0, z0, y1, z1) clear of the box bb?"""
     return y1 <= bb[0] or y0 >= bb[2] or z1 <= bb[1] or z0 >= bb[3]
+
+
+def _tiles_from(left, lowers):
+    """The 6 tiles' (y, z) outlines in split() order (left bottom, middle,
+    top, then right): `left` = the region left of the vertical seam,
+    `lowers` = the regions below each z seam (bottom to top)."""
+    big = _rect(Y_L - 60, Z_BOT - 60, Y_R + 60, Z_TOP + 60)
+    bands = [lowers[0], lowers[1] - lowers[0], big - lowers[1]]
+    right = big - left
+    return [left & b for b in bands] + [right & b for b in bands]
 
 
 def _grooved_seams(cover):
@@ -237,22 +248,42 @@ def _fins_finish(cover):
 
 
 # --- hex: the hex grille of the faceted-cyber style mockup ---------------------
-HEX_AF, HEX_WEB = 14.0, 2.5   # hex holes (flat top, so cells stack straight up): across flats, web between them
-HEX_PITCH = HEX_AF + HEX_WEB  # cell to cell up a column (z)
-HEX_COL = HEX_PITCH * 3 ** 0.5 / 2   # column to column (y); every other column half a cell up
+# Flat-top cells (so they stack straight up), on a grid with a cell on the
+# button and mirror-symmetric about the cover's centre, so all borders show the
+# same partial cells: 6 columns from the button to the middle of the width, 23
+# half rows from the button to the middle of the height. That makes the zones
+# (cell + half the web round it) HEX_STRETCH as wide as regular hexagons
+# (about 2 % narrower); the webs stay HEX_WEB all round.
+HEX_WEB = 2.5
+HEX_COL = (SEAM_Y - button_centre()[0]) / 6                                   # column to column (y); every other column half a row up
+HEX_PITCH = 2 * (button_centre()[1] - (Z_BOT + Z_TOP) / 2) / 23               # cell to cell up a column (z)
+HEX_R = HEX_PITCH / 3 ** 0.5                                                  # a regular zone's corner radius
+HEX_STRETCH = HEX_COL / (1.5 * HEX_R)
+
+
+def _hex_zone(y, z):
+    """The zone of the cell centred at (y, z): a flat-top hexagon HEX_PITCH tall."""
+    rs, h = HEX_R * HEX_STRETCH, HEX_PITCH / 2
+    return make_face(Polyline((y + rs, z), (y + rs / 2, z + h), (y - rs / 2, z + h), (y - rs, z), (y - rs / 2, z - h),
+                              (y + rs / 2, z - h), close=True))
+
+
+def _hex_cell(y, z, g=0.0):
+    """The hole of the cell centred at (y, z) (its zone less half a web), grown by g."""
+    return offset(_hex_zone(y, z), amount=g - HEX_WEB / 2, kind=Kind.INTERSECTION).face()
 
 
 def _hex_column(g):
-    """The button's cell and the two window cells above and below it, with
-    the webs between them, as one outline (the island), grown by g."""
+    """The zones of the button's cell and of the two window cells above and
+    below it as one outline, grown by g."""
     yf, zc = button_centre()
-    r, h = HEX_AF / 3 ** 0.5, HEX_AF / 2
+    rs, h = HEX_R * HEX_STRETCH, HEX_PITCH / 2
     right = []
-    for dz in (-HEX_PITCH, 0.0, HEX_PITCH):                    # up the right side: bottom flat corner, side corner, top flat corner
-        right += [(r / 2, dz - h), (r, dz), (r / 2, dz + h)]
+    for dz in (-HEX_PITCH, 0.0, HEX_PITCH):                    # up the right side: bottom corner, side corner, top corner
+        right += [(rs / 2, dz - h), (rs, dz)]
+    right.append((rs / 2, HEX_PITCH + h))
     pts = [(yf + y, zc + z) for y, z in right] + [(yf - y, zc + z) for y, z in reversed(right)]
-    base = make_face(Polyline(*pts, close=True))
-    return base if g == 0 else offset(base, amount=g, kind=Kind.INTERSECTION).face()
+    return offset(make_face(Polyline(*pts, close=True)), amount=g, kind=Kind.INTERSECTION).face()
 
 
 # The button is one cell of the grid: a black hex plunger (its guide is exactly
@@ -262,29 +293,54 @@ def _hex_column(g):
 # light and the tail; the windows end at its front. No screws, so every cell
 # round the button stays open.
 HEX_BUTTON = ButtonShape(
-    plunger=hex_outline(HEX_AF - 2 * GUIDE_CLEAR),
-    island=lambda g: _hex_column(g + 2.0),        # 0.5 mm inside the webs round the column: adds nothing visible
+    plunger=lambda g: _hex_cell(*button_centre(), g - GUIDE_CLEAR),
+    island=lambda g: _hex_column(g + HEX_WEB / 2 - 0.5),   # 0.5 mm inside the webs round the column: adds nothing visible
     grow=1.0,                                     # 1 mm flange: 1.5 mm walls to the neighbouring cells
     screws=(),
-    windows=(hex_outline(HEX_AF - 0.1, dz=HEX_PITCH), hex_outline(HEX_AF - 0.1, dz=-HEX_PITCH)))
+    windows=tuple((lambda dz: lambda g: _hex_cell(button_centre()[0], button_centre()[1] + dz, g - 0.05))(dz)
+                  for dz in (HEX_PITCH, -HEX_PITCH)))
+
+
+def _hex_centres():
+    """(i, j, y, z) of every cell on and round the cover (column i, row j)."""
+    yf, zc = button_centre()
+    for i in range(-int((yf - Y_L) / HEX_COL) - 3, int((Y_R - yf) / HEX_COL) + 4):
+        for j in range(int((Z_BOT - zc) / HEX_PITCH) - 3, int((Z_TOP - zc) / HEX_PITCH) + 4):
+            yield i, j, yf + i * HEX_COL, zc + j * HEX_PITCH + (HEX_PITCH / 2 if i % 2 else 0.0)
+
+
+def _hex_tiles():
+    """Seams along the middle of the webs (every cell's zone belongs to one
+    tile). The vertical seam winds up the centre column, round each cell's
+    right and left side in turn (across the flats between them), so it stays
+    on the middle; each z seam runs over the top of the highest cell below it
+    in every column. Glue faces: half a web (1.25 mm) each side."""
+    yf, _ = button_centre()
+    rs, h = HEX_R * HEX_STRETCH, HEX_PITCH / 2
+    cells = list(_hex_centres())
+    i0 = round((SEAM_Y - yf) / HEX_COL)
+    path = []
+    for n, (_, _, y, z) in enumerate(sorted((c for c in cells if c[0] == i0), key=lambda c: c[3])):
+        side = 1 if n % 2 == 0 else -1
+        path += [(y + side * rs / 2, z - h), (y + side * rs, z), (y + side * rs / 2, z + h)]
+    left = make_face(Polyline(*path, (Y_L - 60, path[-1][1]), (Y_L - 60, path[0][1]), close=True))
+    lowers = []
+    for zseam in FRONT_SPLIT_Z:
+        top = []
+        for i in sorted({c[0] for c in cells}):
+            y = yf + i * HEX_COL
+            zt = max(c[3] for c in cells if c[0] == i and c[3] < zseam) + h      # top of the highest cell below the seam
+            top += [(y - rs / 2, zt), (y + rs / 2, zt)]
+        lowers.append(make_face(Polyline(*top, (top[-1][0], Z_BOT - 60), (top[0][0], Z_BOT - 60), close=True)))
+    return _tiles_from(left, lowers)
 
 
 def _hex_face(zone):
-    """Flat-top hex holes on a grid with a cell on the button: every cell
-    through, the button's cell left solid here (its guide makes it a cell
-    again); the seam bands cut straight through."""
-    yf, zc = button_centre()
-    r = HEX_AF / 3 ** 0.5
-    through = []
-    for i in range(-int((yf - Y_L) / HEX_COL) - 2, int((Y_R - yf) / HEX_COL) + 3):
-        y = yf + i * HEX_COL
-        for j in range(-int((zc - Z_BOT) / HEX_PITCH) - 2, int((Z_TOP - zc) / HEX_PITCH) + 3):
-            z = zc + j * HEX_PITCH + (HEX_PITCH / 2 if i % 2 else 0.0)
-            if i == 0 and j == 0:
-                continue
-            through.append(make_face(Polyline(*[(y + r * math.cos(math.radians(60 * k)), z + r * math.sin(math.radians(60 * k)))
-                                                for k in range(6)], close=True)))
-    return zone - _clip_cells(through)
+    """Every cell through, the button's cell left solid here (its guide makes
+    it a cell again); cells at the frame cut off there."""
+    cells = [_hex_cell(y, z) for i, j, y, z in _hex_centres() if (i, j) != (0, 0)
+             and Y_L - HEX_COL < y < Y_R + HEX_COL and Z_BOT - HEX_PITCH < z < Z_TOP + HEX_PITCH]
+    return zone - _clip_cells(cells, y_band=False, z_band=False)
 
 
 # --- slots: the slanted slots of the top / bottom / side vents ----------------
@@ -347,6 +403,11 @@ def _slots_seam():
         pts += [(yb, v - SEAM_W / 2), (yb, v), (yb + SLOT_SLANT, v + SLOT_H), (yb + SLOT_SLANT, v + SLOT_H + SEAM_W / 2)]
     pts += [(Y_L - 50, pts[-1][1]), (Y_L - 50, pts[0][1])]
     return make_face(Polyline(*pts, close=True))
+
+
+def _slots_tiles():
+    """Zigzag vertical seam; the z seams are straight, in the row webs."""
+    return _tiles_from(_slots_seam(), [_rect(Y_L - 60, Z_BOT - 60, Y_R + 60, z) for z in FRONT_SPLIT_Z])
 
 
 def _slots_finish(cover):
@@ -442,8 +503,8 @@ def _facets_finish(cover):
 
 COVER_DESIGNS = {
     "fins": CoverDesign(_fins_face, _fins_finish, SLIM_BUTTON),
-    "hex": CoverDesign(_hex_face, _grooved_seams, HEX_BUTTON),
-    "slots": CoverDesign(_slots_face, _slots_finish, SLOT_BUTTON, _slots_seam),
+    "hex": CoverDesign(_hex_face, lambda c: c, HEX_BUTTON, _hex_tiles),
+    "slots": CoverDesign(_slots_face, _slots_finish, SLOT_BUTTON, _slots_tiles),
     "facets": CoverDesign(_facets_face, _facets_finish, POINTED_BUTTON),
 }
 
@@ -478,15 +539,15 @@ def front_cover(design=None):
     for w in d.button.windows:                                # lit windows: holes for the inserts (0.05 clearance)
         cover -= _yz_prism(w(0.05), X_F - 1, COVER_BACK + 1)
     cover = d.finish(cover)
-    if d.seam is None:
+    if d.tiles is None:
         out = split("front_cover", cover, ys=[SEAM_Y], zs=FRONT_SPLIT_Z)   # y: centre of the case; z on the seams
-    else:                                                     # the design's own vertical seam, then the z seams
-        left = _yz_prism(d.seam(), X_F - 20, 20)
+    else:                                                     # the design's own seams
         out = {}
-        for half in (cover & left, cover - left):
-            for p in split("front_cover", half, zs=FRONT_SPLIT_Z).values():
-                p.label = f"front_cover_{len(out) + 1}"
-                out[p.label] = p
+        for f in d.tiles():
+            p = cover & _yz_prism(f, X_F - 20, 20)
+            if p is None or p.volume < 1:
+                continue
+            out.update(one(f"front_cover_{len(out) + 1}", p))
     core, sleeve = button_plunger(d.button)
     if d.button.windows:                                      # the LEDs light the windows: the plunger is one opaque part
         out.update(one("power_button", core + sleeve))
