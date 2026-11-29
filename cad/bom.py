@@ -71,11 +71,11 @@ def _frame_joints(frame):
 
 
 def material(name):
-    if name.startswith(("foot_pad_", "gpu_support_pad_", "floor_cover_pad_")):
+    if name.startswith(("foot_pad_", "gpu_rest_liner", "floor_cover_pad_")):
         return "TPU black"
     if name.startswith("light_"):
         return "PETG translucent green"
-    if name.startswith(("tray_strip_", "gpu_support_pillar", "gpu_support_cradle")):
+    if name.startswith(("tray_strip_",)):
         return "PETG neon green"
     if name in ("power_button_sleeve", "power_button"):
         return "PETG black"
@@ -91,7 +91,7 @@ MODULES = [("Front plate", ("mesh_cover_front", "button_switch_holder")),
            ("Base", ("bottom_plate", "foot", "floor_plate", "floor_cover", "floor_beam")),
            ("Sled", ("tray_",)),
            ("Fan brackets", ("bracket_",)),
-           ("Interior", ("psu_", "gpu_support", "cover_top_tray", "cable_board"))]
+           ("Interior", ("psu_", "gpu_rest", "cover_top_tray", "cable_board"))]
 
 
 def build(printed, frame, cut):
@@ -133,6 +133,7 @@ def build(printed, frame, cut):
     m5("bh", "rail cover (top tray rail)", P.COVER_T, len(shell.RAIL_COVER_X))
     m5("bh", "sled (tray posts)", P.TRAY_T, len(PR.SLED_FIX))
     m5("bh", "cable board (tray posts' left faces)", shell.CB_T, len(shell.CB_SCREWS))
+    m5("bh", "GPU rest (front face of post_tray_front, in counterbores)", 8.0, len(shell.GPU_REST_BOLT_DZ))
     m5("bh", "earth bond (ring terminal)", 1.5, 1)
     m5("cs", "left panel", P.PANEL_SIDE, len(E.LEFT_SCREWS))
     m5("cs", "carry grip cup (up into the top left rail)", P.FRAME_H - P.PROFILE - E.GRIP_Z[1], len(E.GRIP_SCREWS_X))
@@ -158,8 +159,7 @@ def build(printed, frame, cut):
     b.add(os_, "M3 × 6 button head, ISO 7380, black", 2, "power button: switch holder", "button_holder_screw_")
     b.add(os_, "M3 × 6 countersunk, ISO 10642", len(PR.LEDGE_SCREWS), "sled: floor-cover ledge")
     b.add(os_, "M3 × 12 button head", len(E.BASE_CRADLE_SCREWS), "floor tile's left band into the PSU cradle")
-    b.add(os_, "M4 × 10 button head", len(shell.GPU_PILLAR_BOLTS), "GPU support pillar into the floor beam (the hole allows 10)")
-    b.add(os_, "M6 × 20 socket head", 1, "GPU support cradle adjuster")
+    b.add(os_, "M4 × 20 button head", 1, "GPU rest: saddle adjuster (from below)")
     b.add(os_, "M2 × 6 countersunk self-tapping, DIN 7982", 2, "power button: retainer into the island", "button_screw_")
     b.add(os_, "6-32 UNC × 3/8\" countersunk", len(E.PSU_HOLES_UV), "PSU into the PSU bracket (5 mm plate)")
     n140 = len([n for n, *_ in BR.bracket_placements() if not n.startswith("bracket_rad")])
@@ -177,8 +177,7 @@ def build(printed, frame, cut):
     b.add(ins, f"M3 heat-set insert, short (Ø{P.INSERT_M3_D:.0f} hole, ≤ {P.INSERT_M3S_L:.0f} mm)",
           sum(len(v) for v in PR.STRIP_SCREW_Z.values()) + len(PR.LEDGE_SCREWS), "sled (grommet strips, ledge)")
     b.add(ins, f"M3 heat-set insert, short (Ø{P.INSERT_M3_D:.0f} hole, ≤ {P.INSERT_M3S_L:.0f} mm)", 2, "power button: switch holder")
-    b.add(ins, "M4 heat-set insert (Ø5.6 hole, 8 mm)", len(shell.GPU_PILLAR_BOLTS), "floor beam (GPU support pillar)")
-    b.add(ins, "M6 heat-set insert (Ø8 hole, 12 mm)", 1, "GPU support pillar top (adjuster)")
+    b.add(ins, "M4 heat-set insert (Ø5.6 hole, 8 mm)", 1, "GPU rest saddle")
     b.add(ins, f"Steel dowel pin Ø{E.DOWEL_D:.0f} × {E.DOWEL_L:.0f}", len(E.FRONT_DOWELS), "front plate seams", "dowel_front_")
     b.add(ins, f"Steel dowel pin Ø{E.DOWEL_D:.0f} × {E.DOWEL_L:.0f}", len(E.BASE_DOWELS), "floor tile seams", "dowel_base_")
     b.add(ins, f"Steel dowel pin Ø{E.DOWEL_D:.0f} × {E.DOWEL_L:.0f}", len(E.LEFT_DOWELS), "left panel seams", "dowel_left_")

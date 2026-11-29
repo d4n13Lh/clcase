@@ -1,7 +1,7 @@
 """Shared helpers, interior mounts and bought hardware, in frame coordinates.
 
 Used by the build: the helpers (box, cyl, slots, split, one), the GPU bay
-geometry (GPU_BAY_Y0, gpu_pcb_y, ...), psu_supports, gpu_support, sleeves,
+geometry (GPU_BAY_Y0, gpu_pcb_y, ...), psu_supports, gpu_rest, sleeves,
 rail_covers and hardware (switch, dowels, magnets, LED strips, GPU screws,
 riser envelopes).
 
@@ -387,57 +387,60 @@ def cable_hubs():
     return out
 
 
-# GPU front support: pillar on the floor beam (exterior.floor_covers), in front of floor fan 1
-GPU_PILLAR_X = (108.0, 128.0)
-_GPU_YC = gpu_pcb_y() - P.CEM_BR_T[0] + P.GPU_NOW[2] / 2
-GPU_PILLAR_BOLTS = [(x, _GPU_YC + dy) for x in (GPU_PILLAR_X[0] - 3, GPU_PILLAR_X[1] - 3) for dy in (-14.5, 14.5)]
+# GPU rest: under the card's bottom edge near its front, bolted into the front face of
+# post_tray_front behind the lower tray strip, the arm through the strip's GPU window
+GPU_REST_X = (158.0, P.TRAY_POST_FRONT_X)    # base block: front face (counterbores) .. on the post's front face
+GPU_REST_Y = (92.0, 107.0)                   # base block (clear of the strip's lap flange, y 107.5)
+GPU_REST_ARM_X = (158.0, 171.5)              # neck / arm, in the strip's window (x 151..172)
+GPU_REST_ARM = (20.0, 30.0, 186.0)           # arm height, root height (through the window), tip y
+GPU_REST_SADDLE = (160.5, 169.5, 174.0, 183.0)   # saddle body x0, x1, y0, y1 (square: it can't turn)
+GPU_REST_TRAVEL = (4.0, 14.0)                # saddle top above the arm top (M4 adjuster from below)
+GPU_REST_LINER = 2.0
+GPU_REST_BOLT_DZ = (-4.0, 34.0)              # 2 x M5 into the post's front slot, from the root's bottom
 
 
-def gpu_pillar_foot(grow=0.0, z0=P.MAIN_FLOOR_Z - 2, z1=P.MAIN_FLOOR_Z + 3):
-    px0, px1 = GPU_PILLAR_X
-    return box(px0 - 6 - grow, _GPU_YC - 18 - grow, z0, px1 + 1 + grow, _GPU_YC + 18 + grow, z1)
+def gpu_rest_z0(card_h=P.GPU_NOW[1]):
+    """Arm bottom (root bottom) for a card of height card_h: saddle at mid-travel."""
+    s = sum(GPU_REST_TRAVEL) / 2
+    return P.GPU_EDGE_Z - card_h - GPU_REST_LINER - s - GPU_REST_ARM[0]
 
 
-def gpu_support():
-    """Front support under the card's bottom edge: a pillar standing on the
-    floor beam (4 x M4 into inserts; the beam is bolted to the tray rail and
-    the right bottom rail), through a cut-out in floor cover 1, and a cradle
-    with TPU liners on top. Cards from ~316 mm reach it. The cradle slides on
-    the pillar (square fit, no rotation) and is set by an M6 screw into an
-    insert in the pillar top (3 mm travel), so it only touches the card; the
-    liners hold it sideways for transport. Other card thicknesses: new liners
-    (or cradle)."""
-    y0, y1 = gpu_pcb_y() - P.CEM_BR_T[0], gpu_pcb_y() - P.CEM_BR_T[0] + P.GPU_NOW[2]
-    yc, zb = _GPU_YC, P.GPU_EDGE_Z - P.GPU_NOW[1]                              # under the card's bottom edge
-    px0, px1 = GPU_PILLAR_X
-    py0, py1 = yc - 10, yc + 10
-    x0, x1 = px0 - 4, px1 + 4                   # cradle
-    lin, lip = 3.0, 4.0
-    cradle = box(x0, y0 - lin - lip, zb - 9, x1, y1 + lin + lip, zb + 12)
-    cradle -= box(x0 - 1, y0 - lin, zb - 3, x1 + 1, y1 + lin, zb + 13)
-    cradle += box(px0 - 3.3, py0 - 3.3, zb - 24, px1 + 3.3, py1 + 3.3, zb - 9)
-    cradle -= box(px0 - 0.3, py0 - 0.3, zb - 25, px1 + 0.3, py1 + 0.3, zb - 8.99)
-    cradle -= cyl("z", ((px0 + px1) / 2, yc, zb - 6), 3.3, 8)                # M6 adjuster
-    floor = P.MAIN_FLOOR_Z - 2                                                 # top of the floor beam
-    pillar = box(px0, py0, floor, px1, py1, zb - 12) + gpu_pillar_foot()
-    pillar -= cyl("z", ((px0 + px1) / 2, yc, zb - 12 - 6), 4.0, 12.1)          # M6 heat-set insert
-    for x, y in GPU_PILLAR_BOLTS:
-        pillar -= cyl("z", (x, y, floor + 2.5), 2.25, 6)                       # M4
-        pillar -= cyl("z", (x, y, floor + 5 - 1.5 + 0.01), 4.0, 3.0)           # head
-    pads = [box(x0, y0, zb - 3, x1, y1, zb), box(x0, y0 - lin, zb - 3, x1, y0, zb + 12), box(x0, y1, zb - 3, x1, y1 + lin, zb + 12)]
-    xm = (x0 + x1) / 2                                                         # press-in pegs into the cradle (floor / lips)
-    pegs = [[cyl("z", (x, yc, zb - 4.25), 1.5, 2.5) for x in (x0 + 7, x1 - 7)],
-            [cyl("y", (xm, y0 - lin - 1.25, zb + 5), 1.5, 2.5)],
-            [cyl("y", (xm, y1 + lin + 1.25, zb + 5), 1.5, 2.5)]]
-    for i, (pd, pg) in enumerate(zip(pads, pegs)):
-        for g in pg:
-            pd += g
-            cradle -= g
-        pads[i] = pd
-    out = one("gpu_support_pillar", pillar, ACCENT)
-    out.update(one("gpu_support_cradle", cradle, ACCENT))
-    for i, pd in enumerate(pads):
-        out.update(one(f"gpu_support_pad_{i+1}", pd, TPU))
+def gpu_rest(card_h=P.GPU_NOW[1]):
+    """GPU rest (PETG-CF): carries the card's bottom edge (backplate side) near its
+    front, about 255 mm in front of the bracket; cards from ~260 mm reach it. A
+    base block behind the lower tray strip and the sled tile lies on the front
+    face of post_tray_front: 2 x M5 in counterbores into T-nuts in that face's
+    slot, which runs the full height, so the rest is clamped at the card's height
+    (the top of the window, z 180..234: cards 120..150 mm tall). The arm leaves through the
+    strip's GPU window (printed.STRIP_GPU_WINDOW; cables pass beside it) to a
+    square saddle (M4 x 20 from below into an insert, 10 mm travel) with a TPU
+    liner. The strip carries no load. It comes off (2 x M5) before the sled is
+    slid out. Prints on its front face: the arm lies in the layers."""
+    x0, x1 = GPU_REST_X
+    y0, y1 = GPU_REST_Y
+    ax0, ax1 = GPU_REST_ARM_X
+    ah, rh, tip = GPU_REST_ARM
+    z0 = gpu_rest_z0(card_h)
+    at = z0 + ah                                                              # arm top
+    r = box(x0, y0, z0 - 10, x1, y1, z0 + rh + 10)                            # base block
+    r += box(ax0, y0, z0, ax1, tip, at)                                       # arm
+    r += box(ax0, y0, z0, ax1, 128.0, z0 + rh)                                # root, through the window
+    for dz in GPU_REST_BOLT_DZ:
+        r -= cyl("x", (x0 + 16, 100.0, z0 + dz), P.M5_CLEAR / 2, x1 - x0 + 2)
+        r -= cyl("x", (x0 + 12 - 0.01, 100.0, z0 + dz), 5.3, 24.02)           # counterbore, 8 mm left to the post
+    sx0, sx1, sy0, sy1 = GPU_REST_SADDLE
+    lo, hi = GPU_REST_TRAVEL
+    r -= box(sx0 - 0.2, sy0 - 0.2, at - (20 - lo) - 0.5, sx1 + 0.2, sy1 + 0.2, at + 1)   # saddle pocket
+    r -= cyl("z", ((sx0 + sx1) / 2, (sy0 + sy1) / 2, z0 + 2), 2.25, 6)        # M4 adjuster
+    top = P.GPU_EDGE_Z - card_h - GPU_REST_LINER                              # saddle top (liner under the card)
+    cap = (sx0 - 1.5, sy0 - 2.0, sx1 + 1.5, sy1 + 1.0)
+    saddle = box(sx0, sy0, top - 20, sx1, sy1, top - 2) + box(cap[0], cap[1], top - 2, cap[2], cap[3], top)
+    saddle -= cyl("z", ((sx0 + sx1) / 2, (sy0 + sy1) / 2, top - 20 + 4.0), 2.8, 8.0)   # M4 insert
+    saddle -= cyl("z", ((sx0 + sx1) / 2, (sy0 + sy1) / 2, top - 20 + 8.5), 2.1, 17.0)                # screw room
+    liner = box(cap[0], cap[1], top, cap[2], cap[3], top + GPU_REST_LINER)
+    out = one("gpu_rest", r)
+    out.update(one("gpu_rest_saddle", saddle))
+    out.update(one("gpu_rest_liner", liner, TPU))
     return out
 
 

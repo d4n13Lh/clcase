@@ -24,7 +24,7 @@ from cad.printed import SLED_FIX, SLED_LIFT, SLED_SLIDE, sled_hardware  # noqa: 
 
 MOVING = ("tray_", "motherboard", "io_shield", "standoff", "dowel_tray")
 REMOVED = ("window_bezel", "acrylic_window", "light_window", "dowel_window", "win_magnet_bezel",
-           "gpu_now", "gpu_carrier", "gpu_slot_cover", "riser_", "gpu_support",
+           "gpu_now", "gpu_carrier", "gpu_slot_cover", "riser_", "gpu_rest",
            "floor_cover_1", "floor_cover_2", "floor_cover_pad", "pump", "aio_tube")   # pump parked on its tubes
 
 

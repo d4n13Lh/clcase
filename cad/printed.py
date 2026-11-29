@@ -69,7 +69,21 @@ LEDGE_Z = (P.MAIN_FLOOR_Z - 4.5, P.MAIN_FLOOR_Z - 2.0, P.MAIN_FLOOR_Z + 5.0)    
 LEDGE_SCREWS = (210.0, 300.0, 400.0)
 LEDGE_SCREW_Z = 31.5
 # grommet strips: 3 x M3 each, through their flange into short inserts in the tile's front edge
-STRIP_SCREW_Z = {"lower": (55.0, 135.0, 215.0), "upper": (265.0, 338.0, 411.0)}
+STRIP_SCREW_Z = {"lower": (55.0, 135.0, 168.0), "upper": (265.0, 338.0, 411.0)}   # lower top screw under the GPU window
+# cable slots: two equal ones per strip, 20 mm apart (x TRAY_STRIP_X0+6 .. TRAY_X0-6). The lower strip's
+# upper slot is also the GPU window: it ends at z 234, so its top part is where cards 120..150 mm tall have
+# their bottom edge; the GPU rest (shell.gpu_rest) passes through there at the card's height, cables beside it
+STRIP_SLOT_GAP = 20.0
+STRIP_GPU_TOP = 234.0
+
+
+def _two_slots(z_a, z_b, gap=STRIP_SLOT_GAP):
+    h = (z_b - z_a - gap) / 2
+    return ((z_a, z_a + h), (z_b - h, z_b))
+
+
+STRIP_SLOTS = {"lower": _two_slots(P.MAIN_FLOOR_Z + 25, STRIP_GPU_TOP), "upper": _two_slots(265.0, 421.0)}
+STRIP_GPU_WINDOW = STRIP_SLOTS["lower"][1]
 
 
 def _y_cyl(x, y, z, r, length):
@@ -179,11 +193,9 @@ def motherboard_tray():
         strip += flange
         for z in STRIP_SCREW_Z[key]:
             strip -= _y_cyl(x0 + 5, y0 - 4, z, 1.7, 6)
-        # cable slots (24-pin, front panel, fans): two per strip
-        gap, z_a, z_b = 20.0, za + 25, zb - 15
-        slot_h = (z_b - z_a - gap) / 2
-        for z in (z_a, z_a + slot_h + gap):
-            strip -= Pos(P.TRAY_STRIP_X0 + 6, y0 - 1, z) * Box(x0 - P.TRAY_STRIP_X0 - 12, t + 2, slot_h, align=MIN3)
+        # cable slots (24-pin, front panel, fans, GPU power): two per strip, the lower strip's upper one the GPU window
+        for sa, sb in STRIP_SLOTS[key]:
+            strip -= Pos(P.TRAY_STRIP_X0 + 6, y0 - 1, sa) * Box(x0 - P.TRAY_STRIP_X0 - 12, t + 2, sb - sa, align=MIN3)
         parts[name] = strip
 
     for k, v in parts.items():

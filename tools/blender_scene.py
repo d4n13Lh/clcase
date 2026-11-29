@@ -98,7 +98,7 @@ MAT = {
 BOARD_MAT = {"motherboard_heatsinks": "mb_heatsink", "motherboard_trim": "mb_trim", "motherboard_metal": "mb_metal",
              "motherboard_connectors": "mb_plastic", "motherboard_caps": "mb_gold", "motherboard_led": "mb_led"}
 
-ACCENT_NAMES = ("tray_strip", "gpu_support_pillar", "gpu_support_cradle")
+ACCENT_NAMES = ("tray_strip",)
 
 
 # outer, mainly decorative printed parts (shown white); structural/internal
@@ -129,7 +129,7 @@ def classify(name):
         return "Hardware", "light"
     if n.startswith(ACCENT_NAMES):
         return "Case", "accent"
-    if n.startswith(("foot_", "gpu_support_pad", "floor_cover_pad")):
+    if n.startswith(("foot_", "gpu_rest_liner", "floor_cover_pad")):
         return "Case", "tpu"
     if n.startswith(("mesh_top", "mesh_front", "mesh_bottom")):
         return "Case", "mesh"
@@ -175,7 +175,7 @@ CASE_MODULES = [
     ("Rear panel", ("rear_panel", "psu_bracket", "gpu_carrier", "gpu_slot_cover")),
     ("Base", ("bottom_plate", "mesh_bottom", "foot_", "floor_plate", "floor_cover", "floor_beam", "dowel_base")),
     ("Sled", ("tray_", "dowel_tray")),
-    ("Interior", ("sleeve_", "psu_", "gpu_support", "cover_top_tray", "cover_left_bar", "cable_board")),
+    ("Interior", ("sleeve_", "psu_", "gpu_rest", "cover_top_tray", "cover_left_bar", "cable_board")),
 ]
 
 

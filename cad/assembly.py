@@ -90,7 +90,7 @@ def printed_parts(frame):
     for builder in (exterior.floor_plate, exterior.floor_covers, exterior.base_parts,
                     exterior.top_fan_plate, exterior.top_cover,
                     exterior.front_plate, covers.front_cover, exterior.left_panel, exterior.grip, exterior.window, exterior.rear_panel,
-                    shell.psu_supports, shell.gpu_support, shell.cable_board):
+                    shell.psu_supports, shell.gpu_rest, shell.cable_board):
         parts.update(builder())
     parts.update(brackets.brackets())
     parts.update(shell.rail_covers())
@@ -127,12 +127,13 @@ EXPECTED = {
     frozenset(("psu", "psu_cable_zone")),
     frozenset(("psu", "psu_max_zone")), frozenset(("psu_cable_zone", "psu_max_zone")),   # the current PSU and its cables inside the longest one
     # the cradle and its side liners hold the current card, inside the 4-slot envelope
-    frozenset(("gpu_space_360", "gpu_support_cradle")), frozenset(("gpu_space_360", "gpu_support_pad_2")),
-    frozenset(("gpu_space_360", "gpu_support_pad_3")),
+    # the GPU rest's saddle and liner carry the current card's bottom edge, inside the 150 mm space; its arm
+    # crosses the cable space under the card near the front (the power plugs sit further back on most cards)
+    frozenset(("gpu_space_360", "gpu_rest_saddle")), frozenset(("gpu_space_360", "gpu_rest_liner")),
+    frozenset(("gpu_cable_zone", "gpu_rest")), frozenset(("gpu_cable_zone", "gpu_rest_saddle")),
     frozenset(("gpu_space_360", "gpu_slot_cover_1")),   # blank in bay position 0, only with cards of <= 3 slots
     frozenset(("gpu_cable_zone", "pump")),              # GPU power cables turn sideways above the pump
     frozenset(("radiator", "radiator_fittings")),       # fittings sit on the tube tank
-    frozenset(("gpu_space_360", "gpu_support_pad_1")),  # support set for the current (140 mm) card, inside the 150 mm space
     frozenset(("gpu_space_360", "riser_path_zone")),    # the riser runs where a 4-slot card's backplate would be (<= 3 slots)
 }
 
@@ -142,7 +143,7 @@ NOT_PRINTED = ("acrylic_window",)            # filters are printed lattices now
 # Print orientation (STL export). Printed parts are mirrored by to_world first,
 # so "which face is down" is chosen by geometry, not by the design's y sign.
 STAND_X = ("left_panel_", "window_bezel_")   # stand on the front / rear edge: layer lines run like the front cover's
-OUTER_DOWN = ("top_cover_",)                 # flat on the outer (top) face
+OUTER_DOWN = ("top_cover_", "gpu_rest_saddle")   # flat on the outer (top) face
 SUPPORT_WARN = 30.0                          # cm²: listed in the report
 
 

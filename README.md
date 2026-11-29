@@ -20,7 +20,7 @@ Faceted "cyber" styling in black PETG-CF with neon green light lines, an inverte
 - **Exchangeable front cover in five designs** (fins, hex, slots, facets, cubes; the renders show the cubes): each brings its own lit power button at the same spot, its seams run through the pattern's webs, and the build compares open area, print support and the button's checks. Swap them in Blender with a tick.
 - **Neutral vents:** rounded 10 × 40 mm slots, straight-walled, on the top and the left panel, only where air moves (the rear gets its own design later).
 - **Carry grip** on the PSU side: your fingers curl round the top aluminium rail inside a printed cup, with a light line above it.
-- **Vertical GPU** in a printed carrier with a four-position slot bay (PCIe CEM geometry), bolted to two frame posts, plus a front support.
+- **Vertical GPU** in a printed carrier with a four-position slot bay (PCIe CEM geometry), bolted to two frame posts, plus a rest under its front that bolts into the tray post (no pillar).
 - **Window module:** 4 mm acrylic bonded into a printed ring; it sits on snap pegs and four magnet pairs. Tip it out and lift it off. Addressable 5 V COB LED strips in the frame's slots light the green lines.
 - **Designed for print and assembly:** M5 screws into T-nuts for anything on the frame, heat-set inserts plastic-to-plastic, steel dowels on every glued seam. Print orientations are chosen per part to keep supports to a minimum.
 - **Checked on every build:** collisions between all parts, nothing outside the outer hull, bed fit, support area per part, frame connectivity, and the sled's removal path.

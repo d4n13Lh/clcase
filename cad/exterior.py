@@ -972,27 +972,22 @@ def floor_covers():
     """Visible inner floor (2 mm, z 28..30) and the floor beam.
 
     The floor beam (PETG-CF) lies on the top faces of the tray rail and the
-    right bottom rail (4 x M5 into their top slots), with a web between them:
-    it carries the GPU support pillar (4 x M4 into inserts) and the covers'
+    right bottom rail (4 x M5 into their top slots) and carries the covers'
     front edge. The covers (one per floor fan, split between them, plus the
     front-left zone) rest on ribs on the rails' tops with pegs in the top
     slots, on the beam and, along the tray, on the sled's ledge strip
     (x 178..409, screwed to the lower tile); one TPU pad on floor fan 1's
     front corner bridges the gap between the beam and the ledge. They don't touch the fans otherwise and
-    lift out by hand (cover 1 around the pillar)."""
+    lift out by hand."""
     from .printed import LEDGE_X, LEDGE_Y
-    from .shell import GPU_PILLAR_BOLTS, gpu_pillar_foot
     z0, z1, rt = P.MAIN_FLOOR_Z - 2, P.MAIN_FLOOR_Z, S        # cover 28..30, rail tops 20
     out = {}
     bx0, bx1 = FLOOR_BEAM_X
     beam = box(bx0, P.TRAY_Y - S + 2, rt, bx1, W - 2, z0)
-    beam += box(100.0, P.TRAY_Y + 0.5, 6.0, bx1, W - S - 0.5, rt + 0.01)     # web between the rails, under the pillar
     for x in (65.0, 120.0):
         for y in (P.TRAY_Y - S / 2, W - S / 2):
             beam -= cyl("z", (x, y, (rt + z0) / 2), P.M5_CLEAR / 2, 10)
             beam -= cyl("z", (x, y, z0 - 1.5 + 0.01), 5.3, 3.0)
-    for x, y in GPU_PILLAR_BOLTS:
-        beam -= cyl("z", (x, y, z0 - 4.05 + 0.5), 2.8, 9.1)                  # M4 heat-set inserts
     out.update(one("floor_beam", beam))
 
     def pegs(part, pts, along):
@@ -1011,7 +1006,6 @@ def floor_covers():
     a = box(51.0, P.FAN_Y0, z0, COVER_SPLIT_X, W - 5, z1)
     a += box(bx1 + 0.5, W - 15, rt, COVER_SPLIT_X, W - 5, z0 + 0.01)        # rib on the right rail
     a = pegs(a, [(160.0, W - S / 2), (240.0, W - S / 2)], "x")
-    a -= gpu_pillar_foot(grow=0.5, z0=z0 - 1, z1=z1 + 1)
     b = box(COVER_SPLIT_X, P.FAN_Y0, z0, D - 2, W - 5, z1)
     b += box(COVER_SPLIT_X, W - 15, rt, D - S - 0.5, W - 5, z0 + 0.01)       # rib on the right rail
     b += box(D - S + 2, P.FAN_Y0, rt, D - 2, 234.0, z0 + 0.01)               # rib on the rear rail
