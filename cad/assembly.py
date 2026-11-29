@@ -67,6 +67,8 @@ def components():
     c["psu"] = block("psu", (P.PSU_L, P.PSU_H, P.PSU_W), (P.PSU_REAR_X - P.PSU_L, P.PROFILE, P.PROFILE), DARK)
     c["psu_cable_zone"] = block("psu_cable_zone", (P.PSU_CABLE_CLEAR, P.PSU_H - 20, P.PSU_W),
                                 (P.PSU_REAR_X - P.PSU_L - P.PSU_CABLE_CLEAR, P.PROFILE, P.PROFILE), ZONE + (0.25,))
+    c["psu_max_zone"] = block("psu_max_zone", (P.PSU_MAX_L, P.PSU_H, P.PSU_W),      # the longest PSU the bay must take
+                              (P.PSU_REAR_X - P.PSU_MAX_L, P.PROFILE, P.PROFILE), ZONE + (0.15,))
 
     for i in range(3):
         _fan(c, f"front_fan_{i+1}", P.FAN140, P.FAN140_T, "x",
@@ -111,7 +113,7 @@ def overlap(a, b):
 
 
 # envelopes and keep-out zones: only checked against real parts
-SOFT = {"gpu_space_360", "gpu_cable_zone", "psu_cable_zone", "riser_path_zone"}
+SOFT = {"gpu_space_360", "gpu_cable_zone", "psu_cable_zone", "psu_max_zone", "riser_path_zone"}
 BOARD_GROUP = ("motherboard", "io_shield", "pump")   # the board's bodies, its I/O and the pump on it: not checked against each other
 EXPECTED = {
     frozenset(("riser_male", "motherboard_metal")),      # the riser plugs into the board's x16 slot
@@ -123,6 +125,7 @@ EXPECTED = {
     frozenset(("gpu_now", "gpu_space_360")),
     frozenset(("gpu_now", "gpu_cable_zone")), frozenset(("gpu_space_360", "gpu_cable_zone")),
     frozenset(("psu", "psu_cable_zone")),
+    frozenset(("psu", "psu_max_zone")), frozenset(("psu_cable_zone", "psu_max_zone")),   # the current PSU and its cables inside the longest one
     # the cradle and its side liners hold the current card, inside the 4-slot envelope
     frozenset(("gpu_space_360", "gpu_support_cradle")), frozenset(("gpu_space_360", "gpu_support_pad_2")),
     frozenset(("gpu_space_360", "gpu_support_pad_3")),

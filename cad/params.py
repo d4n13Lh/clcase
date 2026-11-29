@@ -145,6 +145,7 @@ PSU_H = 86.0            # along Y, fan faces the left panel
 PSU_CABLE_CLEAR = 35.0  # modular connectors in front of the PSU
 PSU_REAR_X = 430.0      # PSU rear face flush with the frame rear; rear tray post starts above it
 PSU_RAIL_Z = 172.0      # short 2020 member above the PSU (y 20..110): PSU top stop + tray post base
+PSU_MAX_L = 220.0       # longest PSU the bay takes: front face at post_tray_front's rear face (x 210); keep-out zone psu_max_zone
 
 # --- Fans -------------------------------------------------------------------
 FAN140 = 140.0

@@ -46,7 +46,7 @@ SLED_FIX = [(P.TRAY_POST_FRONT_X + 10, 42.0),
             (P.TRAY_POST_FRONT_X + 10, _BOARD_TOP + 25), (P.TRAY_POST_FRONT_X + 10, SLED_Z1 - 11),
             (P.TRAY_POST_REAR_X + 10, _BOARD_TOP + 25), (P.TRAY_POST_REAR_X + 10, SLED_Z1 - 11)]
 RIB_D, RIB_D_PSU = 12.0, 3.5           # rib depth; shallow where the PSU sits behind the sled
-PSU_X0 = P.PSU_REAR_X - P.PSU_L - 2
+PSU_X0 = P.PSU_REAR_X - P.PSU_MAX_L - 2       # ribs shallow over the longest PSU's length (psu_max_zone), not just the current one
 PSU_Z1 = P.PROFILE + P.PSU_W + 4
 # ribs between the posts; slid 20 mm forward they still clear the front post
 _RX0, _RX1 = P.TRAY_POST_FRONT_X + P.PROFILE + 2 + SLED_SLIDE, P.TRAY_POST_REAR_X - 2

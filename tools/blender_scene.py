@@ -117,7 +117,7 @@ def classify(name):
         return "Frame", "alu"
     if n.startswith(("gpu_space",)):
         return "Envelopes", "space"
-    if "cable_zone" in n or n.startswith("riser_path"):
+    if "cable_zone" in n or n.startswith(("riser_path", "psu_max_zone")):
         return "Envelopes", "zone"
     if re.match(r"^(front|floor|top|rad)_fan_\d+(_ring)?(\.\d+)?$", n):     # fans only, not fan plates/tiles
         return "Hardware", "rgb" if "_ring" in n else "fan"

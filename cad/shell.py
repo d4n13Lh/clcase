@@ -263,7 +263,7 @@ def radiator_frame():
 # --- Interior mounts (used by the build) -------------------------------------
 
 # PSU cradle: captured by the frame (tongues in three rails' slots, no screws)
-CRADLE_X = (P.TRAY_POST_FRONT_X + P.PROFILE, D - S - 0.3)   # 210 .. 409.7: carries PSUs up to 220 mm (post_tray_front)
+CRADLE_X = (P.PSU_REAR_X - P.PSU_MAX_L, D - S - 0.3)       # 210 .. 409.7: carries PSUs up to PSU_MAX_L
 CRADLE_GAP = 0.3                                            # to each rail face
 CRADLE_TONGUE = (2.5, 5.6)                                  # into the slot from the rail face (past the 1.8 mm lip), height
 
