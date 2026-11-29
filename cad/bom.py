@@ -91,7 +91,7 @@ MODULES = [("Front plate", ("mesh_cover_front", "button_switch_holder")),
            ("Base", ("bottom_plate", "foot", "floor_plate", "floor_cover", "floor_beam")),
            ("Sled", ("tray_",)),
            ("Fan brackets", ("bracket_",)),
-           ("Interior", ("psu_", "gpu_support", "cover_top_tray"))]
+           ("Interior", ("psu_", "gpu_support", "cover_top_tray", "cable_board"))]
 
 
 def build(printed, frame, cut):
@@ -133,6 +133,7 @@ def build(printed, frame, cut):
     m5("bh", "fan brackets (one each)", BR.BR_T - 3.0, len(BR.bracket_placements()))
     m5("bh", "rail cover (top tray rail)", P.COVER_T, len(shell.RAIL_COVER_X))
     m5("bh", "sled (tray posts)", P.TRAY_T, len(PR.SLED_FIX))
+    m5("bh", "cable board (tray posts' left faces)", shell.CB_T, len(shell.CB_SCREWS))
     m5("bh", "earth bond (ring terminal)", 1.5, 1)
     m5("cs", "left panel", P.PANEL_SIDE, len(E.LEFT_SCREWS))
     m5("cs", "carry grip cup (up into the top left rail)", P.FRAME_H - P.PROFILE - E.GRIP_Z[1], len(E.GRIP_SCREWS_X))
@@ -218,8 +219,11 @@ def build(printed, frame, cut):
     b.add(el, "140 mm RGB PWM fan (same model as the existing six)", n140 - 6, f"{n140} needed, 6 owned")
     b.add(el, "PCIe 4.0+ riser cable (PCIe 5.0 preferred)", 1, "vertical GPU", "riser_", modelled=3,
           note="to choose (§8): ~136 mm + bends; modelled as be quiet! Riser Cable 5.0 envelopes")
-    b.add(el, "PWM fan hub / splitters and ARGB hub", 1, f"{n140 + nrad} fans + pump on the board's headers", unit="set",
-          note="to size against the board's headers")
+    b.add(el, "PWM fan hub, 10 ports, SATA-powered (e.g. ARCTIC Case Fan Hub, 86 × 56 × 14 mm)", 1,
+          f"cable board: {n140 + nrad} fans on one PWM header (the pump on its own)", "fan_hub",
+          note="a hub up to ~90 × 57 mm fits the bay; the strap holds smaller ones")
+    b.add(el, "ARGB hub, 5 V 3-pin, 10 ports, SATA-powered (e.g. Delock 64128, 90 × 48 × 16 mm)", 1,
+          "cable board: fan rings and light lines on one ARGB header", "argb_hub")
 
     # --- window
     wd = "Window"
@@ -246,6 +250,8 @@ def build(printed, frame, cut):
                   unit="kg", note="the slicer gives the real figure after the test prints")
     glued = [f"fin cover ({sum(1 for n in printed if n.startswith('front_cover_'))} tiles)", "sled tiles",
              f"window ring ({sum(1 for n in printed if n.startswith('window_bezel_'))} pieces)", "light-line inserts"]
+    b.add(cs, "Hook-and-loop strap 20 × 200 mm", len(shell.CB_HUBS), "cable board: the hubs")
+    b.add(cs, "Hook-and-loop cable ties 12 mm and zip ties ≤ 4.8 mm", 1, "cable board tie slots, cable runs", unit="set")
     b.add(cs, "Hook-up wire (AWG 24-26) and heat-shrink", 1, "power button (switch, 2 LEDs), LED strip joints", unit="set")
     b.add(cs, "Glue for PETG-CF seams (2-part epoxy or similar)", 1, ", ".join(glued), unit="set", note="type to choose (test with T06)")
 

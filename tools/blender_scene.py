@@ -148,7 +148,7 @@ def classify(name):
         return "Hardware", "gpu"
     if n.startswith("radiator") and "frame" not in n:
         return "Hardware", "rad"
-    if n.startswith(("pump", "power_switch")) or re.match(r"^psu(\.\d+)?$", n):         # the PSU itself, not its printed bracket / cradle
+    if n.startswith(("pump", "power_switch", "fan_hub", "argb_hub")) or re.match(r"^psu(\.\d+)?$", n):         # the PSU itself, not its printed bracket / cradle
         return "Hardware", "dark"
     if n.endswith("_steel") or n.startswith(("front_io_module", "button_screw", "button_holder_screw", "gpu_screw", "win_magnet")):
         return "Hardware", "steel"
@@ -175,7 +175,7 @@ CASE_MODULES = [
     ("Rear panel", ("rear_panel", "psu_bracket", "gpu_carrier", "gpu_slot_cover")),
     ("Base", ("bottom_plate", "mesh_bottom", "foot_", "floor_plate", "floor_cover", "floor_beam", "dowel_base")),
     ("Sled", ("tray_", "dowel_tray")),
-    ("Interior", ("sleeve_", "psu_", "gpu_support", "cover_top_tray", "cover_left_bar")),
+    ("Interior", ("sleeve_", "psu_", "gpu_support", "cover_top_tray", "cover_left_bar", "cable_board")),
 ]
 
 
@@ -211,6 +211,7 @@ HARDWARE_GROUPS = [
     ("Floor fans", ("floor_fan",)),
     ("Top fans", ("top_fan",)),
     ("LED strips", ("led_strip",)),
+    ("Hubs", ("fan_hub", "argb_hub")),
     ("Small parts", ("win_magnet", "power_switch", "power_led", "button_screw", "button_holder_screw", "front_io_module")),
 ]
 _hw_groups = {}

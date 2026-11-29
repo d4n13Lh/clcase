@@ -56,6 +56,11 @@ SLED_RIBS = ([(_RX0, z, _RX1, z + 3) for z in (SLED_Z0, 70.0, 230.0, 300.0, _BOA
 SEAM_DOWEL = (4.0, 20.0)
 SEAM_DOWEL_X = (_RX0 + 6, 290.0, 347.0, _RX1 - 6)
 SEAM_BOSS = 12.0
+# vents in the upper tile's free band above the board: 2 rows of 3 slots (the
+# case's 10 x 40 mm vents) between the two top ribs, the middle rib (x 345.5..348.5)
+# in a normal 8 mm gap: air from the pocket above the PSU to the top exhaust fans
+_VZ = (_BOARD_TOP + 33 + 2, SLED_Z1 - 5 - 2)           # 2 mm clear of the top ribs
+SLED_VENTS = [(347.0 - 4 - 88, _VZ[0], 347.0 - 4, _VZ[1]), (347.0 + 4, _VZ[0], 347.0 + 4 + 40, _VZ[1])]
 # floor-cover ledge: a separate L strip screwed to the lower tile's board face
 # (3 x M3 x 6 countersunk into short inserts); shelf just above the floor fans
 LEDGE_X = (P.TRAY_X0 + 0.5, P.FRAME_D - P.PROFILE - 1.0)
@@ -151,6 +156,8 @@ def motherboard_tray():
     for k in parts:
         for c in cuts:
             parts[k] = parts[k] - c
+    from .exterior import vent_slots
+    parts["tray_upper"] -= vent_slots(SLED_VENTS, y0 - 1, y0 + t + 1, axis="y", along="u")
 
     # floor-cover ledge (L: flange on the tile's board face, shelf under the covers' edge)
     lx0, lx1 = LEDGE_X

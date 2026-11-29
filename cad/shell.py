@@ -294,6 +294,88 @@ def psu_supports():
 PSU_PAD_PEGS = [(275.0, 58.0), (335.0, 58.0), (390.0, 58.0)]
 
 
+# --- Cable board: above the PSU, on the tray posts' left faces ------------------
+# A 4 mm plate across post_tray_front and post_tray_rear (x 190..428.2), its back
+# flat on their left faces (y 90), from the PSU rail's top face (z 192: its rear
+# corner sits on the rail) up to z 360, below the sled's header pass-through and
+# vents (their air passes over its top edge). 4 x M5 button heads into drop-in
+# T-nuts in the posts' left slots. On its face (toward the left panel): two hub
+# bays (PWM fan hub, ARGB hub, standing), each located by 4 corner stops and held by
+# a 20 mm hook-and-loop strap through a slot pair above and below it (the long
+# sides stay free for the plugs); round them a plain grid of 5 x 16 mm slots for
+# zip ties and 12 mm hook-and-loop cable ties. Prints back face down.
+CB_X = (P.TRAY_POST_FRONT_X, P.TRAY_POST_REAR_X + P.PROFILE)      # 190 .. 428.2
+CB_Z = (P.PSU_RAIL_Z + P.PROFILE, 360.0)                           # 192 .. 360
+CB_T = 4.0
+CB_Y = (P.TRAY_Y - P.PROFILE - CB_T, P.TRAY_Y - P.PROFILE)        # 86 .. 90
+CB_SCREWS = [(x + P.PROFILE / 2, z) for x in (P.TRAY_POST_FRONT_X, P.TRAY_POST_REAR_X) for z in (CB_Z[0] + 10, CB_Z[1] - 10)]
+CB_HUBS = {"fan_hub": (55.6, 86.3, 14.3),     # ARCTIC Case Fan Hub (10 x PWM, SATA): x x z x thickness, standing
+           "argb_hub": (48.0, 90.0, 16.0)}    # Delock 64128 (10 x ARGB, SATA)
+CB_HUB_CLEAR, CB_HUB_GAP, CB_HUB_ZC = 0.5, 12.0, 300.0
+CB_STOP = (10.0, 2.5, 5.0)                    # corner stop: leg, wall, height
+CB_STRAP = (22.0, 4.0, 2.0)                   # strap slot: length, width, gap to the bay
+CB_TIE = (5.0, 16.0, 15.0, 28.0)              # tie slot: width, length (along z), column / row pitch
+
+
+def cable_hub_bays():
+    """{hub: (x0, z0, x1, z1)} bay (hub + clearance), side by side about the screws' middle."""
+    ws = [w + 2 * CB_HUB_CLEAR for w, _, _ in CB_HUBS.values()]
+    x = (CB_SCREWS[0][0] + CB_SCREWS[-1][0]) / 2 - (sum(ws) + CB_HUB_GAP * (len(ws) - 1)) / 2
+    out = {}
+    for (name, (w, h, _)), bw in zip(CB_HUBS.items(), ws):
+        bh = h + 2 * CB_HUB_CLEAR
+        out[name] = (x, CB_HUB_ZC - bh / 2, x + bw, CB_HUB_ZC + bh / 2)
+        x += bw + CB_HUB_GAP
+    return out
+
+
+def cable_board():
+    from build123d import SlotOverall, extrude
+    (x0, x1), (z0, z1), (y0, y1) = CB_X, CB_Z, CB_Y
+    p = box(x0, y0, z0, x1, y1, z1)
+    keep = [(sx - 9, sz - 9, sx + 9, sz + 9) for sx, sz in CB_SCREWS]     # no tie slots there
+    ls, ws, gs = CB_STRAP
+    leg, wall, ht = CB_STOP
+    for bx0, bz0, bx1, bz1 in cable_hub_bays().values():
+        for cx, sx in ((bx0, 1), (bx1, -1)):                              # corner stops (L), outside the bay
+            for cz, sz in ((bz0, 1), (bz1, -1)):
+                ox, oz = cx - (wall if sx > 0 else 0), cz - (wall if sz > 0 else 0)
+                p += box(min(ox, ox + sx * (leg + wall)), y0 - ht, oz, max(ox, ox + sx * (leg + wall)), y0 + 0.01, oz + wall)
+                p += box(ox, y0 - ht, min(oz, oz + sz * (leg + wall)), ox + wall, y0 + 0.01, max(oz, oz + sz * (leg + wall)))
+        mx = (bx0 + bx1) / 2
+        for zc in (bz0 - gs - ws / 2, bz1 + gs + ws / 2):                 # strap slot pair
+            p -= Pos(mx, y1 + 1, zc) * (Rot(X=90) * extrude(SlotOverall(ls, ws), amount=CB_T + 2))
+        keep.append((bx0 - wall - 4, bz0 - gs - ws - 4, bx1 + wall + 4, bz1 + gs + ws + 4))
+    tw, tl, px, pz = CB_TIE
+    xc = (CB_SCREWS[0][0] + CB_SCREWS[-1][0]) / 2
+    m = 8.0
+    ties = []
+    for i in range(-20, 21):
+        for j in range(0, 12):
+            cx, cz = xc + i * px, z0 + m + tl / 2 + j * pz
+            r = (cx - tw / 2, cz - tl / 2, cx + tw / 2, cz + tl / 2)
+            if r[0] < x0 + m or r[2] > x1 - m or r[3] > z1 - m:
+                continue
+            if any(r[0] < k[2] and k[0] < r[2] and r[1] < k[3] and k[1] < r[3] for k in keep):
+                continue
+            ties.append(Pos(cx, y1 + 1, cz) * (Rot(X=90) * extrude(Rot(Z=90) * SlotOverall(tl, tw), amount=CB_T + 2)))
+    from build123d import Compound
+    p -= Compound(children=ties)
+    for sx, sz in CB_SCREWS:
+        p -= cyl("y", (sx, (y0 + y1) / 2, sz), P.M5_CLEAR / 2, CB_T + 2)
+    return one("cable_board", p)
+
+
+def cable_hubs():
+    """The two hubs on the cable board (bought; envelopes)."""
+    out = {}
+    for name, (bx0, bz0, bx1, bz1) in cable_hub_bays().items():
+        w, h, t = CB_HUBS[name]
+        cx, cz = (bx0 + bx1) / 2, (bz0 + bz1) / 2
+        out.update(one(name, box(cx - w / 2, CB_Y[0] - t, cz - h / 2, cx + w / 2, CB_Y[0], cz + h / 2), METAL))
+    return out
+
+
 # GPU front support: pillar on the floor beam (exterior.floor_covers), in front of floor fan 1
 GPU_PILLAR_X = (108.0, 128.0)
 _GPU_YC = gpu_pcb_y() - P.CEM_BR_T[0] + P.GPU_NOW[2] / 2
@@ -397,6 +479,7 @@ def hardware():
     from .covers import COVER_DESIGNS, FRONT_COVER
     from .exterior import button_hardware
     out.update(button_hardware(COVER_DESIGNS[FRONT_COVER].button))
+    out.update(cable_hubs())                                       # PWM fan hub, ARGB hub on the cable board
     from .exterior import DOWEL_D, DOWEL_L, DOWEL_X, FRONT_DOWELS
     for i, (y, z) in enumerate(FRONT_DOWELS):                      # steel dowels across the front plate's seams
         out.update(one(f"dowel_front_{i+1}", cyl("z", (DOWEL_X, y, z), DOWEL_D / 2, DOWEL_L), METAL))
