@@ -42,7 +42,8 @@ Faceted "cyber" styling in black PETG-CF with neon green light lines, an inverte
 | [`BOM.md`](BOM.md) | Bill of materials, generated from the model on every build ([`cad/bom.py`](cad/bom.py)) |
 | [`cad/params.py`](cad/params.py) | Every dimension in one place (hardware, frame, panels, clearances) |
 | [`cad/frame.py`](cad/frame.py) | The 2020 aluminium skeleton and its cut list |
-| [`cad/exterior.py`](cad/exterior.py) | The faceted hull and every outer part: front, top, left panel, window module, rear panel, base |
+| [`cad/exterior.py`](cad/exterior.py) | The faceted hull and every outer part: front plate, power button, top, left panel, window module, rear panel, base |
+| [`cad/covers.py`](cad/covers.py) | The exchangeable front cover and its designs (fins, hex, angled, slots, facets, waves, louvres) |
 | [`cad/brackets.py`](cad/brackets.py) | Fan brackets (side, hat and radiator variants) |
 | [`cad/printed.py`](cad/printed.py) | The motherboard sled, its hardware, and the synthetic fit-test coupons |
 | [`cad/coupons.py`](cad/coupons.py) | Test coupons cut from the real parts (see [`TESTPRINTS.md`](TESTPRINTS.md)) |
@@ -50,6 +51,7 @@ Faceted "cyber" styling in black PETG-CF with neon green light lines, an inverte
 | [`cad/board.py`](cad/board.py), [`cad/cooler.py`](cad/cooler.py) | Simplified motherboard and AIO (radiator, pump, tubes) |
 | [`cad/assembly.py`](cad/assembly.py) | Builds everything, runs the checks, writes the report and the exports |
 | [`tools/blender_scene.py`](tools/blender_scene.py) | Turns the export into a Blender review scene, with parts grouped so you can hide them |
+| [`tools/render_covers.py`](tools/render_covers.py) | Renders every front cover design (front and window-side views) for comparison |
 | [`tools/sled_path.py`](tools/sled_path.py) | Checks that the sled comes out and its screws can be reached |
 | `concepts.html`, `styles.html` | Early layout concepts and style mockups |
 

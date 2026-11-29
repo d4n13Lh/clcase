@@ -624,27 +624,6 @@ FRONT_SPLIT_Z = [165.0, 305.0]   # between the fan openings, on the fin cover ri
 # steel dowels Ø3 x 16 across the plate's z seams (in the 6 mm solid back layer)
 DOWEL_D, DOWEL_L, DOWEL_X = 3.0, 16.0, -3.0
 FRONT_DOWELS = [(y, z) for z in FRONT_SPLIT_Z for y in (30.0, 75.0, 120.0, 262.0)]
-SEAM_GROOVE = 1.0             # 90° V-groove (2 wide, 1 deep) across the fin cover at its z seams
-
-
-def _seam_groove(z):
-    """V-groove cutter around the fin cover's front and side faces at height z."""
-    g = SEAM_GROOVE
-    def prism(pts, d, amount):
-        return extrude(make_face(Polyline(*pts, close=True)), amount=amount, dir=d)
-    c = prism([(X_F - g, Y_L - 5, z - 2 * g), (X_F + g, Y_L - 5, z), (X_F - g, Y_L - 5, z + 2 * g)], (0, 1, 0), Y_R - Y_L + 10)
-    for y, sgn in ((Y_L, 1), (Y_R, -1)):
-        c += prism([(X_F - 5, y - sgn * g, z - 2 * g), (X_F - 5, y + sgn * g, z), (X_F - 5, y - sgn * g, z + 2 * g)], (1, 0, 0), -X_F + 10)
-    return c
-RIB_Z = (165.0, 305.0)                # hidden ribs at the back of the fins: between the front fans (openings end 161 / 301, start 169 / 309)
-BLIND_SKIN = 5.0              # back skin where the fins are blind
-COVER_FRAME = 4.0             # frame width at the front face
-COVER_FRAME_BACK = 6.0        # frame width at the back (subtle taper)
-FIN_T = 3.0                   # thin blades, like the MODCASE HYPER front
-FIN_SLOT = (P.CASE_W - 8.0 - 17 * FIN_T) / 18   # 17 blades, 18 gaps filling the frame opening
-FIN_INSET = 0.0               # blade fronts flush with the frame face: the fin cover prints face down, flat on the bed
-
-
 # --- Power button -------------------------------------------------------------
 # x stack (front to back): plunger front, island face (X_F), guide, tapered
 # flange seat, flange pocket (BUTTON_TRAVEL of free travel), retainer in the
@@ -842,34 +821,6 @@ FRONT_COVER_SCREWS = [(S / 2, 60.0), (S / 2, 410.0), (P.TRAY_Y - S / 2, 60.0), (
                       (S / 2, 200.0), (P.TRAY_Y - S / 2, 245.0), (W - S / 2, 200.0), (W - S / 2, 290.0)]   # >= 2 per tile
 
 
-RIB_T = 5.0                   # rib / magnet pad thickness at the middle of a fin gap (10 x 3 magnet: 1.8 mm behind)
-
-
-def _fin_gaps():
-    """(y0, y1) of the gaps between the blades (same layout as fins())."""
-    y0, y1 = Y_L + COVER_FRAME, Y_R - COVER_FRAME
-    pitch = FIN_SLOT + FIN_T
-    n = int((y1 - y0 - FIN_SLOT) / pitch + 1e-6) + 1
-    start = y0 + (y1 - y0 - FIN_SLOT - (n - 1) * pitch) / 2
-    return [(start + i * pitch, start + i * pitch + FIN_SLOT) for i in range(n)]
-
-
-def _gabled_fill(z0, z1, t):
-    """Solid at the back of the fin cover between z0 and z1: t thick at the
-    middle of each gap, its front face rising at 45° to the blades on both
-    sides, so it prints face down without bridging."""
-    tool = None
-    xb = COVER_BACK + 3
-    for g0, g1 in _fin_gaps():
-        g0, g1 = g0 - 0.5, g1 + 0.5                           # overlap into the blades
-        half = (g1 - g0) / 2
-        pts = [(xb, g0, z0), (xb, g1, z0), (COVER_BACK - t - half, g1, z0),
-               (COVER_BACK - t, g0 + half, z0), (COVER_BACK - t - half, g0, z0)]
-        prism = extrude(make_face(Polyline(*pts, close=True)), amount=z1 - z0, dir=(0, 0, 1))
-        tool = prism if tool is None else tool + prism
-    return tool
-
-
 def front_plate():
     """Front plate (its front 4 mm is the dust mesh) on the frame's front
     faces, and the power button's switch holder on its back. The exchangeable
@@ -914,104 +865,6 @@ def front_plate():
     out.update(split("mesh_cover_front", fc, ys=FRONT_SPLIT_Y, zs=FRONT_SPLIT_Z))
     out.update(split("mesh_front", mesh, ys=FRONT_SPLIT_Y, zs=FRONT_SPLIT_Z, color=MESH))   # printed with its plate tile (slicer infill)
     out.update(one("button_switch_holder", button_holder()))
-    return out
-
-
-# --- Front cover ---------------------------------------------------------------
-# The exchangeable cover in front of the front plate: the whole front skin of
-# the hull (cover_zone), so it takes in the top facet, the bottom chamfer and
-# the corner chamfers. Every design shares the mount (the edge running back
-# round the plate, its edge magnets), the button's position and mechanics
-# (button_centre(), the x stack) and the tiles (seams at FRONT_SPLIT_Z and
-# the middle of the width, glued). A design (CoverDesign) supplies:
-#   face(zone)    -> the cover zone with the design cut / added, before the mount
-#   finish(cover) -> cuts made after the mount and the button island (e.g.
-#                    grooves that also run over the edge)
-#   button        -> its ButtonShape: the island's and the plunger's outlines
-# The island is added after face(), so the face may cut through its spot.
-# The tile seams need glue faces behind the face (the fins design: hidden ribs).
-CoverDesign = namedtuple("CoverDesign", "face finish button")
-FRONT_COVER = "fins"          # the design built into the case (COVER_DESIGNS)
-
-
-def _fins_face(zone):
-    """Fins design: vertical blades over the whole cover, through in front of
-    the fans, blind elsewhere (5 mm back skin) so no frame shows. Hidden back
-    ribs tie the blades at the tile seams (glue faces); the button's island
-    is a slim bar round the blade at BUTTON_YC."""
-    assert min(abs(g1 + FIN_T / 2 - BUTTON_YC) for _, g1 in _fin_gaps()) < 1e-6, "no blade at BUTTON_YC"
-    cover = zone
-    outline = make_face(Polyline(*_chamfered(Y_L, Z_BOT, Y_R, Z_TOP, CH_BL, CH_BR, CH_TR, CH_TL), close=True))
-
-    def at_x(face, x):                       # (y, z) sketch -> plane x = const
-        return Pos(x, 0, 0) * (Rot(Z=90) * Rot(X=90) * face)
-
-    f_front = offset(outline, amount=-COVER_FRAME)
-    f_back = offset(outline, amount=-COVER_FRAME_BACK)
-    # tapered opening: thin frame at the face, wider toward the back
-    inner = loft([at_x(f_front, X_F), at_x(f_back, X_F + FIN_DEPTH + 2)])
-    inner += Pos(X_F - 10, 0, 0) * (Rot(Z=90) * Rot(X=90) * extrude(f_front, amount=10))
-    field = fins("x", Y_L + COVER_FRAME, Y_R - COVER_FRAME, Z_BOT - 10, Z_TOP + 10, X_F - 5, X_F + FIN_DEPTH + 5,
-                 slot=FIN_SLOT, pitch=FIN_SLOT + FIN_T, along="v")
-    # every gap is open to the back: the dark fixed frame (solid) or the dust
-    # mesh (over the fans) shows evenly behind all blades
-    slots_ = field & inner
-    # hidden ribs tie the blades at the back; magnet pads on the ribs. The
-    # cover prints face down, so their undersides are 45° gables growing out
-    # of the blades (no bridges across the gaps)
-    for zr in RIB_Z:
-        slots_ -= _gabled_fill(zr - 3, zr + 3, RIB_T)
-    for y, z in MAG_POS:
-        ya = min([g0 for g0, g1 in _fin_gaps() if g1 > y - 7] + [y - 7]) - 0.5      # pad fills every gap it touches,
-        yb = max([g1 for g0, g1 in _fin_gaps() if g0 < y + 7] + [y + 7]) + 0.5      # blade to blade
-        slots_ -= _gabled_fill(z - 7, z + 7, RIB_T) & box(COVER_BACK - 30, ya, z - 7, COVER_BACK + 3, yb, z + 7)
-    cover -= slots_
-    if FIN_INSET > 0:
-        cover -= inner & box(X_F - 1, Y_L - 1, Z_BOT - 1, X_F + FIN_INSET, Y_R + 1, Z_TOP + 1)   # blades behind the frame face
-    return cover
-
-
-def _fins_finish(cover):
-    for z in FRONT_SPLIT_Z:                                   # seams shown as deliberate grooves
-        cover -= _seam_groove(z)
-    return cover
-
-
-COVER_DESIGNS = {"fins": CoverDesign(_fins_face, _fins_finish, SLIM_BUTTON)}
-
-
-def _cover_mount(cover):
-    """The edge running back 10 mm round the front plate (flush with the
-    sides, top and bottom) and the magnets in it, facing the plate's edges."""
-    cover += (hull() & box(COVER_BACK - 0.01, Y_L - 10, Z_BOT - 10, 0, Y_R + 10, Z_TOP + 10)) \
-        - box(COVER_BACK - 1, -PLATE_GAP, -PLATE_GAP, 1, W + PLATE_GAP, H + PLATE_GAP)
-    for y in EDGE_MAG_Y:
-        for z0, z1 in ((H + PLATE_GAP - 0.01, H + PLATE_GAP + EDGE_MAG[2]), (-PLATE_GAP - EDGE_MAG[2], -PLATE_GAP + 0.01)):
-            cover -= box(FRONT_IN / 2 - EDGE_MAG[1] / 2, y - EDGE_MAG[0] / 2, z0, FRONT_IN / 2 + EDGE_MAG[1] / 2, y + EDGE_MAG[0] / 2, z1)
-    for y, z in MAG_POS:
-        cover -= cyl("x", (COVER_BACK - MAGNET[1] / 2 + 0.01, y, z), MAGNET[0] / 2, MAGNET[1])
-    return cover
-
-
-def front_cover(design=None):
-    """Exchangeable front cover (held by magnets) in the given design
-    (COVER_DESIGNS; default FRONT_COVER), split into its tiles, with the
-    design's power button plunger and retainer."""
-    d = COVER_DESIGNS[design or FRONT_COVER]
-    yf, zc = button_centre()
-    ib = d.button.island(0).bounding_box()
-    assert (ib.min.X >= yf - ISLAND_W / 2 - 1e-6 and ib.max.X <= yf + ISLAND_W / 2 + 1e-6
-            and ib.min.Y >= BUTTON_Z[0] - 1e-6 and ib.max.Y <= BUTTON_Z[1] + 1e-6), "island outside the ISLAND_W x BUTTON_Z envelope"
-    cover = _cover_mount(d.face(cover_zone()))
-    island, cut = button_cover_cuts(d.button)                 # power button: island, guide, flange seat, retainer recess
-    cover += island
-    cover -= cut
-    cover = d.finish(cover)
-    out = split("front_cover", cover, ys=[(Y_L + Y_R) / 2], zs=FRONT_SPLIT_Z)   # y: centre of the case; z on the seams
-    core, sleeve = button_plunger(d.button)
-    out.update(light("light_power_button", core))                              # translucent: lit by the LEDs behind
-    out.update(one("power_button_sleeve", sleeve))                             # black side walls, printed with it
-    out.update(one("button_retainer", button_retainer(d.button)))
     return out
 
 

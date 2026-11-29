@@ -16,7 +16,7 @@ from pathlib import Path
 from build123d import Color, Compound, Plane, Pos, Rot, export_gltf, export_step, export_stl, mirror
 
 from . import params as P
-from . import board, bom, brackets, cooler, coupons, exterior, shell
+from . import board, bom, brackets, cooler, coupons, covers, exterior, shell
 from . import printed as printed_mod
 from .frame import build_frame
 from .parts import block, fan, fan_ring, place_min
@@ -87,7 +87,7 @@ def printed_parts(frame):
     parts.update(motherboard_tray())
     for builder in (exterior.floor_plate, exterior.floor_covers, exterior.base_parts,
                     exterior.top_fan_plate, exterior.top_cover,
-                    exterior.front_plate, exterior.front_cover, exterior.left_panel, exterior.window, exterior.rear_panel,
+                    exterior.front_plate, covers.front_cover, exterior.left_panel, exterior.window, exterior.rear_panel,
                     shell.psu_supports, shell.gpu_support):
         parts.update(builder())
     parts.update(brackets.brackets())
@@ -203,8 +203,9 @@ def bezel_pair(p1, p3, gap=11.0, pitch=25.0):
 HULL_EXEMPT = ("foot_", "light_power_button", "power_button_sleeve")   # meant to stand proud of the outline
 
 
-def button_check(printed, hw):
-    """Power button (design coordinates): moves the plunger in the model to
+def button_check(printed, hw, design=None):
+    """Power button (design coordinates) of a front cover design (default the
+    built-in one; `printed` holds its parts): moves the plunger in the model to
     check its rest seat, free travel and retention, checks the tail on the
     stem and that the light openings sit inside the island and the flange."""
     E = exterior
@@ -221,7 +222,7 @@ def button_check(printed, hw):
     captive = hit(E.BUTTON_TRAVEL + 0.1, [ret]) > 0.01
     on_stem = abs(printed["light_power_button"].bounding_box().max.X - hw["power_switch"].bounding_box().min.X) < 0.01
     from build123d import Vector
-    shape = E.COVER_DESIGNS[E.FRONT_COVER].button
+    shape = covers.COVER_DESIGNS[design or covers.FRONT_COVER].button
     yf, zc = E.button_centre()
     holes = [(yf, zc, E.TAIL_D / 2 + 0.4)] + [(yf, zc + s * E.LED_DZ, E.LED_D / 2 + 0.1) for s in (-1, 1)]
     screws = [(yf, zc + s * E.RETAINER_SCREW_DZ, 2.05) for s in (-1, 1)]     # the retainer's countersunk M2 heads
@@ -301,7 +302,17 @@ def to_world(part):
     return m
 
 
-def cover_designs():
+COVER_PARTS = ("front_cover_", "light_power_button", "power_button_sleeve", "button_retainer")
+
+
+def cover_variants(printed):
+    """{design: its front cover parts (design coordinates)}: the built-in one
+    from `printed`, the others built."""
+    return {name: ({n: p for n, p in printed.items() if n.startswith(COVER_PARTS)} if name == covers.FRONT_COVER
+                   else covers.front_cover(name)) for name in covers.COVER_DESIGNS}
+
+
+def cover_designs(variants):
     """Front cover designs for the Blender scene (tools/blender_scene.py): every
     design except the one built into the case goes into build/front_covers/
     <design>.glb (its tiles and button parts, named front_cover_<design>_N /
@@ -311,15 +322,42 @@ def cover_designs():
     d.mkdir(exist_ok=True)
     for old in d.glob("*.glb"):
         old.unlink()
-    for name in exterior.COVER_DESIGNS:
-        if name == exterior.FRONT_COVER:
+    for name, parts in variants.items():
+        if name == covers.FRONT_COVER:
             continue
         tiles = []
-        for n, p in exterior.front_cover(name).items():
-            p.label = n.replace("front_cover_", f"front_cover_{name}_") if n.startswith("front_cover_") else f"{n}_{name}"
-            tiles.append(to_world(p))
+        for n, p in parts.items():
+            q = to_world(p)
+            q.label = n.replace("front_cover_", f"front_cover_{name}_") if n.startswith("front_cover_") else f"{n}_{name}"
+            tiles.append(q)
         export_gltf(Compound(children=tiles, label=f"front_cover_{name}"), str(d / f"{name}.glb"), binary=True)
-    (d / "designs.json").write_text(json.dumps({"selected": exterior.FRONT_COVER, "designs": list(exterior.COVER_DESIGNS)}, indent=1) + "\n")
+    (d / "designs.json").write_text(json.dumps({"selected": covers.FRONT_COVER, "designs": list(covers.COVER_DESIGNS)}, indent=1) + "\n")
+
+
+def cover_table(variants, hw):
+    """Report: the front cover designs side by side. Open = share of the fans'
+    openings in the front plate left open by the cover (averaged through its
+    depth); tiles in their print orientation; button = the power button checks."""
+    from functools import reduce
+    zone = reduce(lambda a, b: a + b, [shell.cyl("x", ((exterior.X_F + exterior.COVER_BACK) / 2, exterior.FAN_YC, zc), P.FAN140 / 2 - 4,
+                                           exterior.FIN_DEPTH) for zc in brackets.FRONT_ZC])
+    lines = ["## Front cover designs", "",
+             f"Built in: **{covers.FRONT_COVER}**. The others are in build/front_covers/ (Blender: Case > Front cover). "
+             "Open = the fans' openings left open by the cover.", "",
+             "| Design | Open over the fans | Biggest tile (mm) | Support (cm², all tiles) | Power button |", "|---|---|---|---|---|"]
+    for name, parts in variants.items():
+        tiles = {n: p for n, p in parts.items() if n.startswith("front_cover_")}
+        solid = sum(overlap(p, zone) for p in tiles.values())
+        sizes, support = [], 0.0
+        for n, p in tiles.items():
+            flat, a, _ = print_orientation(n, to_world(p))
+            sizes.append(flat.bounding_box().size)
+            support += a
+        big = max(sizes, key=lambda s: s.X * s.Y)
+        fails = [ln for ln in button_check(parts, hw, name) if "**FAIL**" in ln]
+        lines.append(f"| {name} | {100 * (1 - solid / zone.volume):.0f} % | {big.X:.0f} × {big.Y:.0f} × {big.Z:.0f} "
+                     f"| {support:.0f} | {'ok' if not fails else 'FAIL: ' + '; '.join(f.lstrip('- ') for f in fails)} |")
+    return lines + [""]
 
 
 def main():
@@ -332,6 +370,8 @@ def main():
     outside = hull_check(printed)
     floating = frame_check(frame)
     button = button_check(printed, hw)
+    variants = cover_variants(printed)
+    cover_lines = cover_table(variants, hw)
     cut_coupons = coupons.cut_coupons(printed)                  # design coordinates, exported after the parts
     bill, bill_rows, _ = bom.build(printed, frame, cut)          # BOM.md, written after the export (print sizes)
     bill_check = bom.bom_check(bill, hw)
@@ -385,6 +425,7 @@ def main():
     lines += ["## Outside the hull", ""] + (outside or ["None."]) + [""]
     lines += ["## Frame members touching fewer than 2 others", ""] + (floating or ["None."]) + [""]
     lines += button
+    lines += cover_lines
     lines += bill_check
 
     # print files
@@ -511,7 +552,7 @@ def main():
     asm = Compound(children=frame + list(allp.values()), label="pc_case_D_open")
     export_step(asm, str(OUT / "case_assembly.step"))
     export_gltf(asm, str(OUT / "case_assembly.glb"), binary=True)
-    cover_designs()
+    cover_designs(variants)
     print(f"Exported {OUT / 'case_assembly.step'} and .glb, STLs in {stl}")
 
 
