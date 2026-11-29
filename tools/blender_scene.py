@@ -169,7 +169,8 @@ for cname in ("Case", "Carriers", "Hardware", "Frame", "Envelopes"):
 CASE_MODULES = [
     ("Front plate", ("mesh_cover_front", "mesh_front", "button_switch_holder", "dowel_front")),
     ("Front cover", ("front_cover", "light_power", "power_button", "button_retainer", "light_button")),
-    ("Top", ("top_cover", "top_fan_plate", "mesh_top", "light_top")),
+    ("Top covers", ("top_cover", "mesh_top", "light_top")),        # the two magnetic covers with their mesh and light inserts
+    ("Top fan plate", ("top_fan_plate",)),
     ("Left panel", ("left_panel", "dowel_left", "grip_cup", "light_grip")),
     ("Window", ("window_bezel", "acrylic", "light_window", "dowel_window")),
     ("Rear panel", ("rear_panel", "psu_bracket", "gpu_carrier", "gpu_slot_cover")),
