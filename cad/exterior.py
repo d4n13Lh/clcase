@@ -365,7 +365,7 @@ def fan_hole_xy(xc, yc, pattern=P.FAN140_HOLES):
 
 FLOOR_T = 10.0                # floor tiles: 10 mm plate z -10..0 under the bottom rails, skirt fused on
 SKIRT_T = 3.0
-BASE_SEAM = (250.0, P.TRAY_Y)  # tile seams: x (clear of fan 1's bracket clamp at x 200), y (tray rail's window-side face)
+BASE_SEAM = (LEFT_SEAM[0], P.TRAY_Y)  # tile seams: x in line with the left panel's (x 180, on the left bar), y (tray rail's window-side face)
 # M5 from below into T-nuts in the rails' bottom slots, only where a tool gets
 # in (the bottom chamfers sit right under the side rails' slots): front and
 # rear rails and the tray rail in front of the floor brackets

@@ -120,10 +120,10 @@ Print orientation, sizes and support: `build/report.md`; STLs in `build/stl/`. F
 | floor_cover_2 | PETG-CF black | 158 × 160 × 15 |
 | floor_cover_left | PETG-CF black | 152 × 98 × 15 |
 | floor_cover_pad_1 | TPU black | 6 × 6 × 4 |
-| floor_plate_1 | PETG-CF black | 250 × 112 × 20 |
-| floor_plate_2 | PETG-CF black | 250 × 172 × 20 |
-| floor_plate_3 | PETG-CF black | 185 × 112 × 20 |
-| floor_plate_4 | PETG-CF black | 185 × 172 × 20 |
+| floor_plate_1 | PETG-CF black | 180 × 112 × 20 |
+| floor_plate_2 | PETG-CF black | 180 × 172 × 20 |
+| floor_plate_3 | PETG-CF black | 255 × 112 × 20 |
+| floor_plate_4 | PETG-CF black | 255 × 172 × 20 |
 | foot_1 | PETG-CF black | 35 × 40 × 30 |
 | foot_2 | PETG-CF black | 35 × 40 × 30 |
 | foot_3 | PETG-CF black | 35 × 40 × 30 |
