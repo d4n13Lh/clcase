@@ -234,6 +234,7 @@ All test prints (13: files, what each decides, pass criteria) and the log of res
 ---
 
 ## 8. TODO (later)
+- [ ] **Alternative front cover designs:** the exchangeable cover is its own builder (`exterior.front_cover(design)`), separate from the front plate. A design supplies only its face (`face(zone)`, `finish(cover)` in `COVER_DESIGNS`); the mount (edge round the plate, edge magnets), the power button island / plunger / retainer and the tile seams are shared. `FRONT_COVER` picks the one built into the case (now `"fins"`). BOM and Blender list it as its own module, "Front cover" ("Front plate" = the fixed plate + switch holder).
 - [ ] **Fin cover joints:** connectors for the 6 glued tiles (seams y 139, z 165 / 305), probably with the hidden ribs made locally taller at the z seams.
 - [ ] **Fin cover magnets:** decide on 2 more edge magnets in the middle of the front plate's top and bottom edges (4 → 6).
 - [ ] **Mesh test coupon** (TESTPRINTS T03, T11): print `coupon_mesh.stl` (+ `coupon_mesh_modifier.stl`) in gyroid at 25 % and 35 %, pick the density in front of a running fan (pattern decided: gyroid). Also a top-cover corner (3 slots + the 2-layer bar mesh) to check that the first bar layer bridges the 7 mm slots cleanly.

@@ -86,7 +86,7 @@ def printed_parts(frame):
     parts.update(motherboard_tray())
     for builder in (exterior.floor_plate, exterior.floor_covers, exterior.base_parts,
                     exterior.top_fan_plate, exterior.top_cover,
-                    exterior.front_panel, exterior.left_panel, exterior.window, exterior.rear_panel,
+                    exterior.front_plate, exterior.front_cover, exterior.left_panel, exterior.window, exterior.rear_panel,
                     shell.psu_supports, shell.gpu_support):
         parts.update(builder())
     parts.update(brackets.brackets())

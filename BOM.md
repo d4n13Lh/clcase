@@ -146,12 +146,11 @@ Print orientation, sizes and support: `build/report.md`; STLs in `build/stl/`. F
 | bracket_top_1 | PETG-CF black | 136 × 172 × 18 |
 | bracket_top_2 | PETG-CF black | 136 × 172 × 18 |
 
-### Front (16)
+### Front cover (9)
 
 | Part | Material | Print size (mm) |
 |---|---|---|
 | button_retainer | PETG-CF black | 48 × 12 × 2 |
-| button_switch_holder | PETG-CF black | 40 × 32 × 2 |
 | front_cover_1 | PETG-CF black | 185 × 149 × 30 |
 | front_cover_2 | PETG-CF black | 140 × 149 × 30 |
 | front_cover_3 | PETG-CF black | 193 × 149 × 30 |
@@ -159,13 +158,19 @@ Print orientation, sizes and support: `build/report.md`; STLs in `build/stl/`. F
 | front_cover_5 | PETG-CF black | 140 × 149 × 30 |
 | front_cover_6 | PETG-CF black | 193 × 149 × 30 |
 | light_power_button | PETG translucent green | 34 × 9 × 23 |
+| power_button_sleeve | PETG black | printed with light_power_button (2nd material) |
+
+### Front plate (7)
+
+| Part | Material | Print size (mm) |
+|---|---|---|
+| button_switch_holder | PETG-CF black | 40 × 32 × 2 |
 | mesh_cover_front_1 | PETG-CF black | 165 × 100 × 10 |
 | mesh_cover_front_2 | PETG-CF black | 140 × 100 × 10 |
 | mesh_cover_front_3 | PETG-CF black | 165 × 100 × 10 |
 | mesh_cover_front_4 | PETG-CF black | 165 × 180 × 10 |
 | mesh_cover_front_5 | PETG-CF black | 140 × 180 × 10 |
 | mesh_cover_front_6 | PETG-CF black | 165 × 180 × 10 |
-| power_button_sleeve | PETG black | printed with light_power_button (2nd material) |
 
 ### Interior (8)
 

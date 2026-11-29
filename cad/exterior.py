@@ -864,15 +864,10 @@ def _gabled_fill(z0, z1, t):
     return tool
 
 
-def front_panel():
-    """Front = front plate (its front 4 mm is the dust mesh) on the frame's
-    front faces, plus an exchangeable fin cover held by magnets.
-
-    The cover is the whole front skin of the hull (cover_zone), so it takes in
-    the top facet, the bottom chamfer and the corner chamfers. Vertical fins
-    run over all of it: through in front of the fans, blind elsewhere (5 mm
-    back skin) so no frame shows. Hidden back ribs tie the fins at the fan
-    seams; the cover tiles are bonded into one piece."""
+def front_plate():
+    """Front plate (its front 4 mm is the dust mesh) on the frame's front
+    faces, and the power button's switch holder on its back. The exchangeable
+    front cover in front of it: front_cover()."""
     out = {}
 
     # front plate: 10 mm, lying directly on the front faces of the frame
@@ -912,9 +907,31 @@ def front_panel():
     fc -= mesh
     out.update(split("mesh_cover_front", fc, ys=FRONT_SPLIT_Y, zs=FRONT_SPLIT_Z))
     out.update(split("mesh_front", mesh, ys=FRONT_SPLIT_Y, zs=FRONT_SPLIT_Z, color=MESH))   # printed with its plate tile (slicer infill)
+    out.update(one("button_switch_holder", button_holder()))
+    return out
 
-    # exchangeable fin cover: solid frame around the edge, fins inset inside it
-    cover = cover_zone()
+
+# --- Front cover ---------------------------------------------------------------
+# The exchangeable cover in front of the front plate: the whole front skin of
+# the hull (cover_zone), so it takes in the top facet, the bottom chamfer and
+# the corner chamfers. Every design shares the mount (the edge running back
+# round the plate, its edge magnets), the power button (island, plunger,
+# retainer; position from button_centre()) and the tiles (seams at
+# FRONT_SPLIT_Z and the middle of the width, glued). A design only supplies
+# its face, as two steps:
+#   face(zone)    -> the cover zone with the design cut / added, before the mount
+#   finish(cover) -> cuts made after the mount and the button island (e.g.
+#                    grooves that also run over the edge)
+# It must leave the button island's spot solid enough to take the island, and
+# give the tile seams glue faces behind the face (the fins design: hidden ribs).
+FRONT_COVER = "fins"          # the design built into the case (COVER_DESIGNS)
+
+
+def _fins_face(zone):
+    """Fins design: vertical blades over the whole cover, through in front of
+    the fans, blind elsewhere (5 mm back skin) so no frame shows. Hidden back
+    ribs tie the blades at the tile seams (glue faces)."""
+    cover = zone
     outline = make_face(Polyline(*_chamfered(Y_L, Z_BOT, Y_R, Z_TOP, CH_BL, CH_BR, CH_TR, CH_TL), close=True))
 
     def at_x(face, x):                       # (y, z) sketch -> plane x = const
@@ -940,28 +957,48 @@ def front_panel():
         yb = max([g1 for g0, g1 in _fin_gaps() if g0 < y + 7] + [y + 7]) + 0.5      # blade to blade
         slots_ -= _gabled_fill(z - 7, z + 7, RIB_T) & box(COVER_BACK - 30, ya, z - 7, COVER_BACK + 3, yb, z + 7)
     cover -= slots_
-    # edge runs back around the front plate
-    cover += (hull() & box(COVER_BACK - 0.01, Y_L - 10, Z_BOT - 10, 0, Y_R + 10, Z_TOP + 10)) \
-        - box(COVER_BACK - 1, -PLATE_GAP, -PLATE_GAP, 1, W + PLATE_GAP, H + PLATE_GAP)
-    for y in EDGE_MAG_Y:                                      # partner magnets in the edge, facing the plate's edges
-        for z0, z1 in ((H + PLATE_GAP - 0.01, H + PLATE_GAP + EDGE_MAG[2]), (-PLATE_GAP - EDGE_MAG[2], -PLATE_GAP + 0.01)):
-            cover -= box(FRONT_IN / 2 - EDGE_MAG[1] / 2, y - EDGE_MAG[0] / 2, z0, FRONT_IN / 2 + EDGE_MAG[1] / 2, y + EDGE_MAG[0] / 2, z1)
     if FIN_INSET > 0:
         cover -= inner & box(X_F - 1, Y_L - 1, Z_BOT - 1, X_F + FIN_INSET, Y_R + 1, Z_TOP + 1)   # blades behind the frame face
-    for y, z in MAG_POS:
-        cover -= cyl("x", (COVER_BACK - MAGNET[1] / 2 + 0.01, y, z), MAGNET[0] / 2, MAGNET[1])
-    # power button: island around one fin, guide, flange seat and pocket, retainer recess
-    island, cut = button_cover_cuts()
-    cover += island
-    cover -= cut
+    return cover
+
+
+def _fins_finish(cover):
     for z in FRONT_SPLIT_Z:                                   # seams shown as deliberate grooves
         cover -= _seam_groove(z)
-    out.update(split("front_cover", cover, ys=[(Y_L + Y_R) / 2], zs=FRONT_SPLIT_Z))   # y 139: centre of the case and of the middle blade; z on the ribs
+    return cover
+
+
+COVER_DESIGNS = {"fins": (_fins_face, _fins_finish)}
+
+
+def _cover_mount(cover):
+    """The edge running back 10 mm round the front plate (flush with the
+    sides, top and bottom) and the magnets in it, facing the plate's edges."""
+    cover += (hull() & box(COVER_BACK - 0.01, Y_L - 10, Z_BOT - 10, 0, Y_R + 10, Z_TOP + 10)) \
+        - box(COVER_BACK - 1, -PLATE_GAP, -PLATE_GAP, 1, W + PLATE_GAP, H + PLATE_GAP)
+    for y in EDGE_MAG_Y:
+        for z0, z1 in ((H + PLATE_GAP - 0.01, H + PLATE_GAP + EDGE_MAG[2]), (-PLATE_GAP - EDGE_MAG[2], -PLATE_GAP + 0.01)):
+            cover -= box(FRONT_IN / 2 - EDGE_MAG[1] / 2, y - EDGE_MAG[0] / 2, z0, FRONT_IN / 2 + EDGE_MAG[1] / 2, y + EDGE_MAG[0] / 2, z1)
+    for y, z in MAG_POS:
+        cover -= cyl("x", (COVER_BACK - MAGNET[1] / 2 + 0.01, y, z), MAGNET[0] / 2, MAGNET[1])
+    return cover
+
+
+def front_cover(design=None):
+    """Exchangeable front cover (held by magnets) in the given design
+    (COVER_DESIGNS; default FRONT_COVER), split into its tiles, with the power
+    button's plunger and retainer."""
+    face, finish = COVER_DESIGNS[design or FRONT_COVER]
+    cover = _cover_mount(face(cover_zone()))
+    island, cut = button_cover_cuts()                         # power button: island, guide, flange seat, retainer recess
+    cover += island
+    cover -= cut
+    cover = finish(cover)
+    out = split("front_cover", cover, ys=[(Y_L + Y_R) / 2], zs=FRONT_SPLIT_Z)   # y: centre of the case; z on the seams
     core, sleeve = button_plunger()
     out.update(light("light_power_button", core))                              # translucent: lit by the LEDs behind
     out.update(one("power_button_sleeve", sleeve))                             # black side walls, printed with it
     out.update(one("button_retainer", button_retainer()))
-    out.update(one("button_switch_holder", button_holder()))
     return out
 
 

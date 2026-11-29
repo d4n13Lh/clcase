@@ -163,7 +163,8 @@ for cname in ("Case", "Carriers", "Hardware", "Frame", "Envelopes"):
 
 # Case sub-groups (child collections of "Case")
 CASE_MODULES = [
-    ("Front", ("front_cover", "mesh_cover_front", "mesh_front", "light_power", "power_button", "button_", "dowel_front")),
+    ("Front plate", ("mesh_cover_front", "mesh_front", "button_switch_holder", "dowel_front")),
+    ("Front cover", ("front_cover", "light_power", "power_button", "button_retainer")),
     ("Top", ("top_cover", "top_fan_plate", "mesh_top", "light_top")),
     ("Left panel", ("left_panel", "dowel_left")),
     ("Window", ("window_bezel", "acrylic", "light_window", "dowel_window")),

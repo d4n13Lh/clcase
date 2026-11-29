@@ -82,7 +82,8 @@ def material(name):
     return "PETG-CF black"
 
 
-MODULES = [("Front", ("front_cover", "mesh_cover_front", "light_power", "power_button", "button_")),
+MODULES = [("Front plate", ("mesh_cover_front", "button_switch_holder")),
+           ("Front cover", ("front_cover", "light_power", "power_button", "button_retainer")),
            ("Top", ("top_cover", "top_fan_plate", "light_top")),
            ("Left panel", ("left_panel",)),
            ("Window", ("window_bezel", "light_window")),
