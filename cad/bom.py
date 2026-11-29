@@ -77,13 +77,13 @@ def material(name):
         return "PETG translucent green"
     if name.startswith(("tray_strip_", "gpu_support_pillar", "gpu_support_cradle")):
         return "PETG neon green"
-    if name == "power_button_sleeve":
+    if name in ("power_button_sleeve", "power_button"):
         return "PETG black"
     return "PETG-CF black"
 
 
 MODULES = [("Front plate", ("mesh_cover_front", "button_switch_holder")),
-           ("Front cover", ("front_cover", "light_power", "power_button", "button_retainer")),
+           ("Front cover", ("front_cover", "light_power", "power_button", "button_retainer", "light_button")),
            ("Top", ("top_cover", "top_fan_plate", "light_top")),
            ("Left panel", ("left_panel",)),
            ("Window", ("window_bezel", "light_window")),

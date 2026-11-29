@@ -14,8 +14,9 @@ A design (CoverDesign) supplies:
   face(zone)    -> the cover zone with the design cut / added, before the mount
   finish(cover) -> cuts made after the mount and the button island (e.g.
                    grooves that also run over the edge)
-  button        -> its ButtonShape: the island's and the plunger's outlines
-                   (inside the ISLAND_W x BUTTON_Z envelope)
+  button        -> its ButtonShape (exterior): plunger and island outlines,
+                   flange growth, island depth, retainer screws, lit windows
+                   (lit parts inside the BUTTON_W x BUTTON_Z envelope)
 The island is added after face(), so a face may cut through its spot.
 
 FRONT_COVER picks the design built into the case (STLs, BOM, report checks);
@@ -31,9 +32,10 @@ from build123d import Compound, Polyline, Pos, Rot, extrude, loft, make_face, of
 
 from . import params as P
 from .exterior import (
-    BUTTON_Z, CH_BL, CH_BR, CH_TL, CH_TR, COVER_BACK, EDGE_MAG, EDGE_MAG_Y, FIN_DEPTH, FRONT_IN, FRONT_SPLIT_Z,
-    ISLAND_W, MAG_POS, MAGNET, PLATE_GAP, PLUNGER_H, PLUNGER_W, SLIM_BUTTON, Z_BOT, Z_TOP, ButtonShape, _chamfered,
-    button_centre, button_cover_cuts, button_plunger, button_retainer, chamfered_outline, cover_zone, fins, hull, light,
+    BUTTON_W, BUTTON_Z, CH_BL, CH_BR, CH_TL, CH_TR, COVER_BACK, EDGE_MAG, EDGE_MAG_Y, FIN_DEPTH, FRONT_IN, FRONT_SPLIT_Z,
+    GUIDE_CLEAR, ISLAND_W, MAG_POS, MAGNET, PLATE_GAP, PLUNGER_H, PLUNGER_W, SLIM_BUTTON, Z_BOT, Z_TOP, ButtonShape,
+    _chamfered, button_centre, button_cover_cuts, button_light, button_plunger, button_retainer, chamfered_outline,
+    cover_zone, fins, hex_outline, hull, light,
 )
 from .shell import H, W, X_F, Y_L, Y_R, box, cyl, one, split
 
@@ -238,31 +240,45 @@ def _fins_finish(cover):
 
 
 # --- hex: the hex grille of the faceted-cyber style mockup ---------------------
-HEX_AF, HEX_WEB = 14.0, 2.5   # hex holes (pointy top): across flats, web between them
-HEX_BUTTON = ButtonShape(chamfered_outline(PLUNGER_W, PLUNGER_H, 2.0),             # pointed ends, like a stretched hex
-                         chamfered_outline(ISLAND_W, BUTTON_Z[1] - BUTTON_Z[0], 6.0))
+HEX_AF, HEX_WEB = 14.0, 2.5   # hex holes (flat top, so cells stack straight up): across flats, web between them
+HEX_PITCH = HEX_AF + HEX_WEB  # cell to cell up a column (z)
+HEX_COL = HEX_PITCH * 3 ** 0.5 / 2   # column to column (y); every other column half a cell up
+HEX_BLIND = 10.0              # depth of the blind cells beside the button (the solid behind them holds the retainer)
+# The button is one cell of the grid: a black hex plunger (its guide is exactly
+# a cell), the cells above and below are lit windows over the two LEDs. A bar
+# behind the button, between the windows, holds the retainer; its screws sit
+# behind the blind cells left and right.
+HEX_BUTTON = ButtonShape(
+    plunger=hex_outline(HEX_AF - 2 * GUIDE_CLEAR),
+    island=chamfered_outline(38.0, 17.0, 3.0),
+    grow=1.0,                                     # 1 mm flange: 1.5 mm walls to the neighbouring cells
+    island_x=X_F + HEX_BLIND,
+    screws=((-HEX_COL, 0.0), (HEX_COL, 0.0)),
+    windows=(hex_outline(HEX_AF - 0.1, dz=HEX_PITCH), hex_outline(HEX_AF - 0.1, dz=-HEX_PITCH)))
 
 
 def _hex_face(zone):
-    """Hex holes over the whole face, symmetric about the middle seam; cells
-    near the button are left out, the seam bands cut straight through."""
-    pitch = HEX_AF + HEX_WEB                  # centre to centre along a row (y)
-    row = pitch * 3 ** 0.5 / 2                # row to row (z)
-    r = HEX_AF / 3 ** 0.5                     # circumradius
-    zc = (Z_BOT + Z_TOP) / 2
-    isl = _island_box(HEX_BUTTON, 3.0)
-    cells = []
-    for j in range(-int((Z_TOP - Z_BOT) / row / 2) - 2, int((Z_TOP - Z_BOT) / row / 2) + 3):
-        z = zc + j * row
-        for i in range(-int((Y_R - Y_L) / pitch / 2) - 2, int((Y_R - Y_L) / pitch / 2) + 3):
-            y = SEAM_Y + (i + 0.5 * (j % 2)) * pitch
-            if not _clear(isl, y - HEX_AF / 2, z - r, y + HEX_AF / 2, z + r):
+    """Flat-top hex holes on a grid with a cell on the button. The button's
+    cell stays solid here (its guide makes it a cell again), the cells over
+    the island bar beside it are blind (HEX_BLIND deep), the windows' cells
+    are open like the rest; the seam bands cut straight through."""
+    yf, zc = button_centre()
+    r = HEX_AF / 3 ** 0.5
+    bar = _island_box(HEX_BUTTON, 0.0)
+    through, blind = [], []
+    for i in range(-int((yf - Y_L) / HEX_COL) - 2, int((Y_R - yf) / HEX_COL) + 3):
+        y = yf + i * HEX_COL
+        for j in range(-int((zc - Z_BOT) / HEX_PITCH) - 2, int((Z_TOP - zc) / HEX_PITCH) + 3):
+            z = zc + j * HEX_PITCH + (HEX_PITCH / 2 if i % 2 else 0.0)
+            if i == 0 and j == 0:
                 continue
-            if y + HEX_AF / 2 < Y_L or y - HEX_AF / 2 > Y_R or z + r < Z_BOT or z - r > Z_TOP:
-                continue
-            pts = [(y + r * math.cos(math.radians(90 + 60 * k)), z + r * math.sin(math.radians(90 + 60 * k))) for k in range(6)]
-            cells.append(make_face(Polyline(*pts, close=True)))
-    return zone - _clip_cells(cells)
+            face = make_face(Polyline(*[(y + r * math.cos(math.radians(60 * k)), z + r * math.sin(math.radians(60 * k)))
+                                        for k in range(6)], close=True))
+            if _clear(bar, y - r, z - HEX_AF / 2, y + r, z + HEX_AF / 2):
+                through.append(face)
+            else:
+                blind.append(_yz_prism(face, X0, X_F + HEX_BLIND))
+    return zone - _clip_cells(through) - _union(blind)
 
 
 # --- angled: the fins turned 30° -----------------------------------------------
@@ -314,6 +330,8 @@ def _slots_face(zone):
 
 # --- facets: big triangles, V-grooves on their edges, slotted over the fans ----
 FACET_INSET, FACET_SLOT, FACET_PITCH = 3.0, 4.0, 7.0   # slots: inset from the triangle edges, width, pitch
+POINTED_BUTTON = ButtonShape(chamfered_outline(PLUNGER_W, PLUNGER_H, 2.0),             # pointed ends, like a stretched hex
+                             chamfered_outline(ISLAND_W, BUTTON_Z[1] - BUTTON_Z[0], 6.0))
 
 
 def _facet_triangles():
@@ -356,7 +374,7 @@ def _facets_face(zone):
     FACET_INSET from its edges (so every edge keeps >= 6 mm of solid for the
     grooves and the seams' glue faces) and clear of the frame."""
     frame = make_face(Polyline(*_opening_poly(COVER_FRAME_BACK + 1.5), close=True))
-    isl = _island_box(HEX_BUTTON, 3.0)
+    isl = _island_box(POINTED_BUTTON, 3.0)
     keep_out = make_face(Polyline((isl[0], isl[1]), (isl[2], isl[1]), (isl[2], isl[3]), (isl[0], isl[3]), close=True))
     cells = []
     for tri, perforated, (dy, dz) in _facet_triangles():
@@ -452,7 +470,7 @@ COVER_DESIGNS = {
     "hex": CoverDesign(_hex_face, _grooved_seams, HEX_BUTTON),
     "angled": CoverDesign(_angled_face, _grooved_seams, SLIM_BUTTON),
     "slots": CoverDesign(_slots_face, _grooved_seams, SLIM_BUTTON),
-    "facets": CoverDesign(_facets_face, _facets_finish, HEX_BUTTON),
+    "facets": CoverDesign(_facets_face, _facets_finish, POINTED_BUTTON),
     "waves": CoverDesign(_waves_face, _grooved_seams, SLIM_BUTTON),
     "louvres": CoverDesign(_louvres_face, _grooved_seams, SLIM_BUTTON),
 }
@@ -476,18 +494,26 @@ def front_cover(design=None):
     (COVER_DESIGNS; default FRONT_COVER), split into its tiles, with the
     design's power button plunger and retainer."""
     d = COVER_DESIGNS[design or FRONT_COVER]
-    yf, zc = button_centre()
-    ib = d.button.island(0).bounding_box()
-    assert (ib.min.X >= yf - ISLAND_W / 2 - 1e-6 and ib.max.X <= yf + ISLAND_W / 2 + 1e-6
-            and ib.min.Y >= BUTTON_Z[0] - 1e-6 and ib.max.Y <= BUTTON_Z[1] + 1e-6), "island outside the ISLAND_W x BUTTON_Z envelope"
+    yf, _ = button_centre()
+    for f in button_light(d.button):
+        b = f.bounding_box()
+        assert (b.min.X >= yf - BUTTON_W / 2 - 1e-6 and b.max.X <= yf + BUTTON_W / 2 + 1e-6
+                and b.min.Y >= BUTTON_Z[0] - 1e-6 and b.max.Y <= BUTTON_Z[1] + 1e-6), "lit part outside the BUTTON_W x BUTTON_Z envelope"
     cover = _cover_mount(d.face(cover_zone()))
     island, cut = button_cover_cuts(d.button)                 # power button: island, guide, flange seat, retainer recess
     cover += island
     cover -= cut
+    for w in d.button.windows:                                # lit windows: holes for the inserts (0.05 clearance)
+        cover -= _yz_prism(w(0.05), X_F - 1, COVER_BACK + 1)
     cover = d.finish(cover)
     out = split("front_cover", cover, ys=[SEAM_Y], zs=FRONT_SPLIT_Z)   # y: centre of the case; z on the seams
     core, sleeve = button_plunger(d.button)
-    out.update(light("light_power_button", core))                              # translucent: lit by the LEDs behind
-    out.update(one("power_button_sleeve", sleeve))                             # black side walls, printed with it
+    if d.button.windows:                                      # the LEDs light the windows: the plunger is one opaque part
+        out.update(one("power_button", core + sleeve))
+        for i, w in enumerate(d.button.windows):              # translucent inserts, glued in, against the plate
+            out.update(light(f"light_button_{i + 1}", _yz_prism(w(0), X_F, COVER_BACK)))
+    else:
+        out.update(light("light_power_button", core))                          # translucent: lit by the LEDs behind
+        out.update(one("power_button_sleeve", sleeve))                         # black side walls, printed with it
     out.update(one("button_retainer", button_retainer(d.button)))
     return out

@@ -200,7 +200,7 @@ def bezel_pair(p1, p3, gap=11.0, pitch=25.0):
     return pair
 
 
-HULL_EXEMPT = ("foot_", "light_power_button", "power_button_sleeve")   # meant to stand proud of the outline
+HULL_EXEMPT = ("foot_", "light_power_button", "power_button")   # meant to stand proud of the outline
 
 
 def button_check(printed, hw, design=None):
@@ -209,7 +209,9 @@ def button_check(printed, hw, design=None):
     check its rest seat, free travel and retention, checks the tail on the
     stem and that the light openings sit inside the island and the flange."""
     E = exterior
-    plunger = printed["light_power_button"] + printed["power_button_sleeve"]
+    shape = covers.COVER_DESIGNS[design or covers.FRONT_COVER].button
+    core = printed["light_power_button" if "light_power_button" in printed else "power_button"]
+    plunger = core + printed["power_button_sleeve"] if "power_button_sleeve" in printed else core
     ret = printed["button_retainer"]
     cover = [p for n, p in printed.items() if n.startswith("front_cover_") and bbox_overlap(p, plunger)]
 
@@ -220,12 +222,14 @@ def button_check(printed, hw, design=None):
     seated = hit(-0.05, cover) > 0.01 and hit(0, cover + [ret]) < 0.01
     free = hit(E.BUTTON_TRAVEL - 0.05, cover + [ret]) < 0.01
     captive = hit(E.BUTTON_TRAVEL + 0.1, [ret]) > 0.01
-    on_stem = abs(printed["light_power_button"].bounding_box().max.X - hw["power_switch"].bounding_box().min.X) < 0.01
+    on_stem = abs(core.bounding_box().max.X - hw["power_switch"].bounding_box().min.X) < 0.01
     from build123d import Vector
-    shape = covers.COVER_DESIGNS[design or covers.FRONT_COVER].button
     yf, zc = E.button_centre()
     holes = [(yf, zc, E.TAIL_D / 2 + 0.4)] + [(yf, zc + s * E.LED_DZ, E.LED_D / 2 + 0.1) for s in (-1, 1)]
-    screws = [(yf, zc + s * E.RETAINER_SCREW_DZ, 2.05) for s in (-1, 1)]     # the retainer's countersunk M2 heads
+    screws = [(y, z, 2.05) for y, z in E.button_screws(shape)]               # the retainer's countersunk M2 heads
+
+    def ok(b):
+        return "ok" if b else "**FAIL**"
 
     def margin(outline, y, z, r):                         # how far a circle (y, z, r) lies inside an outline face
         f = outline.face()
@@ -233,13 +237,18 @@ def button_check(printed, hw, design=None):
         d = f.outer_wire().distance_to(p)
         return (d if f.is_inside(p) else -d) - r
 
-    m_island = min(margin(shape.island(0), *q) for q in holes)
-    m_flange = min(margin(shape.plunger(E.FLANGE_GROW), *q) for q in holes[1:])
     m_screws = min(margin(shape.island(-1.2), *q) for q in screws)
+    if shape.windows:                                     # the LEDs light fixed windows; the tail runs in the flange pocket
+        m_led = min(max(margin(w(0), *q) for w in shape.windows) for q in holes[1:])
+        m_tail = margin(shape.plunger(shape.grow + E.GUIDE_CLEAR), *holes[0])
+        light = (f"LED openings in the plate's front face {m_led:.1f} mm inside the lit windows (min 0.3): {ok(m_led >= 0.3)}; "
+                 f"tail opening {m_tail:.1f} mm inside the flange pocket: {ok(m_tail >= 0)}")
+    else:
+        m_island = min(margin(shape.island(0), *q) for q in holes)
+        m_flange = min(margin(shape.plunger(shape.grow), *q) for q in holes[1:])
+        light = (f"Light / tail openings in the plate's front face {m_island:.1f} mm inside the island (min 3): {ok(m_island >= 3)}; "
+                 f"LED windows {m_flange:.1f} mm inside the plunger's flange: {ok(m_flange >= 0)}")
     click, bottom = E.MX_PRETRAVEL - E.MX_PRELOAD, E.MX_TRAVEL - E.MX_PRELOAD
-
-    def ok(b):
-        return "ok" if b else "**FAIL**"
 
     return ["## Power button", "",
             f"- Plunger {E.PLUNGER_PROUD:.1f} mm proud of the island; its tail rests on the MX switch's stem, pressed in "
@@ -249,9 +258,7 @@ def button_check(printed, hw, design=None):
             f"{E.BUTTON_TRAVEL:.1f} mm",
             f"- Seated on its taper at rest: {ok(seated)}; free over the whole travel: {ok(free)}; held by the retainer "
             f"with the cover off: {ok(captive)}",
-            f"- Light / tail openings in the plate's front face {m_island:.1f} mm inside the island (min 3): {ok(m_island >= 3)}; "
-            f"LED windows {m_flange:.1f} mm inside the plunger's flange: {ok(m_flange >= 0)}; retainer screw heads "
-            f"{m_screws:.1f} mm inside the retainer: {ok(m_screws >= 0)}",
+            f"- {light}; retainer screw heads {m_screws:.1f} mm inside the retainer: {ok(m_screws >= 0)}",
             f"- Stem height {E.MX_STEM_H:.1f} mm above the mounting face is an ESTIMATE: measure the real switch and set MX_STEM_H", ""]
 
 
@@ -302,7 +309,7 @@ def to_world(part):
     return m
 
 
-COVER_PARTS = ("front_cover_", "light_power_button", "power_button_sleeve", "button_retainer")
+COVER_PARTS = ("front_cover_", "light_power_button", "power_button", "button_retainer", "light_button")
 
 
 def cover_variants(printed):

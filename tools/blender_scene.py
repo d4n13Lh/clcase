@@ -169,7 +169,7 @@ for cname in ("Case", "Carriers", "Hardware", "Frame", "Envelopes"):
 # Case sub-groups (child collections of "Case")
 CASE_MODULES = [
     ("Front plate", ("mesh_cover_front", "mesh_front", "button_switch_holder", "dowel_front")),
-    ("Front cover", ("front_cover", "light_power", "power_button", "button_retainer")),
+    ("Front cover", ("front_cover", "light_power", "power_button", "button_retainer", "light_button")),
     ("Top", ("top_cover", "top_fan_plate", "mesh_top", "light_top")),
     ("Left panel", ("left_panel", "dowel_left")),
     ("Window", ("window_bezel", "acrylic", "light_window", "dowel_window")),
@@ -271,7 +271,7 @@ if (COVERS / "designs.json").exists():
 
     sel = design_group(info["selected"])
     for o in list(front.objects):
-        if re.match(r"^(front_cover_\d+|light_power_button|power_button_sleeve|button_retainer)(\.\d+)?$", o.name.lower()):
+        if re.match(r"^(front_cover_\d+|light_power_button|power_button_sleeve|power_button|button_retainer|light_button_\d+)(\.\d+)?$", o.name.lower()):
             front.objects.unlink(o)
             sel.objects.link(o)
     for d in info["designs"]:

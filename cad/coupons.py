@@ -48,7 +48,7 @@ def cut_coupons(printed):
 
     # T05 power button: the island block of the fin cover, the front plate around the switch
     hz = (E.BUTTON_Z[1] - E.BUTTON_Z[0]) / 2 + 2
-    win = box(E.X_F - 1, yf - E.ISLAND_W / 2 - 0.5, zc - hz, E.COVER_BACK + 1, yf + E.ISLAND_W / 2 + 0.5, zc + hz)
+    win = box(E.X_F - 1, yf - E.BUTTON_W / 2 - 0.5, zc - hz, E.COVER_BACK + 1, yf + E.BUTTON_W / 2 + 0.5, zc + hz)
     n, c = _piece(printed, "front_cover_", win)
     out["coupon_button_island"] = [(n, c, [])]
     win = box(E.FRONT_IN - 1, yf - 18, zc - hz, 3, yf + 18, zc + hz)

@@ -48,7 +48,7 @@ for d in info["designs"]:
     sc = setup()
     if d == info["selected"]:
         bpy.ops.import_scene.gltf(filepath=str(ROOT / "build/case_assembly.glb"))
-        keep = lambda n: n.startswith(("front_cover_", "light_power_button", "power_button_sleeve"))
+        keep = lambda n: n.startswith(("front_cover_", "light_power_button", "power_button", "light_button"))
     else:
         bpy.ops.import_scene.gltf(filepath=str(ROOT / f"build/front_covers/{d}.glb"))
         keep = lambda n: not n.startswith("button_retainer")
@@ -56,13 +56,13 @@ for d in info["designs"]:
     for o in list(sc.objects):
         if o.type == "MESH" and keep(o.name):
             objs.append(o)
-            if "light_power" in o.name:
+            if o.name.startswith("light_"):
                 m = bpy.data.materials.new("g"); m.diffuse_color = (0.2, 1.0, 0.3, 1); o.data.materials.clear(); o.data.materials.append(m)
         elif o.type == "MESH":
             o.hide_render = True
     sc.display.shading.color_type = "MATERIAL"
     for o in objs:
-        if "light_power" not in o.name:
+        if not o.name.startswith("light_"):
             m = bpy.data.materials.new("b"); m.diffuse_color = (0.13, 0.13, 0.14, 1); o.data.materials.clear(); o.data.materials.append(m)
     shoot(sc, objs, OUT / f"{d}_front.png", (-1.0, 0.0, 0.0))
     shoot(sc, objs, OUT / f"{d}_window.png", (-1.0, -0.75, 0.35))   # window = world -y (design +y, mirrored)

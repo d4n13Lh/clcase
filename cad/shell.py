@@ -394,8 +394,9 @@ def rail_covers():
 def hardware():
     out = {}
     # power button: MX key switch in its holder behind the front plate, 2 ARGB LEDs, screws
+    from .covers import COVER_DESIGNS, FRONT_COVER
     from .exterior import button_hardware
-    out.update(button_hardware())
+    out.update(button_hardware(COVER_DESIGNS[FRONT_COVER].button))
     from .exterior import DOWEL_D, DOWEL_L, DOWEL_X, FRONT_DOWELS
     for i, (y, z) in enumerate(FRONT_DOWELS):                      # steel dowels across the front plate's seams
         out.update(one(f"dowel_front_{i+1}", cyl("z", (DOWEL_X, y, z), DOWEL_D / 2, DOWEL_L), METAL))
