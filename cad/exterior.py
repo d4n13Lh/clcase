@@ -377,10 +377,10 @@ BASE_CRADLE_SCREWS = [(300.0, 55.0), (370.0, 55.0)]
 BASE_DOWELS = ([("y", x, BASE_SEAM[1]) for x in (25.0, 75.0, 125.0, 425.0)]
                + [("x", BASE_SEAM[0], y) for y in (30.0, 70.0, 271.0)])
 BOTTOM_T = 4.0                # bottom plate (floor filter), z -20..-16
-# bottom plate grid: its bars (x 105 / 320, y 100 / 180), the seam (x 210) and the rim. Every node holds a
-# fixing: a magnet pair (plate + floor tile), or where a floor fan bracket is (no tile) a magnet in the plate
-# only (its partner goes into a blank if the floor is ever closed), or a screw (tray rail at x 105). Front /
-# rear: magnets on the rails' lines between the M5s. The window edge hangs in a groove (WIN_GROOVE).
+# bottom plate grid: its bars (x 105 / 320, y 100 / 180), the seam (x 210) and the rim. Magnets sit where a
+# bar or the seam meets the rim (none at the inner crossings): a pair (plate + floor tile), or where a floor
+# fan bracket is (no tile) one in the plate only (its partner goes into a blank if the floor is ever closed).
+# Front / rear: on the rails' lines between the M5s. The window edge hangs in a groove (WIN_GROOVE).
 BOTTOM_BARS_X, BOTTOM_BARS_Y = (105.0, 320.0), (100.0, 180.0)
 BOTTOM_GRID_X = (S / 2, BOTTOM_BARS_X[0], BOTTOM_SEAM_X - 12.0, BOTTOM_SEAM_X + 12.0, BOTTOM_BARS_X[1], D - S / 2)
 BOTTOM_GRID_Y = (28.0, BOTTOM_BARS_Y[0], BOTTOM_BARS_Y[1], W - 28.0)
@@ -420,14 +420,16 @@ def _floor_bracket_cut():
 
 
 def bottom_magnets():
-    """(pairs, plate_only): bottom-plate grid nodes with a floor tile above (magnet in both) and those under
-    a floor fan bracket (magnet in the plate only); nodes in a foot's way or holding a screw are skipped."""
+    """(pairs, plate_only): the bottom-plate grid's rim nodes with a floor tile above (magnet in both) and
+    those under a floor fan bracket (magnet in the plate only); inner crossings, nodes in a foot's way or
+    holding a screw are skipped."""
     cut = _floor_bracket_cut().bounding_box()
     feet = [foot_centre(x, y) for x, y in FOOT_XY]
     pairs, only = [], []
     for y in BOTTOM_GRID_Y:
         for x in BOTTOM_GRID_X:
-            if (x, y) in BOTTOM_SCREW_NODES or any(abs(x - cx) < FOOT_X / 2 + 9.5 and abs(y - cy) < FOOT_Y / 2 + 9.5 for cx, cy in feet):
+            rim = x in (BOTTOM_GRID_X[0], BOTTOM_GRID_X[-1]) or y in (BOTTOM_GRID_Y[0], BOTTOM_GRID_Y[-1])
+            if not rim or (x, y) in BOTTOM_SCREW_NODES or any(abs(x - cx) < FOOT_X / 2 + 9.5 and abs(y - cy) < FOOT_Y / 2 + 9.5 for cx, cy in feet):
                 continue
             under_bracket = cut.min.X - 6 < x < cut.max.X + 6 and y > cut.min.Y - 6
             (only if under_bracket else pairs).append((x, y))

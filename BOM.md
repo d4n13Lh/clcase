@@ -63,7 +63,7 @@ Generated from the model by `uv run python -m cad.assembly` (`cad/bom.py`); edit
 
 | Item | Qty | Where | Notes |
 |---|---|---|---|
-| Disc magnet 10 × 3 mm | 41 | top covers (bosses) 12; bottom plate ↔ floor tiles (10 pairs) + 9 in the plate under the floor fan brackets (partners for a closed floor) 29 |  |
+| Disc magnet 10 × 3 mm | 33 | top covers (bosses) 12; bottom plate ↔ floor tiles (9 pairs) + 3 in the plate under the floor fan brackets (partners for a closed floor) 21 |  |
 | Disc magnet 10 × 2 mm | 12 | top fan plate (partners of the covers') |  |
 | Block magnet 10 × 5 × 3 mm | 16 | fin cover ↔ front plate's top / bottom edges, pairs 8; window ring ↔ top fan plate's edge, pairs 8 |  |
 
