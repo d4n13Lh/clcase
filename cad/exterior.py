@@ -1067,15 +1067,17 @@ LEFT_DOWELS = ([("z", x, Y_L / 2, LEFT_SEAM[1]) for x in (5.0, 175.0, 185.0, D -
 
 # carry grip on the PSU side: a pocket in the left panel under the top left
 # rail, near the centre of mass (x ~230; clear of the left bar at x 170..190).
-# Fingers hook under the rail: a closed printed cup, screwed up into the rail's
-# bottom slot and hooked behind it, its 4 mm ceiling pressed to the rail's
-# underside (the load goes straight into the aluminium). A light line runs
+# The fingers go in under the rail and curl up behind it: a closed L-shaped
+# printed cup round the rail's underside and inner face (the hand wraps a
+# ~27 mm bar: the rail and the cup's 4 / 3 mm walls), screwed up into the
+# rail's bottom slot; the load goes straight into the aluminium. A light line runs
 # above it: COB strip in the rail's outer slot, translucent T insert in the
 # panel (the strip stays on the frame; its lead leaves through a groove in the
 # panel's inner face behind the pocket).
 GRIP_X = (200.0, 310.0)       # pocket inside, along x
 GRIP_Z = (412.0, H - S - 4.0) # pocket inside, height (34 mm); ceiling 4 mm under the rail
-GRIP_DEPTH = 30.0             # pocket inside reaches y 30 (40 mm from the panel's face)
+GRIP_DEPTH = 45.0             # pocket inside reaches y 45 (55 mm from the panel's face)
+GRIP_UP = H - 6.0             # behind the rail the pocket reaches up to here (fingertips; 4 mm under the top fan plate)
 GRIP_T = 2.5                  # cup walls
 GRIP_SCREWS_X = (225.0, 285.0)   # M5 countersunk up through the ceiling into the rail's bottom slot (y 10)
 GRIP_LED_X = (195.0, 315.0)   # light line / LED strip
@@ -1084,11 +1086,14 @@ GRIP_LED_Z = H - S / 2        # the rail's outer slot centre
 
 def grip():
     """The carry grip's cup and its light-line insert."""
-    t = GRIP_T
+    t, wall = GRIP_T, 3.0                                                     # wall: between the rail's inner face and the fingertips
     x0, x1, z0, z1 = GRIP_X[0] - t, GRIP_X[1] + t, GRIP_Z[0] - t, H - S
     cup = box(x0, Y_L, z0, x1, GRIP_DEPTH + t, z1)
-    cup += box(x0, S, GRIP_Z[1], x1, S + 3.0, H - 4.0)                        # hook behind the rail's inner face
+    cup += box(x0, S, GRIP_Z[1], x1, GRIP_DEPTH + t, GRIP_UP + t)             # up behind the rail
     cup -= box(GRIP_X[0], Y_L - 1, GRIP_Z[0], GRIP_X[1], GRIP_DEPTH, GRIP_Z[1])
+    cup -= box(GRIP_X[0], S + wall, GRIP_Z[1] - 0.01, GRIP_X[1], GRIP_DEPTH, GRIP_UP)
+    tri = [(S + wall + 0.01, GRIP_Z[1] - 0.01), (S + wall + 0.01, GRIP_Z[1] + 2.0), (S + wall - 2.0, GRIP_Z[1] - 0.01)]
+    cup -= Pos(x0 - 1, 0, 0) * (Rot(Z=90) * Rot(X=90) * extrude(make_face(Polyline(*tri, close=True)), amount=x1 - x0 + 2))   # round the bend
     for zc, sgn in ((GRIP_Z[1], 1), (GRIP_Z[0], -1)):                          # 2 mm chamfers on the mouth's top and bottom edges
         tri = [(Y_L - 0.01, zc + sgn * 0.01), (Y_L + 2.0, zc + sgn * 0.01), (Y_L - 0.01, zc + sgn * 2.0)]
         cup -= Pos(x0 - 1, 0, 0) * (Rot(Z=90) * Rot(X=90) * extrude(make_face(Polyline(*tri, close=True)), amount=x1 - x0 + 2))

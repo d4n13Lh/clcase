@@ -358,27 +358,37 @@ if pump:
     add(bpy.ops.mesh.primitive_cylinder_add, MAT["hub"], name="pump_cap", radius=rr * 0.75, depth=0.002,
         location=(c_.x, lo_.y - 0.001, c_.z), rotation=(math.radians(90), 0, 0), vertices=48)
 
-# PSU: the IEC C14 power inlet and the rocker switch on its rear face (the
-# rear is +x; AC inlet low, as installed with the fan to the left panel)
+# PSU rear face as on the be quiet! Dark Power 12 (review photos): at one end
+# a column with the IEC C14 inlet next to the fan side and the rocker switch
+# below it, both lying along the PSU's width; the rest of the face is a field
+# of slots running across its height. Installed: rear = +x, the fan side at the
+# left panel (here the bounding box's +y), the inlet end low (AC inlet low).
 MAT["socket"] = principled("IEC socket", (0.004, 0.004, 0.005), rough=0.6)
 MAT["pin"] = principled("Inlet pins", (0.75, 0.7, 0.55), metallic=1.0, rough=0.3)
 MAT["mark"] = principled("Switch mark", (0.8, 0.8, 0.8), rough=0.5)
 psu = bpy.data.objects.get("psu")
 if psu:
     lo_, hi_ = world_bbox(psu)
-    fx, yc = hi_.x, (lo_.y + hi_.y) / 2
-    zi, zs = lo_.z + 0.030, lo_.z + 0.062                                # inlet / switch centres
-    add(bpy.ops.mesh.primitive_cube_add, MAT["dark"], name="psu_inlet", size=1, location=(fx + 0.001, yc, zi), scale=(0.002, 0.031, 0.024))
-    add(bpy.ops.mesh.primitive_cube_add, MAT["socket"], name="psu_inlet_socket", size=1, location=(fx + 0.00125, yc, zi),
-        scale=(0.002, 0.0245, 0.0175))
-    for dy, dz in ((-0.007, -0.002), (0.007, -0.002), (0.0, 0.004)):    # L, N, earth
-        add(bpy.ops.mesh.primitive_cube_add, MAT["pin"], name="psu_inlet_pin", size=1, location=(fx + 0.003, yc + dy, zi + dz),
-            scale=(0.004, 0.0024 if dz < 0 else 0.004, 0.006 if dz < 0 else 0.0024))
-    add(bpy.ops.mesh.primitive_cube_add, MAT["dark"], name="psu_switch", size=1, location=(fx + 0.001, yc, zs), scale=(0.002, 0.015, 0.021))
-    add(bpy.ops.mesh.primitive_cube_add, MAT["socket"], name="psu_switch_rocker", size=1, location=(fx + 0.0028, yc, zs),
-        scale=(0.003, 0.012, 0.0175), rotation=(0, math.radians(8), 0))
-    add(bpy.ops.mesh.primitive_cube_add, MAT["mark"], name="psu_switch_mark", size=1, location=(fx + 0.0046, yc, zs + 0.004),
-        scale=(0.0004, 0.0012, 0.005))
+    fx, fan, z0 = hi_.x, hi_.y, lo_.z
+    zi = z0 + 0.019                                                       # the column, 19 mm from the inlet end
+    yi, ys = fan - 0.022, fan - 0.050                                     # inlet / switch, from the fan side
+    add(bpy.ops.mesh.primitive_cube_add, MAT["dark"], name="psu_inlet", size=1, location=(fx + 0.001, yi, zi), scale=(0.002, 0.021, 0.029))
+    add(bpy.ops.mesh.primitive_cube_add, MAT["socket"], name="psu_inlet_socket", size=1, location=(fx + 0.00125, yi, zi),
+        scale=(0.002, 0.0165, 0.0245))
+    for dy, dz, sy, sz in ((-0.003, -0.007, 0.006, 0.0024), (-0.003, 0.007, 0.006, 0.0024), (0.004, 0.0, 0.0024, 0.004)):   # L, N, earth
+        add(bpy.ops.mesh.primitive_cube_add, MAT["pin"], name="psu_inlet_pin", size=1, location=(fx + 0.003, yi + dy, zi + dz),
+            scale=(0.004, sy, sz))
+    add(bpy.ops.mesh.primitive_cube_add, MAT["dark"], name="psu_switch", size=1, location=(fx + 0.001, ys, zi), scale=(0.002, 0.016, 0.022))
+    add(bpy.ops.mesh.primitive_cube_add, MAT["socket"], name="psu_switch_rocker", size=1, location=(fx + 0.0028, ys, zi),
+        scale=(0.003, 0.0125, 0.0185), rotation=(math.radians(8), 0, 0))
+    for dz, w in ((-0.0045, 0.0008), (0.0045, 0.003)):                    # "I" and "O"
+        add(bpy.ops.mesh.primitive_cube_add, MAT["mark"], name="psu_switch_mark", size=1, location=(fx + 0.0045, ys, zi + dz),
+            scale=(0.0004, 0.005, w))
+    zv = z0 + 0.040                                                       # vent slots across the height, from the column to the far end
+    while zv < hi_.z - 0.006:
+        add(bpy.ops.mesh.primitive_cube_add, MAT["socket"], name="psu_vent", size=1, location=(fx + 0.0002, (lo_.y + hi_.y) / 2, zv),
+            scale=(0.0006, (hi_.y - lo_.y) - 0.014, 0.003))
+        zv += 0.0055
 
 # --- framing ---------------------------------------------------------------
 meshes = list(cols["Case"].all_objects)

@@ -96,7 +96,7 @@ Generated from the model by `uv run python -m cad.assembly` (`cad/bom.py`); edit
 
 | Item | Qty | Where | Notes |
 |---|---|---|---|
-| Filament: PETG-CF black | 10.0 kg | printed parts (solid model, upper bound) | the slicer gives the real figure after the test prints |
+| Filament: PETG-CF black | 10.1 kg | printed parts (solid model, upper bound) | the slicer gives the real figure after the test prints |
 | Filament: PETG black | 1 g | printed parts (solid model, upper bound) | the slicer gives the real figure after the test prints |
 | Filament: PETG neon green | 0.2 kg | printed parts (solid model, upper bound) | the slicer gives the real figure after the test prints |
 | Filament: PETG translucent green | 48 g | printed parts (solid model, upper bound) | the slicer gives the real figure after the test prints |
@@ -202,7 +202,7 @@ Print orientation, sizes and support: `build/report.md`; STLs in `build/stl/`. F
 
 | Part | Material | Print size (mm) |
 |---|---|---|
-| grip_cup | PETG-CF black | 115 × 57 × 43 |
+| grip_cup | PETG-CF black | 115 × 58 × 57 |
 | left_panel_1 | PETG-CF black | 248 × 10 × 180 |
 | left_panel_2 | PETG-CF black | 253 × 26 × 180 |
 | left_panel_3 | PETG-CF black | 248 × 10 × 250 |
