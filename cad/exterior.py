@@ -670,13 +670,13 @@ def hex_outline(af, dy=0.0, dz=0.0, flat_top=True):
     return outline
 
 
-def slot_outline(w, h, slant):
+def slot_outline(w, h, slant, dz=0.0):
     """Outline for a button shape: a slanted slot like the vents' (w wide, h
     tall, its top shifted `slant` toward +y), centred (centroid) on the
-    button. outline(g) is it grown by g (sharp corners)."""
+    button, dz above it. outline(g) is it grown by g (sharp corners)."""
     def outline(g):
         yf, zc = button_centre()
-        u, v = yf - (w + slant) / 2, zc - h / 2
+        u, v = yf - (w + slant) / 2, zc + dz - h / 2
         base = make_face(Polyline((u, v), (u + w, v), (u + w + slant, v + h), (u + slant, v + h), close=True))
         return base if g == 0 else offset(base, amount=g, kind=Kind.INTERSECTION).face()
     return outline

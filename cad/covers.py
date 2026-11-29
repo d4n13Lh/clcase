@@ -281,37 +281,43 @@ def _hex_face(zone):
 
 
 # --- slots: the slanted slots of the top / bottom / side vents ----------------
-SLOT_W, SLOT_H, SLOT_SLANT = 10.0, 38.0, 12.0    # parallelogram slot: width, height, lean over its height
-SLOT_PITCH = (15.5, 44.0)                        # along y, along z (webs 5.5 / 6 mm)
+# Rows: three per tile height (the z seams 140 mm apart), the 6 mm webs
+# between rows centred on the z seams, so no slot is split across two tiles.
+SLOT_PITCH = (15.5, (FRONT_SPLIT_Z[1] - FRONT_SPLIT_Z[0]) / 3)   # along y, along z (webs 5.5 / SEAM_W)
+SLOT_W, SLOT_H, SLOT_SLANT = 10.0, SLOT_PITCH[1] - SEAM_W, 12.0  # parallelogram slot: width, height, lean over its height
+SLOT_Z0 = FRONT_SPLIT_Z[0] + SLOT_PITCH[1] / 2                   # a row's centre
+SLOT_ROW_B = round((button_centre()[1] - SLOT_Z0) / SLOT_PITCH[1])   # the button's row
+SLOT_DZ = SLOT_Z0 + SLOT_ROW_B * SLOT_PITCH[1] - button_centre()[1]  # its centre relative to the button
 # The button is one slot of the lattice (a lit slanted bar, its guide exactly a
-# slot). Its flange grows 2.3 mm so it still covers both LEDs where the slant
-# moves the slot 4 mm off them; the island stays 0.5 mm inside the webs round
-# it; the retainer is glued (no room for screws next to the flange pocket).
+# slot, SLOT_DZ off the button's centre to stay in its row). Its flange grows
+# 2.3 mm so it still covers both LEDs where the slant moves the slot 4 mm off
+# them; the island stays 0.5 mm inside the webs round it; the retainer is
+# glued (no room for screws next to the flange pocket).
 SLOT_BUTTON = ButtonShape(
     plunger=lambda g: _slot(g - GUIDE_CLEAR),
-    island=lambda g: _slot(g + 4.7),
+    island=lambda g: _slot(g + 4.8),
     grow=2.3,
     screws=())
 
 
 def _slot(g):
-    return slot_outline(SLOT_W, SLOT_H, SLOT_SLANT)(g)
+    return slot_outline(SLOT_W, SLOT_H, SLOT_SLANT, SLOT_DZ)(g)
 
 
 def _slots_face(zone):
-    """One lattice of slanted slots over the whole face with a slot on the
-    button: slots at the frame and the seam bands are cut off there (partial
-    slots fill the edges), the button's slot is left solid here (its guide
-    makes it a slot again)."""
-    yf, zc = button_centre()
+    """One lattice of slanted slots over the whole face, rows between the z
+    seams, a column on the button: slots at the frame and the middle seam band
+    are cut off there (partial slots fill the edges), the button's slot is
+    left solid here (its guide makes it a slot again)."""
+    yf, _ = button_centre()
     pu, pv = SLOT_PITCH
     cells = []
-    for j in range(-int((zc - Z_BOT) / pv) - 2, int((Z_TOP - zc) / pv) + 3):
+    for j in range(int((Z_BOT - SLOT_Z0) / pv) - 2, int((Z_TOP - SLOT_Z0) / pv) + 3):
         for i in range(-int((yf - Y_L) / pu) - 3, int((Y_R - yf) / pu) + 3):
-            if i == 0 and j == 0:
+            if i == 0 and j == SLOT_ROW_B:
                 continue
             u = yf + i * pu - (SLOT_W + SLOT_SLANT) / 2
-            v = zc + j * pv - SLOT_H / 2
+            v = SLOT_Z0 + j * pv - SLOT_H / 2
             if u + SLOT_W + SLOT_SLANT < Y_L or u > Y_R or v + SLOT_H < Z_BOT or v > Z_TOP:
                 continue
             cells.append(make_face(Polyline((u, v), (u + SLOT_W, v), (u + SLOT_W + SLOT_SLANT, v + SLOT_H),
