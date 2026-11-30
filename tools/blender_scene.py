@@ -258,7 +258,7 @@ for o in list(scene.objects):
 # tiles come from the main export, the others from build/front_covers/*.glb.
 # Only the shown design (designs.json "shown", else the built-in one) is
 # ticked; the others are excluded, so one shows and renders. Each holds its
-# tiles and its power button (plunger, sleeve, retainer, windows).
+# tiles and its power button (plunger, sleeve, retainer, windows, spring).
 COVERS = ROOT / "build" / "front_covers"
 if (COVERS / "designs.json").exists():
     info = json.loads((COVERS / "designs.json").read_text())
@@ -282,7 +282,7 @@ if (COVERS / "designs.json").exists():
     shown = info.get("shown", info["selected"])
     sel = design_group(info["selected"])
     for o in list(front.objects):
-        if re.match(r"^(front_cover_\d+|light_power_button|power_button_sleeve|power_button|button_retainer|light_button_\d+)(\.\d+)?$", o.name.lower()):
+        if re.match(r"^(front_cover_\d+|light_power_button|power_button_sleeve|power_button|power_button_spring|button_retainer|light_button_\d+)(\.\d+)?$", o.name.lower()):
             front.objects.unlink(o)
             sel.objects.link(o)
     for d in info["designs"]:
