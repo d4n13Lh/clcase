@@ -256,20 +256,31 @@ def button_check(printed, hw, design=None):
     play = (E.TAIL_HOLE_D - E.TAIL_D) / 2                 # the tail in the plate's hole: the only fit between cover and plate
     housing = (E.MX_MOUNT_X - E.MX_HOUSING_H) - (E.X_TAIL_END + E.PLUNGER_PROUD)   # tail end to the housing at the finger stop
 
+    rest = (f"pressed in {E.MX_PRELOAD:.1f} mm" if E.MX_PRELOAD > 0
+            else "just touching it (no press: the click resets, T05)")
+    front = E.PLUNGER_PROUD - click
+    front = f"front still {front:.1f} mm proud" if front >= 0 else f"front {-front:.1f} mm below the island face, as in T05"
+    spring = []
+    if shape.spring:                                      # return spring: lengths at rest, at the finger stop, at the retainer
+        l_rest = E.X_RETAINER - (E.X_FLANGE_BACK - E.SPRING_GROOVE)
+        l_stop, l_min = l_rest - E.PLUNGER_PROUD, l_rest - E.BUTTON_TRAVEL
+        spring = [f"- Return spring (wire {E.SPRING_WIRE:.1f}, outer {E.SPRING_OD:.1f}, free {E.SPRING_L0:.0f} mm): "
+                  f"{l_rest:.1f} mm at rest (holds the button on its seat: {ok(l_rest < E.SPRING_L0)}), {l_stop:.1f} at the "
+                  f"finger stop, {l_min:.1f} at the retainer with the cover off (solid <= {E.SPRING_SOLID:.0f}: "
+                  f"{ok(l_min > E.SPRING_SOLID)})"]
     return ["## Power button", "",
-            f"- Plunger {E.PLUNGER_PROUD:.1f} mm proud of the island; its tail rests on the MX switch's stem, pressed in "
-            f"{E.MX_PRELOAD:.1f} mm: {ok(on_stem)}",
-            f"- Clicks after {click:.1f} mm (front still {E.PLUNGER_PROUD - click:.1f} mm proud); the island stops a finger at "
-            f"{E.PLUNGER_PROUD:.1f} mm; the switch bottoms out at {bottom:.1f} mm; the flange would reach the retainer at "
-            f"{E.BUTTON_TRAVEL:.1f} mm",
+            f"- Plunger {E.PLUNGER_PROUD:.1f} mm proud of the island; its tail rests on the MX switch's stem, {rest}: {ok(on_stem)}",
+            f"- Clicks after {click:.1f} mm ({front}); the switch bottoms out at {bottom:.1f} mm; the flange would reach the "
+            f"retainer at {E.BUTTON_TRAVEL:.1f} mm",
             f"- Seated on its taper at rest: {ok(seated)}; free over the whole travel: {ok(free)}; held by the retainer "
             f"with the cover off: {ok(captive)}",
             f"- {light}; " + (f"retainer screw heads {m_screws:.1f} mm inside the retainer: {ok(m_screws >= 0)}" if screws
-                              else "retainer glued (no screws)"),
+                              else "retainer cap, friction fit (no screws)" if shape.plug else "retainer glued (no screws)"),
             f"- Lateral play: the tail has {play:.1f} mm all round in the plate's hole (cover on its rim: {E.PLATE_GAP:.1f} mm + "
             f"print error, min 1): {ok(play >= 1.0)}; at the finger stop its end is still {housing:.1f} mm in front of the "
             f"switch housing (min 0.3): {ok(housing >= 0.3)}",
-            f"- Switch measured: stem tip {E.MX_STEM_H:.1f} mm above the mounting face, housing {E.MX_HOUSING_H:.1f} mm", ""]
+            f"- Switch measured: stem tip {E.MX_STEM_H:.1f} mm above the mounting face, housing {E.MX_HOUSING_H:.1f} mm",
+            *spring, ""]
 
 
 def hull_check(printed):

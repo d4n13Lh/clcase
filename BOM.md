@@ -47,7 +47,7 @@ Generated from the model by `uv run python -m cad.assembly` (`cad/bom.py`); edit
 | Fan screws, self-tapping 5 × 10 mm (or silicone fan pins) | 28 | 7 × 140 mm fans onto their brackets |  |
 | Radiator screws through a 5 mm plate (thread M3 or 6-32: check the cooler) | 12 | radiator onto its 3 brackets | the cooler's short screws are made for a ~1 mm steel wall: about 3 mm longer, never deeper into the radiator than its own |
 
-## 4. Heat-set inserts, dowels, standoffs
+## 4. Heat-set inserts, dowels, standoffs, springs
 
 | Item | Qty | Where | Notes |
 |---|---|---|---|
@@ -57,6 +57,7 @@ Generated from the model by `uv run python -m cad.assembly` (`cad/bom.py`); edit
 | Steel dowel pin Ø3 × 16 | 27 | front plate seams 8; floor tile seams 7; left panel seams 10; window ring seam 2 |  |
 | Steel dowel pin Ø4 × 20 | 4 | sled seam (glued) |  |
 | Brass standoff M3 × 6 female-female, 5.5 mm hex | 9 | sled |  |
+| Compression spring, wire 0.4 × outer Ø 7.5 × 12 mm free, inner Ø ≥ 6.4, solid ≤ 4 mm, music wire or stainless | 1 | power button: return spring round the plunger's tail | stock size at spring makers (e.g. Gutekunst federnshop.com dimension search); about 0.1–0.15 N/mm |
 
 ## 5. Magnets (N52)
 
@@ -97,7 +98,7 @@ Generated from the model by `uv run python -m cad.assembly` (`cad/bom.py`); edit
 | Filament: PETG-CF black | 10.5 kg | printed parts (solid model, upper bound) | the slicer gives the real figure after the test prints |
 | Filament: PETG black | 2 g | printed parts (solid model, upper bound) | the slicer gives the real figure after the test prints |
 | Filament: PETG neon green | 65 g | printed parts (solid model, upper bound) | the slicer gives the real figure after the test prints |
-| Filament: PETG translucent green | 60 g | printed parts (solid model, upper bound) | the slicer gives the real figure after the test prints |
+| Filament: PETG translucent green | 59 g | printed parts (solid model, upper bound) | the slicer gives the real figure after the test prints |
 | Filament: TPU black | 11 g | printed parts (solid model, upper bound) | the slicer gives the real figure after the test prints |
 | Hook-and-loop strap 20 × 200 mm | 2 | cable board: the hubs |  |
 | Hook-and-loop cable ties 12 mm and zip ties ≤ 4.8 mm | 1 set | cable board tie slots, cable runs |  |
@@ -151,7 +152,7 @@ Print orientation, sizes and support: `build/report.md`; STLs in `build/stl/`. F
 
 | Part | Material | Print size (mm) |
 |---|---|---|
-| button_retainer | PETG-CF black | 37 × 32 × 2 |
+| button_retainer | PETG-CF black | 40 × 34 × 2 |
 | front_cover_1 | PETG-CF black | 198 × 165 × 30 |
 | front_cover_2 | PETG-CF black | 132 × 165 × 30 |
 | front_cover_3 | PETG-CF black | 207 × 165 × 30 |
@@ -165,7 +166,7 @@ Print orientation, sizes and support: `build/report.md`; STLs in `build/stl/`. F
 
 | Part | Material | Print size (mm) |
 |---|---|---|
-| button_switch_holder | PETG-CF black | 40 × 32 × 2 |
+| button_switch_holder | PETG-CF black | 40 × 32 × 3 |
 | mesh_cover_front_1 | PETG-CF black | 165 × 100 × 10 |
 | mesh_cover_front_2 | PETG-CF black | 140 × 100 × 10 |
 | mesh_cover_front_3 | PETG-CF black | 165 × 100 × 10 |

@@ -407,15 +407,17 @@ def _cube_marks(g):
 # The button is the whole cube on it, lit: the plunger is the cube (its guide
 # exactly the cube's outline hole), its inner webs printed black in its
 # face, so it glows as three faces. A 1 mm flange (1.5 mm walls to the
-# neighbouring holes); the retainer is a plug glued into the back of the
-# flange pocket.
+# neighbouring holes); the retainer is a cap (plug part in the back of the
+# flange pocket, lid on the shortened walls, friction fit); a return spring
+# round the tail (T05, 2026-11-30).
 CUBE_BUTTON = ButtonShape(
     plunger=lambda g: _cube_outline(*button_centre(), g - CUBE_WEB / 2 - GUIDE_CLEAR),
     island=lambda g: _cube_outline(*button_centre(), g + CUBE_WEB / 2 - 0.25),
     grow=1.0,
     screws=(),
     marks=_cube_marks,
-    plug=True)
+    plug=True,
+    spring=True)
 
 
 def _cubes_face(zone):

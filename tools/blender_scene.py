@@ -152,7 +152,7 @@ def classify(name):
         return "Hardware", "rad"
     if n.startswith(("pump", "power_switch", "fan_hub", "argb_hub")) or re.match(r"^psu(\.\d+)?$", n):         # the PSU itself, not its printed bracket / cradle
         return "Hardware", "dark"
-    if n.startswith(("base_magnet", "front_magnet", "win_magnet")):   # with the parts they sit in (Case groups)
+    if n.startswith(("base_magnet", "front_magnet", "win_magnet", "power_button_spring")):   # with the parts they sit in (Case groups)
         return "Case", "steel"
     if n.endswith("_steel") or n.startswith(("front_io_module", "button_screw", "button_holder_screw", "gpu_screw")):
         return "Hardware", "steel"

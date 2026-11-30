@@ -234,6 +234,12 @@ All test prints (13: files, what each decides, pass criteria) and the log of res
 
 ---
 
+### Power button after test print T05 (2026-11-30)
+- **No press at rest** (`MX_PRELOAD` 0.8 → 0): pressed 0.8 mm the switch's click didn't reset (clicked once only); with 0.8 mm of shims it clicked every time, about when the button is flush. The button stays 2.0 mm proud; the cube button is fingertip-sized, so the click just past flush is fine. Designs without the spring now rest loose on the stem (no preload): they'd need a spring too.
+- **Return spring** (`ButtonShape.spring`, the cubes button): compression spring wire 0.4 × outer 7.5 × 12 mm free (inner ≥ 6.4, solid ≤ 4) round the tail, in a 6 mm groove in the plunger's back, seated on the retainer: 10 mm at rest (holds the button on its seat), 8 at the finger stop, 6 at the retainer. Off-centre the button rubbed in the island and the switch alone couldn't push it back.
+- **Retainer cap** (cubes): a 0.8 mm lid on the island's walls (shortened 0.8 mm, flush with the cover's back) and a 0.7 mm plug part in the flange pocket (line to line, 0.3 mm lead-in), held by friction, removable. The plug was hard to align and keep flush. The spring pushes the cap out when the cover is off: its grip has to hold that (T05 reprint).
+- **Holder pocket:** a 1 mm deep pocket in the plate's back (0.1 mm clearance, holder corners chamfered 0.6) locates the holder; the holder grew 1 mm at the front so the switch keeps its position; LED flange seats and insert holes moved to the pocket floor (LEDs 1 mm further forward, 0.3 mm inside the plate's front).
+
 ### Power button: measured switch, wider tail hole (2026-11-30)
 - **Switch measured** (MX2A Blue): housing 6.4 mm above the mounting face, stem 3.3 mm above the housing, so the stem tip is 9.7 mm above it (estimate was 10.2). The switch moves 0.5 mm forward (holder 1.7 mm thick, its 1.5 mm web unchanged); the tail end stops 0.5 mm in front of the housing at the finger stop, so the tail never enters the switch in use.
 - **Tail hole Ø 8** (`TAIL_HOLE_D`, was Ø 6.2): the tail in the plate's hole is the only fit between the cover and the plate; 1.3 mm all round now covers the cover's play on its rim (0.2 mm) plus print error. The report checks the play and the tail-to-housing gap. A redesign with the stem standing 3.3 mm out of the plate (flat-backed button, switch clipped in from the front) was considered and dropped: the wider hole gives enough play and the stem stays hidden with the cover off.

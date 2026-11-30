@@ -172,7 +172,7 @@ def build(printed, frame, cut):
           f"radiator onto its {nrad} brackets", note="the cooler's short screws are made for a ~1 mm steel wall: about 3 mm longer, never deeper into the radiator than its own")
 
     # --- inserts, dowels, standoffs
-    ins = "Heat-set inserts, dowels, standoffs"
+    ins = "Heat-set inserts, dowels, standoffs, springs"
     nadapt = (P.GPU_SLOTS - 1) * len(E.GPU_ADAPTER_X)
     b.add(ins, f"M3 heat-set insert, standard (Ø{P.INSERT_M3_D:.0f} hole, {P.INSERT_M3_L} mm)", P.GPU_SLOTS + nadapt,
           f"GPU carrier ({P.GPU_SLOTS} tab rail, {nadapt} riser adapter)")
@@ -208,6 +208,11 @@ def build(printed, frame, cut):
     el = "Electrical and lighting"
     b.add(el, "Cherry MX2A Blue key switch, plate mount (MX2A-E1NW)", 1, "power button → F_PANEL PWR_SW", "power_switch")
     b.add(el, "WS2812D-F5 addressable LED, 5 mm through-hole", 2, "power button (own ARGB Gen2 header)", "power_led_")
+    if COVER_DESIGNS[FRONT_COVER].button.spring:
+        b.add(ins, f"Compression spring, wire {E.SPRING_WIRE:.1f} × outer Ø {E.SPRING_OD:.1f} × {E.SPRING_L0:.0f} mm free, "
+                  f"inner Ø ≥ 6.4, solid ≤ {E.SPRING_SOLID:.0f} mm, music wire or stainless", 1,
+              "power button: return spring round the plunger's tail", "power_button_spring",
+              note="stock size at spring makers (e.g. Gutekunst federnshop.com dimension search); about 0.1–0.15 N/mm")
     lengths = [("window rear", E.WIN_LINE_REAR[2] - E.WIN_LINE_REAR[1]), ("window bottom", E.WIN_LINE_BOTTOM[2] - E.WIN_LINE_BOTTOM[1]),
                ("top", 400.0 - 40.0), ("grip", E.GRIP_LED_X[1] - E.GRIP_LED_X[0])]
     b.add(el, "5 V addressable COB LED strip, 5 mm wide (WS2812B type)", round(sum(L for _, L in lengths) / 1000, 2),
@@ -339,7 +344,7 @@ def write(path, b, rows, vol, printed, sizes):
            f"**Printed parts:** {nprinted} (§9; the report lists {nprinted - 2} print files: the bottom window-ring pieces print as a pair, "
            "the plunger's black sleeve with its core). **Bought:** §1-8. **Already owned:** §10. **Open:** §11.", ""]
     order = ["Frame (2020, slot 6 B-type)", "Screws into the frame (M5, drop-in T-nuts)", "Other screws",
-             "Heat-set inserts, dowels, standoffs", "Magnets (N52)", "Electrical and lighting", "Window", "Consumables"]
+             "Heat-set inserts, dowels, standoffs, springs", "Magnets (N52)", "Electrical and lighting", "Window", "Consumables"]
     for i, sec in enumerate(order, 1):
         out += [f"## {i}. {sec}", "", "| Item | Qty | Where | Notes |", "|---|---|---|---|"]
         for item, line in b.sections[sec].items():

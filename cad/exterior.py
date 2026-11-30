@@ -12,7 +12,8 @@ from collections import namedtuple
 from functools import lru_cache
 
 from build123d import (
-    Align, Axis, Color, Compound, Cone, Kind, Plane, Polyline, Pos, Rot, SlotOverall, chamfer, extrude, loft, make_face, offset,
+    Align, Axis, Color, Compound, Cone, Kind, Plane, Polyline, Pos, Rot, SlotOverall, Vector, chamfer, extrude, loft, make_face,
+    offset,
 )
 
 from . import params as P
@@ -63,7 +64,9 @@ RETAINER_T = 1.5                            # screwed into the island's back: ke
 RETAINER_SCREW_DZ = 20.65                   # 2 x M2 x 6 countersunk self-tapping, above / below the flange pocket (default positions)
 # Cherry MX2A Blue (MX2A-E1NW, clicky, black housing)
 MX_PRETRAVEL, MX_TRAVEL = 2.2, 4.0          # datasheet
-MX_PRELOAD = 0.8                            # stem pressed in by the plunger at rest (stays well short of the click)
+MX_PRELOAD = 0.0                            # stem pressed in by the plunger at rest: none, the tail just touches it.
+                                            # T05 (2026-11-30): pressed 0.8 mm the click jacket did not reset (clicked once
+                                            # only); with 0.8 mm of shims (no press) it clicked every time
 BUTTON_TRAVEL = MX_TRAVEL                   # flange-to-retainer gap at rest: the switch bottoms out first
 MX_HOUSING_H = 6.4    # measured 2026-11-30: mounting face (the ledge under the top housing) to the housing's top
 MX_STEM_H = MX_HOUSING_H + 3.3                # measured: the stem stands 3.3 above the housing (unpressed) -> 9.7
@@ -77,8 +80,18 @@ TAIL_HOLE_D = 8.0                           # its hole in the plate: 1.3 mm all 
 # WS2812D-F5 addressable LEDs, chained, above and below the switch
 LED_D, LED_FLANGE_D, LED_FLANGE_T, LED_L = 5.0, 5.8, 1.0, 8.7
 LED_DZ = 12.5
-# switch holder (black PETG) on the plate's back: 2 x M3 x 6 button heads into short heat-set inserts
+# switch holder (black PETG) on the plate's back: 2 x M3 x 6 button heads into short heat-set inserts,
+# located by a pocket in the plate's back (HOLDER_POCKET deep, HOLDER_CLEAR all round; holder corners chamfered)
 HOLDER_W, HOLDER_H, HOLDER_SCREW_DY = 32.0, 40.0, 12.5
+HOLDER_POCKET, HOLDER_CLEAR, HOLDER_CH = 1.0, 0.1, 0.6
+X_HOLDER_FRONT = -HOLDER_POCKET                 # holder's front face = the LED flanges' back (it clamps them)
+# retainer cap (buttons with `plug`): a lid on the island's walls (shortened by LID_T, the lid flush with the cover's
+# back) and a plug part in the flange pocket, held by friction (line to line), its front the stop
+LID_T, LID_CLEAR, CAP_LEAD = 0.8, 0.15, 0.3
+# return spring (buttons with `spring`): around the tail, from a groove in the plunger's back to the retainer:
+# compression spring, wire 0.4, outer 7.5 (inner >= 6.4: the cap's tail hole is 6.2), free length 12, solid <= 4
+SPRING_WIRE, SPRING_OD, SPRING_L0, SPRING_SOLID = 0.4, 7.5, 12.0, 4.0
+SPRING_GROOVE = 6.0                             # groove depth into the plunger (outer diameter SPRING_OD + 0.3)
 
 
 
@@ -827,13 +840,16 @@ def slot_outline(w, h, slant, dz=0.0):
 #       translucent core, black sleeve) through its flange.
 #   marks    optional g -> face: lines printed black (with the sleeve) into
 #       the plunger's front, MARK_T deep
-#   plug     the retainer is a plug in the back of the flange pocket, glued
-#       round its edge (no recess round the pocket: for buttons as big as the
-#       pattern allows)
+#   plug     the retainer is a cap: a plug part in the back of the flange
+#       pocket (friction fit) under a lid on the island's walls (shortened by
+#       LID_T), flush with the cover's back (for buttons as big as the pattern
+#       allows: no room for screws)
+#   spring   a return spring round the tail (groove in the plunger's back, seat
+#       on the retainer): returns the button even when it rubs in the guide
 # The lit parts (the flange pocket, windows) stay inside BUTTON_W x BUTTON_Z
 # (front_cover asserts it); the report's power button checks cover the rest.
-ButtonShape = namedtuple("ButtonShape", "plunger island grow island_x screws windows marks plug",
-                         defaults=(FLANGE_GROW, None, ((0.0, -RETAINER_SCREW_DZ), (0.0, RETAINER_SCREW_DZ)), (), None, False))
+ButtonShape = namedtuple("ButtonShape", "plunger island grow island_x screws windows marks plug spring",
+                         defaults=(FLANGE_GROW, None, ((0.0, -RETAINER_SCREW_DZ), (0.0, RETAINER_SCREW_DZ)), (), None, False, False))
 MARK_T = 1.2                                # depth of the black marks in a plunger's front
 SLIM_BUTTON = ButtonShape(chamfered_outline(PLUNGER_W, PLUNGER_H, PLUNGER_CH),
                           chamfered_outline(ISLAND_W, BUTTON_Z[1] - BUTTON_Z[0], ISLAND_CH))
@@ -884,6 +900,12 @@ def button_plunger(shape):
     core += _btn_prism(po(fg), xf + FLANGE_TAPER_L, xb)
     yf, zc = button_centre()
     core += cyl("x", ((xb - 0.01 + X_TAIL_END) / 2, yf, zc), TAIL_D / 2, X_TAIL_END - xb + 0.01)
+    if shape.spring:                                        # groove for the return spring, round the tail
+        r = SPRING_OD / 2 + 0.15
+        assert po(-PLUNGER_SLEEVE - 0.8).is_inside(Vector(yf + r, zc, 0)) and po(-PLUNGER_SLEEVE - 0.8).is_inside(
+            Vector(yf, zc + r, 0)), "spring groove too close to the plunger's side walls"
+        g0 = xb - SPRING_GROOVE
+        core -= cyl("x", ((g0 + xb + 0.01) / 2, yf, zc), r, xb + 0.01 - g0) - cyl("x", ((g0 + xb) / 2, yf, zc), TAIL_D / 2, xb - g0 + 1)
     return core, sleeve
 
 
@@ -901,6 +923,8 @@ def button_cover_cuts(shape):
     cut += _btn_prism(po(g1), xs1, COVER_BACK + 1)
     if not shape.plug:
         cut += _btn_prism(io(-1.0), X_RETAINER, COVER_BACK + 1)
+    else:                                                   # the cap's lid sits on the island's walls, shortened by LID_T
+        cut += _btn_prism(io(0), COVER_BACK - LID_T, COVER_BACK + 1)
     for y, z in button_screws(shape):
         cut += cyl("x", (COVER_BACK - 3.5, y, z), 0.85, 8.0)   # 7.5 deep
     return island, cut
@@ -912,8 +936,13 @@ def button_retainer(shape):
     for the light and the tail; held by the shape's screws (M2 x 6 countersunk
     self-tapping) or, without screws, glued."""
     yf, zc = button_centre()
-    outline = shape.plunger(shape.grow + GUIDE_CLEAR - 0.05) if shape.plug else shape.island(-1.2)
-    r = _btn_prism(outline, X_RETAINER, COVER_BACK)
+    if shape.plug:                                          # cap: plug part (line to line, lead-in at its front) + lid
+        g = shape.grow + GUIDE_CLEAR - 0.01
+        r = _btn_taper(shape.plunger(g - CAP_LEAD), X_RETAINER, shape.plunger(g), X_RETAINER + CAP_LEAD)
+        r += _btn_prism(shape.plunger(g), X_RETAINER + CAP_LEAD, COVER_BACK - LID_T + 0.01)
+        r += _btn_prism(shape.island(-LID_CLEAR), COVER_BACK - LID_T, COVER_BACK)
+    else:
+        r = _btn_prism(shape.island(-1.2), X_RETAINER, COVER_BACK)
     xm = (X_RETAINER + COVER_BACK) / 2
     r -= cyl("x", (xm, yf, zc), TAIL_D / 2 + 0.4, RETAINER_T + 2)
     for s in (-1, 1):
@@ -934,16 +963,18 @@ def button_plate_cuts():
     m = 3.0
     pad = box(FRONT_IN - 1, yf - BUTTON_W / 2 - m, BUTTON_Z[0] - m,
               FRONT_IN + FRONT_MESH_T + 1, yf + BUTTON_W / 2 + m, BUTTON_Z[1] + m)
-    x0 = FRONT_IN - 1
+    x0, xh = FRONT_IN - 1, X_HOLDER_FRONT
     cut = cyl("x", ((x0 + X_CAVITY + 0.5) / 2, yf, zc), TAIL_HOLE_D / 2, X_CAVITY + 0.5 - x0)
     h = MX_W / 2 + 0.2
     cut += box(X_CAVITY, yf - h, zc - h, 1, yf + h, zc + h)
-    d = P.INSERT_M3S_L + 0.5                                                     # short M3 inserts: 1.5 mm floor left
+    hw, hh = HOLDER_W / 2 + HOLDER_CLEAR, HOLDER_H / 2 + HOLDER_CLEAR
+    cut += box(xh, yf - hw, zc - hh, 1, yf + hw, zc + hh)                       # pocket that locates the holder
+    d = P.INSERT_M3S_L + 0.5                                                     # short M3 inserts, from the pocket floor
     for s in (-1, 1):
         z = zc + s * LED_DZ
-        cut += cyl("x", ((x0 - LED_FLANGE_T) / 2, yf, z), LED_D / 2 + 0.1, -LED_FLANGE_T - x0)   # bulb, open to the front
-        cut += cyl("x", (0.0, yf, z), LED_FLANGE_D / 2 + 0.1, 2 * LED_FLANGE_T)                  # flange seat from the back
-        cut += cyl("x", ((-d + 1) / 2, yf + s * HOLDER_SCREW_DY, zc), P.INSERT_M3_D / 2, d + 1)
+        cut += cyl("x", ((x0 + xh - LED_FLANGE_T) / 2, yf, z), LED_D / 2 + 0.1, xh - LED_FLANGE_T - x0)   # bulb, open to the front
+        cut += cyl("x", (xh, yf, z), LED_FLANGE_D / 2 + 0.1, 2 * LED_FLANGE_T)                         # flange seat
+        cut += cyl("x", (xh + (-d + 1) / 2, yf + s * HOLDER_SCREW_DY, zc), P.INSERT_M3_D / 2, d + 1)
     return pad, cut
 
 
@@ -952,18 +983,20 @@ def button_holder():
     its 1.5 mm web (14 mm cutout); its front face holds the two LEDs' flanges
     in their seats, the legs pass through slots. 2 x M3 x 6 button heads into
     short heat-set inserts in the plate."""
-    assert MX_MOUNT_X >= 0, "MX_STEM_H < 9.5: the switch face would sit inside the plate; move STEM_FREE_X forward"
+    xh = X_HOLDER_FRONT
+    assert MX_MOUNT_X >= xh, "the switch's mounting face would sit in front of the holder; move STEM_FREE_X forward"
     yf, zc = button_centre()
     x1 = MX_MOUNT_X + MX_PLATE_T
-    hd = box(0, yf - HOLDER_W / 2, zc - HOLDER_H / 2, x1, yf + HOLDER_W / 2, zc + HOLDER_H / 2)
+    hd = box(xh, yf - HOLDER_W / 2, zc - HOLDER_H / 2, x1, yf + HOLDER_W / 2, zc + HOLDER_H / 2)
+    hd = chamfer(hd.edges().filter_by(Axis.X), HOLDER_CH)                     # clears the printed pocket's round corners
     h, c = MX_W / 2 + 0.2, MX_CUTOUT / 2
-    if MX_MOUNT_X > 0.05:
-        hd -= box(-1, yf - h, zc - h, MX_MOUNT_X, yf + h, zc + h)                 # foot of the top housing
-    hd -= box(-1, yf - c, zc - c, x1 + 1, yf + c, zc + c)
+    if MX_MOUNT_X > xh + 0.05:
+        hd -= box(xh - 1, yf - h, zc - h, MX_MOUNT_X, yf + h, zc + h)            # foot of the top housing
+    hd -= box(xh - 1, yf - c, zc - c, x1 + 1, yf + c, zc + c)
     for s in (-1, 1):
         z = zc + s * LED_DZ
-        hd -= box(-1, yf - 2.5, z - 0.6, x1 + 1, yf + 2.5, z + 0.6)              # LED legs
-        hd -= cyl("x", (x1 / 2, yf + s * HOLDER_SCREW_DY, zc), 1.7, x1 + 2)
+        hd -= box(xh - 1, yf - 2.5, z - 0.6, x1 + 1, yf + 2.5, z + 0.6)         # LED legs
+        hd -= cyl("x", ((xh + x1) / 2, yf + s * HOLDER_SCREW_DY, zc), 1.7, x1 - xh + 2)
     return hd
 
 
@@ -987,11 +1020,16 @@ def button_hardware(shape=SLIM_BUTTON):
     led = Color(0.3, 1.0, 0.35)
     for i, s in enumerate((-1, 1)):
         z = zc + s * LED_DZ
-        bulb = LED_L - LED_FLANGE_T
-        lt = cyl("x", (-LED_FLANGE_T - bulb / 2, yf, z), LED_D / 2, bulb)
-        lt += cyl("x", (-LED_FLANGE_T / 2, yf, z), LED_FLANGE_D / 2, LED_FLANGE_T)
-        lt += box(-0.01, yf - 2.15, z - 0.25, 6.0, yf + 2.15, z + 0.25)          # legs DOUT / VDD / GND / DIN, cut after soldering
+        bulb, xh = LED_L - LED_FLANGE_T, X_HOLDER_FRONT
+        lt = cyl("x", (xh - LED_FLANGE_T - bulb / 2, yf, z), LED_D / 2, bulb)
+        lt += cyl("x", (xh - LED_FLANGE_T / 2, yf, z), LED_FLANGE_D / 2, LED_FLANGE_T)
+        lt += box(xh - 0.01, yf - 2.15, z - 0.25, 6.0, yf + 2.15, z + 0.25)      # legs DOUT / VDD / GND / DIN, cut after soldering
         out.update(one(f"power_led_{i + 1}", lt, led))
+    if shape.spring:                                                           # return spring at rest (envelope)
+        g0 = X_FLANGE_BACK - SPRING_GROOVE
+        sp = cyl("x", ((g0 + X_RETAINER) / 2, yf, zc), SPRING_OD / 2, X_RETAINER - g0)
+        sp -= cyl("x", ((g0 + X_RETAINER) / 2, yf, zc), SPRING_OD / 2 - SPRING_WIRE, X_RETAINER - g0 + 1)
+        out.update(one("power_button_spring", sp, METAL))
     x1 = MX_MOUNT_X + MX_PLATE_T
     for i, (ys, z) in enumerate(button_screws(shape)):                         # retainer screws (none: glued in)
         scr = Pos(COVER_BACK - 0.9, ys, z) * (Rot(Y=90) * Cone(0.8, 1.9, 0.9, align=(Align.CENTER, Align.CENTER, Align.MIN)))
