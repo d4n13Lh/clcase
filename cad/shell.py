@@ -510,11 +510,14 @@ def hardware():
     for i, x in enumerate(WIN_MAG_X):
         for side, y0 in (("bezel", W + 0.1), ("plate", W - 3.1)):
             out.update(one(f"win_magnet_{side}_{i+1}", box(x - 5, y0, WIN_MAG_Z - 2.5, x + 5, y0 + 3, WIN_MAG_Z + 2.5), METAL))
-    # front cover magnets (10 x 5 x 3 blocks): in the cover's rim and in the top fan plate / floor tiles / front plate
+    # front cover magnets (10 x 5 x 3 blocks): in the cover's rim and in the part it pulls onto, named after
+    # that part (top fan plate / floor plate / front plate) so the Blender scene groups them with it
     from .exterior import cover_mag_pairs
-    for i, (_, _, _, mc, mk) in enumerate(cover_mag_pairs()):
+    count = {}
+    for i, (part, _, _, mc, mk) in enumerate(cover_mag_pairs()):
+        count[part] = count.get(part, 0) + 1
         out.update(one(f"front_magnet_cover_{i+1}", mc, METAL))
-        out.update(one(f"front_magnet_case_{i+1}", mk, METAL))
+        out.update(one(f"front_magnet_{part}_{count[part]}", mk, METAL))
     # bottom plate magnets (10 x 3 discs): in the plate's bosses (top at the tiles' underside, z -10) and,
     # where a floor tile is above, its partner in the tile's pocket
     from .exterior import FLOOR_T, MAG_H, bottom_magnets

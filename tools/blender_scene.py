@@ -6,10 +6,12 @@ Then open build/case.blend (or run this script from Blender / Blender MCP).
 Collections:
   Case        printed parts, grouped by module (Front plate, Front cover, Top, Left
               panel, Window, Rear panel, Base, Sled, Interior): hide a whole module
-              with its eye icon. Front cover holds one sub-collection per cover
+              with its eye icon. Magnets and dowels sit in the module of the part
+              they are in. Front cover holds one sub-collection per cover
               design (its tiles and power button; build/front_covers/): the shown
               one (covers.SHOWN_COVER) is ticked, the others are excluded; tick
-              another (untick the first) to swap
+              another (untick the first) to swap. Its magnets sit in Front cover
+              itself, shared by every design
   Hardware    grouped: Motherboard, CPU cooler, GPU + riser, PSU, Front / Floor /
               Top fans, LED strips, Small parts (RGB fans glow green)
   Frame       2020 aluminium skeleton (visible in the main scene too; also
@@ -150,9 +152,9 @@ def classify(name):
         return "Hardware", "rad"
     if n.startswith(("pump", "power_switch", "fan_hub", "argb_hub")) or re.match(r"^psu(\.\d+)?$", n):         # the PSU itself, not its printed bracket / cradle
         return "Hardware", "dark"
-    if n.startswith("base_magnet"):                       # with the plate / tiles they sit in (Case groups)
+    if n.startswith(("base_magnet", "front_magnet", "win_magnet")):   # with the parts they sit in (Case groups)
         return "Case", "steel"
-    if n.endswith("_steel") or n.startswith(("front_io_module", "button_screw", "button_holder_screw", "gpu_screw", "win_magnet", "front_magnet")):
+    if n.endswith("_steel") or n.startswith(("front_io_module", "button_screw", "button_holder_screw", "gpu_screw")):
         return "Hardware", "steel"
     if n.startswith("riser_"):
         return "Hardware", "riser"
@@ -169,15 +171,16 @@ for cname in ("Case", "Carriers", "Hardware", "Frame", "Envelopes"):
 
 # Case sub-groups (child collections of "Case")
 CASE_MODULES = [
-    ("Front plate", ("mesh_cover_front", "mesh_front", "button_switch_holder", "dowel_front")),
-    ("Front cover", ("front_cover", "light_power", "power_button", "button_retainer", "light_button")),
+    ("Front plate", ("mesh_cover_front", "mesh_front", "button_switch_holder", "dowel_front", "front_magnet_front_plate")),
+    ("Front cover", ("front_cover", "light_power", "power_button", "button_retainer", "light_button",
+                     "front_magnet_cover")),                     # its magnets stay outside the design sub-collections
     ("Top covers", ("top_cover", "mesh_top", "light_top")),        # the two magnetic covers with their mesh and light inserts
-    ("Top fan plate", ("top_fan_plate",)),
+    ("Top fan plate", ("top_fan_plate", "front_magnet_top_fan_plate", "win_magnet_plate")),
     ("Left panel", ("left_panel", "dowel_left", "grip_cup", "light_grip")),
-    ("Window", ("window_bezel", "acrylic", "light_window", "dowel_window")),
+    ("Window", ("window_bezel", "acrylic", "light_window", "dowel_window", "win_magnet_bezel")),
     ("Rear panel", ("rear_panel", "psu_bracket", "gpu_carrier", "gpu_slot_cover")),
     ("Bottom plate", ("bottom_plate", "mesh_bottom", "base_magnet_plate")),   # the magnetic floor filter with its mesh and magnets
-    ("Floor plate", ("floor_plate", "dowel_base", "base_magnet_tile")),       # the floor tiles with their dowels and magnets
+    ("Floor plate", ("floor_plate", "dowel_base", "base_magnet_tile", "front_magnet_floor_plate")),   # the floor tiles with their dowels and magnets
     ("Feet", ("foot_",)),
     ("Inner floor", ("floor_cover", "floor_beam")),
     ("Sled", ("tray_", "dowel_tray")),
@@ -218,7 +221,7 @@ HARDWARE_GROUPS = [
     ("Top fans", ("top_fan",)),
     ("LED strips", ("led_strip",)),
     ("Hubs", ("fan_hub", "argb_hub")),
-    ("Small parts", ("win_magnet", "front_magnet", "power_switch", "power_led", "button_screw", "button_holder_screw", "front_io_module")),
+    ("Small parts", ("power_switch", "power_led", "button_screw", "button_holder_screw", "front_io_module")),
 ]
 _hw_groups = {}
 
