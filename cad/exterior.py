@@ -474,6 +474,9 @@ def floor_plate():
         p -= cyl(ax, (x, y, -t / 2), DOWEL_D / 2 + 0.05, DOWEL_L + 0.4)
     for x, y in bottom_magnets()[0]:
         p -= cyl("z", (x, y, -t + MAG_H / 2 - 0.01), MAG_D / 2, MAG_H)
+    for part, _, k, _, _ in cover_mag_pairs():                       # front cover magnets in the front face
+        if part == "floor_plate":
+            p -= k
     return split("floor_plate", p, xs=[BASE_SEAM[0]], ys=[BASE_SEAM[1]], color=BODY)
 
 
@@ -607,7 +610,10 @@ def top_fan_plate():
     mx, my, mz = WIN_MAG
     for x in WIN_MAG_X:                                                      # window module magnets, in the plate's edge
         p -= box(x - mx / 2, W - my, WIN_MAG_Z - mz / 2, x + mx / 2, W + 0.01, WIN_MAG_Z + mz / 2)
-    w, d, x0, x1 = TOP_LED_RECESS                                               # top light strip: channel, and a slot for its lead
+    for part, _, k, _, _ in cover_mag_pairs():                               # front cover magnets in the front edge
+        if part == "top_fan_plate":
+            p -= k
+    w, d, x0, x1 = TOP_LED_RECESS                                              # top light strip: channel, and a slot for its lead
     p -= box(x0, TOP_LINE_Y - w / 2, top - d, x1, TOP_LINE_Y + w / 2, top + 1)
     sx0, sx1, sy0, sy1 = TOP_LED_SLOT
     p -= box(sx0, sy0, H - 1, sx1, sy1, top + 1)
@@ -692,16 +698,59 @@ def _top_strip(y0, y1):
 MAGNET = (10.2, 3.2)          # pocket for 10 × 3 mm N52 disc magnets (Ø, depth)
 COVER_BACK = X_F + FIN_DEPTH  # cover / fixed frame interface on the flat front
 MAG_POS = []                  # no magnets on the plate's front face (no pads between the blades)
-# fin cover magnets on the front plate's top and bottom edges: 10 x 5 x 3 mm
-# blocks (10 along y, 5 across the 10 mm edge), pulling the cover's edge onto
-# the plate vertically, near the corners (small solid pads in the mesh layer).
-EDGE_MAG = (10.2, 5.2, 3.2)   # pocket (along y, along x, depth)
-EDGE_MAG_Y = (7.5, 272.5)
+# front cover magnets: 10 x 5 x 3 mm block pairs (cover_mag_pairs()).
+# COVER_MAG_BACK pull the cover's rim straight back (x) onto the fixed parts
+# behind it, right at the visible seam (x 0): into the top fan plate's front
+# edge above the front plate and the floor tiles' front below it ((y, z),
+# blocks 10 along y, 5 along z). COVER_MAG_SIDE_Z: one pair in each side edge
+# of the front plate (left, window side), pulling sideways (blocks 10 along z,
+# 5 along x); their cover pockets sit COVER_MAG_PRELOAD forward of the plate's,
+# so a seated pair still pulls the cover back onto the plate (lined-up pockets
+# give no force at rest, and the power button's switch spring pushes the cover
+# forward). Clear of the plate screws, the top plate's bolts and magnets, the
+# floor bolts, feet and seam (y 110) and the cover's tile seams.
+EDGE_MAG = (10.2, 5.2, 3.2)   # pocket (along the edge, across, depth)
+COVER_MAG_BACK = [(30.0, H + P.TOP_PLATE_T / 2), (W - 30.0, H + P.TOP_PLATE_T / 2),
+                  (95.0, -FLOOR_T / 2), (W - 95.0, -FLOOR_T / 2)]
+COVER_MAG_SIDE_Z = 235.0
+COVER_MAG_PRELOAD = 0.75
 # dust mesh: the front 4 mm of the front plate, over its whole face, printed
 # with it (face down) as slicer infill: the STL is solid, a modifier STL over
 # the mesh volume sets 0 walls / 0 top+bottom layers / sparse infill
 FRONT_MESH_T = 4.0
-FRONT_SPLIT_Y = [100.0]       # plate seam on the front bar's centre (left of the fan openings y 119..251): its 3 screws clamp both tiles
+
+
+def cover_mag_pairs():
+    """Front cover magnet pairs: [(case part, cover pocket, case pocket,
+    cover magnet, case magnet)], boxes in design coordinates. The case part is
+    "top_fan_plate", "floor_plate" or "front_plate". Pockets EDGE_MAG
+    (3.2 deep for the 3 mm magnet), the magnets centred in them."""
+    pl, pw, pd = EDGE_MAG
+    out = []
+    for y, z in COVER_MAG_BACK:                       # rim's back face <-> the part behind it (x 0)
+        part = "top_fan_plate" if z > H else "floor_plate"
+        out.append((part,
+                    box(-pd, y - pl / 2, z - pw / 2, 0.01, y + pl / 2, z + pw / 2),
+                    box(-0.01, y - pl / 2, z - pw / 2, pd, y + pl / 2, z + pw / 2),
+                    box(-pd + 0.1, y - 5, z - 2.5, -0.1, y + 5, z + 2.5),
+                    box(0.1, y - 5, z - 2.5, pd - 0.1, y + 5, z + 2.5)))
+    z, xk = COVER_MAG_SIDE_Z, FRONT_IN / 2
+    xc = xk - COVER_MAG_PRELOAD                       # the cover's pocket sits forward of the plate's
+    def ybox(f, s, d0, d1):                           # y range from f, d0..d1 outward (s: outward sign)
+        return sorted((f + s * d0, f + s * d1))
+    for face, s in ((0.0, -1), (W, 1)):               # plate's side edge (left, window side)
+        gap = face + s * PLATE_GAP                    # the cover rim's inner face
+        (a0, a1), (b0, b1) = ybox(gap, s, -0.01, pd), ybox(face, s, 0.01, -pd)
+        (m0, m1), (n0, n1) = ybox(gap, s, 0.1, pd - 0.1), ybox(face, s, -0.1, -pd + 0.1)
+        out.append(("front_plate",
+                    box(xc - pw / 2, a0, z - pl / 2, xc + pw / 2, a1, z + pl / 2),
+                    box(xk - pw / 2, b0, z - pl / 2, xk + pw / 2, b1, z + pl / 2),
+                    box(xc - 2.5, m0, z - 5, xc + 2.5, m1, z + 5),
+                    box(xk - 2.5, n0, z - 5, xk + 2.5, n1, z + 5)))
+    return out
+
+
+FRONT_SPLIT_Y = [100.0]      # plate seam on the front bar's centre (left of the fan openings y 119..251): its 3 screws clamp both tiles
 FRONT_SPLIT_Z = [165.0, 305.0]   # between the fan openings, on the fin cover ribs
 # steel dowels Ø3 x 16 across the plate's z seams (in the 6 mm solid back layer)
 DOWEL_D, DOWEL_L, DOWEL_X = 3.0, 16.0, -3.0
@@ -973,9 +1022,10 @@ def front_plate():
     # behind it with openings over the fans.
     fc = box(FRONT_IN, 0, 0, 0, W, H)
     mesh = box(FRONT_IN, 0, 0, FRONT_IN + FRONT_MESH_T, W, H)
-    for y in EDGE_MAG_Y:                                                       # solid pads in front of the edge magnets
-        for z0, z1 in ((H - 7, H + 1), (-1, 7)):
-            mesh -= box(FRONT_IN - 1, y - 6, z0, FRONT_IN + FRONT_MESH_T + 1, y + 6, z1)
+    side_mags = [k for part, _, k, _, _ in cover_mag_pairs() if part == "front_plate"]
+    for k in side_mags:                                                        # solid pads round the side-edge magnets
+        b = k.bounding_box()
+        mesh -= box(FRONT_IN - 1, b.min.Y - 4, b.min.Z - 1, FRONT_IN + FRONT_MESH_T + 1, b.max.Y + 4, b.max.Z + 1)
     from .brackets import FRONT_ZC
     for zc in FRONT_ZC:                                                        # air openings over the fans
         fc -= cyl("x", (FRONT_IN / 2, FAN_YC, zc), P.FAN140 / 2 - 4, -FRONT_IN + 2)
@@ -986,9 +1036,8 @@ def front_plate():
         mesh -= hd
     for y, z in MAG_POS:                                                       # fin cover magnets (10 x 3, 1.8 mm behind)
         fc -= cyl("x", (FRONT_IN + MAGNET[1] / 2 - 0.01, y, z), MAGNET[0] / 2, MAGNET[1])
-    for y in EDGE_MAG_Y:                                                       # magnets in the top / bottom edge
-        for z0, z1 in ((H - EDGE_MAG[2], H + 0.01), (-0.01, EDGE_MAG[2])):
-            fc -= box(FRONT_IN / 2 - EDGE_MAG[1] / 2, y - EDGE_MAG[0] / 2, z0, FRONT_IN / 2 + EDGE_MAG[1] / 2, y + EDGE_MAG[0] / 2, z1)
+    for k in side_mags:                                                        # front cover magnets in the side edges
+        fc -= k
     pad, cut = button_plate_cuts()                                             # power button: solid round it, light-tight
     mesh -= pad
     fc -= cut

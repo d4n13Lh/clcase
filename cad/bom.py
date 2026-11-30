@@ -194,7 +194,11 @@ def build(printed, frame, cut):
           f"bottom plate ↔ floor tiles ({len(pairs)} pairs) + {len(only)} in the plate under the floor fan brackets (partners for a closed floor)",
           "base_magnet_")
     b.add(mg, "Disc magnet 10 × 2 mm", len(E.TOP_MAGS), "top fan plate (partners of the covers')")
-    b.add(mg, "Block magnet 10 × 5 × 3 mm", 2 * 2 * len(E.EDGE_MAG_Y), "fin cover ↔ front plate's top / bottom edges, pairs")
+    cm = E.cover_mag_pairs()
+    nb, ns = sum(p != "front_plate" for p, *_ in cm), sum(p == "front_plate" for p, *_ in cm)
+    b.add(mg, "Block magnet 10 × 5 × 3 mm", 2 * len(cm),
+          f"front cover ↔ case ({nb} pairs pulling it back onto the top fan plate and the floor tiles, {ns} in the front plate's side edges)",
+          "front_magnet_")
     b.add(mg, "Block magnet 10 × 5 × 3 mm", 2 * len(E.WIN_MAG_X), "window ring ↔ top fan plate's edge, pairs", "win_magnet_")
 
     # --- electrical and lighting

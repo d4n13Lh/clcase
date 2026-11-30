@@ -105,6 +105,13 @@ def cut_coupons(printed):
     pieces.append(_piece(printed, "top_fan_plate_", win) + ([],))
     out["coupon_window"] = pieces
 
+    # T14 front cover side magnets: the cover's left edge round its side pair (pocket
+    # COVER_MAG_PRELOAD forward of the plate's) and the front plate's left edge (printed solid)
+    z = E.COVER_MAG_SIDE_Z
+    pieces = [_piece(printed, "front_cover_", box(E.X_F - 1, E.Y_L - 1, z - 15, 1, -0.1, z + 15)) + ([],),
+              _piece(printed, "mesh_cover_front_", box(E.FRONT_IN - 1, -1, z - 15, 1, 16, z + 15), also="mesh_front_") + ([],)]
+    out["coupon_cover_magnets"] = pieces
+
     # T13 sled template: two frames with standoff posts (the hole pattern is larger than the bed)
     tpl = PR.sled_template()
     out["coupon_sled_template_a"] = [(Rot(X=-90), tpl["a"], [])]    # world: posts point -y -> up

@@ -65,7 +65,7 @@ Generated from the model by `uv run python -m cad.assembly` (`cad/bom.py`); edit
 |---|---|---|---|
 | Disc magnet 10 × 3 mm | 33 | top covers (bosses) 12; bottom plate ↔ floor tiles (9 pairs) + 3 in the plate under the floor fan brackets (partners for a closed floor) 21 |  |
 | Disc magnet 10 × 2 mm | 12 | top fan plate (partners of the covers') |  |
-| Block magnet 10 × 5 × 3 mm | 16 | fin cover ↔ front plate's top / bottom edges, pairs 8; window ring ↔ top fan plate's edge, pairs 8 |  |
+| Block magnet 10 × 5 × 3 mm | 20 | front cover ↔ case (4 pairs pulling it back onto the top fan plate and the floor tiles, 2 in the front plate's side edges) 12; window ring ↔ top fan plate's edge, pairs 8 |  |
 
 ## 6. Electrical and lighting
 
@@ -95,7 +95,7 @@ Generated from the model by `uv run python -m cad.assembly` (`cad/bom.py`); edit
 
 | Item | Qty | Where | Notes |
 |---|---|---|---|
-| Filament: PETG-CF black | 10.2 kg | printed parts (solid model, upper bound) | the slicer gives the real figure after the test prints |
+| Filament: PETG-CF black | 10.1 kg | printed parts (solid model, upper bound) | the slicer gives the real figure after the test prints |
 | Filament: PETG black | 1 g | printed parts (solid model, upper bound) | the slicer gives the real figure after the test prints |
 | Filament: PETG neon green | 65 g | printed parts (solid model, upper bound) | the slicer gives the real figure after the test prints |
 | Filament: PETG translucent green | 48 g | printed parts (solid model, upper bound) | the slicer gives the real figure after the test prints |

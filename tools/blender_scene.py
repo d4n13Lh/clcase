@@ -152,7 +152,7 @@ def classify(name):
         return "Hardware", "dark"
     if n.startswith("base_magnet"):                       # with the plate / tiles they sit in (Case groups)
         return "Case", "steel"
-    if n.endswith("_steel") or n.startswith(("front_io_module", "button_screw", "button_holder_screw", "gpu_screw", "win_magnet")):
+    if n.endswith("_steel") or n.startswith(("front_io_module", "button_screw", "button_holder_screw", "gpu_screw", "win_magnet", "front_magnet")):
         return "Hardware", "steel"
     if n.startswith("riser_"):
         return "Hardware", "riser"
@@ -218,7 +218,7 @@ HARDWARE_GROUPS = [
     ("Top fans", ("top_fan",)),
     ("LED strips", ("led_strip",)),
     ("Hubs", ("fan_hub", "argb_hub")),
-    ("Small parts", ("win_magnet", "power_switch", "power_led", "button_screw", "button_holder_screw", "front_io_module")),
+    ("Small parts", ("win_magnet", "front_magnet", "power_switch", "power_led", "button_screw", "button_holder_screw", "front_io_module")),
 ]
 _hw_groups = {}
 

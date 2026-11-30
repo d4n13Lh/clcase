@@ -17,7 +17,7 @@ Faceted "cyber" styling in black PETG-CF with neon green light lines, an inverte
 - **Dust filters printed into the panels:** the front plate, the bottom plate and both top covers carry their own fine mesh. Nothing loose to lose.
 - **Inverted ATX on a sled:** fit the board, CPU, cooler block and RAM at the desk, set the sled on its rail, slide it back, five screws. It comes out through the window opening with every fan still in place.
 - **Cable board** above the PSU, on the tray posts: bays for a PWM fan hub and an ARGB hub (strapped down), tie slots for straps and zip ties.
-- **Exchangeable front cover in five designs** (fins, hex, slots, facets, cubes; the renders show the cubes): each brings its own lit power button at the same spot, its seams run through the pattern's webs, and the build compares open area, print support and the button's checks. Swap them in Blender with a tick.
+- **Exchangeable front cover in five designs** (fins, hex, slots, facets, cubes; the renders show the cubes), held by six magnet pairs that pull it straight back onto the case: each brings its own lit power button at the same spot, its seams run through the pattern's webs, and the build compares open area, print support and the button's checks. Swap them in Blender with a tick.
 - **Neutral vents:** rounded 10 × 40 mm slots, straight-walled, on the top and the left panel, only where air moves (the rear gets its own design later).
 - **Carry grip** on the PSU side: your fingers curl round the top aluminium rail inside a printed cup, with a light line above it.
 - **Vertical GPU** in a printed carrier with a four-position slot bay (PCIe CEM geometry), bolted to two frame posts, plus a rest under its front that bolts into the tray post (no pillar).

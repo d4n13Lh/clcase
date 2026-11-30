@@ -1,10 +1,11 @@
 """Front cover designs: the exchangeable cover in front of the front plate.
 
 The cover is the front 20 mm of the hull (exterior.cover_zone): a flat slab
-with chamfered corners, held by magnets in its edge, printed face down in 6
-glued tiles. Every design shares:
+with chamfered corners, held by magnet pairs in the edge running back round
+the front plate (exterior.cover_mag_pairs), printed face down in 6 glued
+tiles. Every design shares:
 
-- the mount: the edge running back round the front plate, its edge magnets
+- the mount: the edge running back round the front plate, its magnets
 - the tiles: seams at FRONT_SPLIT_Z (z 165 / 305) and SEAM_Y (middle of the
   width); every design needs glue faces there behind its face
 - the power button's position and mechanics (exterior: button_centre(), the
@@ -36,9 +37,9 @@ from build123d import Compound, Kind, Polyline, Pos, Rot, extrude, loft, make_fa
 
 from . import params as P
 from .exterior import (
-    BUTTON_W, BUTTON_Z, CH_BL, CH_BR, CH_TL, CH_TR, COVER_BACK, EDGE_MAG, EDGE_MAG_Y, FIN_DEPTH, FRONT_IN, FRONT_SPLIT_Z,
+    BUTTON_W, BUTTON_Z, CH_BL, CH_BR, CH_TL, CH_TR, COVER_BACK, FIN_DEPTH, FRONT_SPLIT_Z,
     GUIDE_CLEAR, ISLAND_W, MAG_POS, MAGNET, PLATE_GAP, PLUNGER_H, PLUNGER_W, SLIM_BUTTON, X_RETAINER, Z_BOT, Z_TOP, ButtonShape,
-    _chamfered, button_centre, button_cover_cuts, button_light, button_plunger, button_retainer, chamfered_outline,
+    _chamfered, button_centre, button_cover_cuts, button_light, button_plunger, button_retainer, chamfered_outline, cover_mag_pairs,
     cover_zone, fins, hull, light, slot_outline,
 )
 from .shell import H, W, X_F, Y_L, Y_R, box, cyl, one, split
@@ -613,12 +614,13 @@ COVER_DESIGNS = {
 
 def _cover_mount(cover):
     """The edge running back 10 mm round the front plate (flush with the
-    sides, top and bottom) and the magnets in it, facing the plate's edges."""
+    sides, top and bottom) and the magnet pockets in it (cover_mag_pairs):
+    in its back face, facing the top fan plate and the floor tiles, and in its
+    side faces, facing the plate's side edges."""
     cover += (hull() & box(COVER_BACK - 0.01, Y_L - 10, Z_BOT - 10, 0, Y_R + 10, Z_TOP + 10)) \
         - box(COVER_BACK - 1, -PLATE_GAP, -PLATE_GAP, 1, W + PLATE_GAP, H + PLATE_GAP)
-    for y in EDGE_MAG_Y:
-        for z0, z1 in ((H + PLATE_GAP - 0.01, H + PLATE_GAP + EDGE_MAG[2]), (-PLATE_GAP - EDGE_MAG[2], -PLATE_GAP + 0.01)):
-            cover -= box(FRONT_IN / 2 - EDGE_MAG[1] / 2, y - EDGE_MAG[0] / 2, z0, FRONT_IN / 2 + EDGE_MAG[1] / 2, y + EDGE_MAG[0] / 2, z1)
+    for _, c, _, _, _ in cover_mag_pairs():
+        cover -= c
     for y, z in MAG_POS:
         cover -= cyl("x", (COVER_BACK - MAGNET[1] / 2 + 0.01, y, z), MAGNET[0] / 2, MAGNET[1])
     return cover
