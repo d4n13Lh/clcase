@@ -64,6 +64,7 @@ The front cover is exchangeable (magnets). Every design brings its own power but
 | [`cad/board.py`](cad/board.py), [`cad/cooler.py`](cad/cooler.py) | Simplified motherboard and AIO (radiator, pump, tubes) |
 | [`cad/assembly.py`](cad/assembly.py) | Builds everything, runs the checks, writes the report and the exports |
 | [`tools/blender_scene.py`](tools/blender_scene.py) | Turns the export into a Blender review scene, with parts grouped so you can hide them |
+| [`tools/make_3mf.py`](tools/make_3mf.py) | Bambu Studio project files for print jobs (e.g. test print T05): plates arranged, X1C presets, filaments per part, checked by slicing |
 | [`tools/render_covers.py`](tools/render_covers.py) | Renders every front cover design (front and window-side views) for comparison |
 | [`tools/sled_path.py`](tools/sled_path.py) | Checks that the sled comes out and its screws can be reached |
 | `concepts.html`, `styles.html` | Early layout concepts and style mockups |
@@ -76,6 +77,7 @@ You need [uv](https://docs.astral.sh/uv/) (Python 3.12) and, for the renders, [B
 uv sync
 uv run python -m cad.assembly              # ~5 min, then refreshes build/case.blend if Blender is installed (--no-blender skips it)
 blender -b --python tools/render_covers.py # optional: renders of every front cover design
+uv run python tools/make_3mf.py T05        # optional: Bambu Studio project for a print job -> build/3mf/T05.3mf
 uv run python tools/sled_path.py           # optional: sled removal check
 ```
 
