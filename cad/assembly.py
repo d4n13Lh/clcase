@@ -567,6 +567,25 @@ def main():
     export_gltf(asm, str(OUT / "case_assembly.glb"), binary=True)
     cover_designs(variants)
     print(f"Exported {OUT / 'case_assembly.step'} and .glb, STLs in {stl}")
+    blender_scene()
+
+
+def blender_scene():
+    """Refresh the Blender review scene (build/case.blend, tools/blender_scene.py)
+    from the fresh export, so it always matches the model. Skipped when Blender
+    is not installed or with --no-blender."""
+    import shutil
+    import subprocess
+    import sys
+    exe = shutil.which("blender")
+    if "--no-blender" in sys.argv or exe is None:
+        print("build/case.blend not refreshed" + ("" if exe else " (Blender not found)"))
+        return
+    r = subprocess.run([exe, "-b", "--python", str(OUT.parent / "tools" / "blender_scene.py")], capture_output=True, text=True)
+    if r.returncode != 0 or not (OUT / "case.blend").exists():
+        print(f"Blender scene failed (exit {r.returncode}):\n{r.stdout[-3000:]}\n{r.stderr[-3000:]}")
+    else:
+        print(f"Refreshed {OUT / 'case.blend'}")
 
 
 if __name__ == "__main__":

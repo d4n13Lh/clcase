@@ -74,8 +74,7 @@ You need [uv](https://docs.astral.sh/uv/) (Python 3.12) and, for the renders, [B
 
 ```sh
 uv sync
-uv run python -m cad.assembly              # ~5 min
-blender -b --python tools/blender_scene.py # optional: build/case.blend
+uv run python -m cad.assembly              # ~5 min, then refreshes build/case.blend if Blender is installed (--no-blender skips it)
 blender -b --python tools/render_covers.py # optional: renders of every front cover design
 uv run python tools/sled_path.py           # optional: sled removal check
 ```
@@ -86,6 +85,7 @@ uv run python tools/sled_path.py           # optional: sled removal check
 - `stl/`: every printed part in its print orientation, plus mesh modifier STLs and the fit-test coupons
 - `case_assembly.step` (CAD) and `case_assembly.glb` (Blender)
 - `front_covers/`: the other front cover designs for the Blender scene (Case > Front cover > design: tick one)
+- `case.blend`: the Blender review scene (`tools/blender_scene.py`), rebuilt at the end of every run; if it is open in Blender, use File > Revert to load the new one
 
 The model uses design coordinates (x to the rear, y toward the window, z up) and mirrors them on export, so the real case has its window on the right.
 
