@@ -65,14 +65,15 @@ RETAINER_SCREW_DZ = 20.65                   # 2 x M2 x 6 countersunk self-tappin
 MX_PRETRAVEL, MX_TRAVEL = 2.2, 4.0          # datasheet
 MX_PRELOAD = 0.8                            # stem pressed in by the plunger at rest (stays well short of the click)
 BUTTON_TRAVEL = MX_TRAVEL                   # flange-to-retainer gap at rest: the switch bottoms out first
-MX_STEM_H = 10.2      # ESTIMATE, measure the real switch: mounting face (plate top) to stem top, unpressed
-                      # (Cherry: 18.5 overall - 3.3 pins - 5.0 plate top to PCB top)
-MX_HOUSING_H = 6.6    # ESTIMATE: mounting face to the top housing's top
+MX_HOUSING_H = 6.4    # measured 2026-11-30: mounting face (the ledge under the top housing) to the housing's top
+MX_STEM_H = MX_HOUSING_H + 3.3                # measured: the stem stands 3.3 above the housing (unpressed) -> 9.7
 MX_BELOW, MX_PINS = 5.0, 3.3                # mounting face to the housing bottom (= plate top to PCB top), pins
 MX_W, MX_CUTOUT, MX_PLATE_T = 15.6, 14.0, 1.5
 STEM_FREE_X = -9.5                          # free stem top 0.5 behind the plate's front face: nothing sticks out with the cover off
 MX_MOUNT_X = STEM_FREE_X + MX_STEM_H        # switch mounting face (front of the holder's 1.5 mm web)
 TAIL_D = 5.4                                # round like a keycap stem, so it follows the stem into the housing
+TAIL_HOLE_D = 8.0                           # its hole in the plate: 1.3 mm all round, so the cover's play on its rim
+                                            # (PLATE_GAP + print error) can't make the tail rub (the guide is in the cover)
 # WS2812D-F5 addressable LEDs, chained, above and below the switch
 LED_D, LED_FLANGE_D, LED_FLANGE_T, LED_L = 5.0, 5.8, 1.0, 8.7
 LED_DZ = 12.5
@@ -934,7 +935,7 @@ def button_plate_cuts():
     pad = box(FRONT_IN - 1, yf - BUTTON_W / 2 - m, BUTTON_Z[0] - m,
               FRONT_IN + FRONT_MESH_T + 1, yf + BUTTON_W / 2 + m, BUTTON_Z[1] + m)
     x0 = FRONT_IN - 1
-    cut = cyl("x", ((x0 + X_CAVITY + 0.5) / 2, yf, zc), TAIL_D / 2 + 0.4, X_CAVITY + 0.5 - x0)
+    cut = cyl("x", ((x0 + X_CAVITY + 0.5) / 2, yf, zc), TAIL_HOLE_D / 2, X_CAVITY + 0.5 - x0)
     h = MX_W / 2 + 0.2
     cut += box(X_CAVITY, yf - h, zc - h, 1, yf + h, zc + h)
     d = P.INSERT_M3S_L + 0.5                                                     # short M3 inserts: 1.5 mm floor left

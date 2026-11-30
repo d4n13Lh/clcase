@@ -229,7 +229,7 @@ def button_check(printed, hw, design=None):
     on_stem = abs(core.bounding_box().max.X - hw["power_switch"].bounding_box().min.X) < 0.01
     from build123d import Vector
     yf, zc = E.button_centre()
-    holes = [(yf, zc, E.TAIL_D / 2 + 0.4)] + [(yf, zc + s * E.LED_DZ, E.LED_D / 2 + 0.1) for s in (-1, 1)]
+    holes = [(yf, zc, E.TAIL_HOLE_D / 2)] + [(yf, zc + s * E.LED_DZ, E.LED_D / 2 + 0.1) for s in (-1, 1)]
     screws = [(y, z, 2.05) for y, z in E.button_screws(shape)]               # the retainer's countersunk M2 heads
 
     def ok(b):
@@ -253,6 +253,8 @@ def button_check(printed, hw, design=None):
         light = (f"Light / tail openings in the plate's front face {m_island:.1f} mm inside the island (min 3): {ok(m_island >= 3)}; "
                  f"LED windows {m_flange:.1f} mm inside the plunger's flange: {ok(m_flange >= 0)}")
     click, bottom = E.MX_PRETRAVEL - E.MX_PRELOAD, E.MX_TRAVEL - E.MX_PRELOAD
+    play = (E.TAIL_HOLE_D - E.TAIL_D) / 2                 # the tail in the plate's hole: the only fit between cover and plate
+    housing = (E.MX_MOUNT_X - E.MX_HOUSING_H) - (E.X_TAIL_END + E.PLUNGER_PROUD)   # tail end to the housing at the finger stop
 
     return ["## Power button", "",
             f"- Plunger {E.PLUNGER_PROUD:.1f} mm proud of the island; its tail rests on the MX switch's stem, pressed in "
@@ -264,7 +266,10 @@ def button_check(printed, hw, design=None):
             f"with the cover off: {ok(captive)}",
             f"- {light}; " + (f"retainer screw heads {m_screws:.1f} mm inside the retainer: {ok(m_screws >= 0)}" if screws
                               else "retainer glued (no screws)"),
-            f"- Stem height {E.MX_STEM_H:.1f} mm above the mounting face is an ESTIMATE: measure the real switch and set MX_STEM_H", ""]
+            f"- Lateral play: the tail has {play:.1f} mm all round in the plate's hole (cover on its rim: {E.PLATE_GAP:.1f} mm + "
+            f"print error, min 1): {ok(play >= 1.0)}; at the finger stop its end is still {housing:.1f} mm in front of the "
+            f"switch housing (min 0.3): {ok(housing >= 0.3)}",
+            f"- Switch measured: stem tip {E.MX_STEM_H:.1f} mm above the mounting face, housing {E.MX_HOUSING_H:.1f} mm", ""]
 
 
 def hull_check(printed):

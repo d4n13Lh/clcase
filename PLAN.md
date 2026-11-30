@@ -234,6 +234,10 @@ All test prints (13: files, what each decides, pass criteria) and the log of res
 
 ---
 
+### Power button: measured switch, wider tail hole (2026-11-30)
+- **Switch measured** (MX2A Blue): housing 6.4 mm above the mounting face, stem 3.3 mm above the housing, so the stem tip is 9.7 mm above it (estimate was 10.2). The switch moves 0.5 mm forward (holder 1.7 mm thick, its 1.5 mm web unchanged); the tail end stops 0.5 mm in front of the housing at the finger stop, so the tail never enters the switch in use.
+- **Tail hole Ø 8** (`TAIL_HOLE_D`, was Ø 6.2): the tail in the plate's hole is the only fit between the cover and the plate; 1.3 mm all round now covers the cover's play on its rim (0.2 mm) plus print error. The report checks the play and the tail-to-housing gap. A redesign with the stem standing 3.3 mm out of the plate (flat-backed button, switch clipped in from the front) was considered and dropped: the wider hole gives enough play and the stem stays hidden with the cover off.
+
 ### Front cover magnets (2026-11-30)
 - **Problem:** the 4 corner pairs (10 × 5 × 3 blocks in the front plate's top and bottom edges) pulled vertically, across the direction the cover comes off; top and bottom cancelled, so the cover was held only by the pairs' sideways grip and the friction of its weight on the plate's top edge. The cover's and the plate's pockets sat at the same depth, so a seated pair gave no force at all: tolerance decided whether the cover sat tight or a fraction proud, and the power button's switch spring (stem pressed in 0.8 mm) pushed it forward. Nothing held the sides.
 - **A swing-on top hook was dropped:** the cover's rim sits flush against the top fan plate and the top covers (x 0), so tipping the bottom out would push the top of the rim ~0.6 mm into them (or need a visible gap at the top seam).
@@ -273,7 +277,7 @@ All test prints (13: files, what each decides, pass criteria) and the log of res
 - [ ] **Window module test** (TESTPRINTS T12): print a ring corner with 2 magnet pairs and a snap peg; check the pull (tips out by hand, stays put when bumped) and the peg's fit in the post slot.
 - [ ] **LED strips:** measure the bought strip's width / thickness (must pass the 6.2 mm slot opening, ≤ ~6 mm) and size the insert stems and the top strip's seat from it.
 - [ ] **GPU fit check** (TESTPRINTS T07): real card's lowest point vs. the GPU rest's saddle, and where its power plugs sit (clear of the rest's arm); bracket/tab with a printed test piece of the carrier's bay corner.
-- [ ] **Power button switch** (before TESTPRINTS T05): measure the MX2A Blue's stem height above its mounting face (model: 10.2 mm, estimate) and set `MX_STEM_H`; the rest press-in (0.8 mm) depends on it.
+- [x] **Power button switch** (2026-11-30): MX2A Blue measured: housing 6.4 mm above its mounting face, stem 3.3 mm above the housing (`MX_STEM_H` 9.7, was 10.2 estimated); click a little over half way (datasheet 2.2 of 4.0 mm).
 - [ ] **BOM:** CH/DE supplier for every item.
 
 ## 9. Sources
