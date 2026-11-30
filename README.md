@@ -40,7 +40,7 @@ The front cover is exchangeable (magnets). Every design brings its own power but
 | Fins | Hex | Slots | Facets | Cubes |
 |---|---|---|---|---|
 | ![Fins cover](docs/images/cover_fins.jpg) | ![Hex cover](docs/images/cover_hex.jpg) | ![Slots cover](docs/images/cover_slots.jpg) | ![Facets cover](docs/images/cover_facets.jpg) | ![Cubes cover](docs/images/cover_cubes.jpg) |
-| 17 vertical blades; built into the STLs and the BOM | Hex cells; the button is one cell, the cells above and below light up | Slanted slots; the button is a lit slot | Triangles with V-grooves, slotted over the fans | Open isometric cubes; the lit cube is the button (shown in the other renders) |
+| 17 vertical blades | Hex cells; the button is one cell, the cells above and below light up | Slanted slots; the button is a lit slot | Triangles with V-grooves, slotted over the fans | Open isometric cubes; the lit cube is the button. Built into the STLs and the BOM, shown in the other renders |
 
 ![The aluminium frame with the hardware and the fan brackets](docs/images/frame.jpg)
 

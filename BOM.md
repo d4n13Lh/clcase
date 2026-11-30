@@ -43,7 +43,6 @@ Generated from the model by `uv run python -m cad.assembly` (`cad/bom.py`); edit
 | M3 × 6 countersunk, ISO 10642 | 3 | sled: floor-cover ledge |  |
 | M3 × 12 button head | 2 | floor tile's left band into the PSU cradle |  |
 | M4 × 20 button head | 1 | GPU rest: saddle adjuster (from below) |  |
-| M2 × 6 countersunk self-tapping, DIN 7982 | 2 | power button: retainer into the island |  |
 | 6-32 UNC × 3/8" countersunk | 4 | PSU into the PSU bracket (5 mm plate) |  |
 | Fan screws, self-tapping 5 × 10 mm (or silicone fan pins) | 28 | 7 × 140 mm fans onto their brackets |  |
 | Radiator screws through a 5 mm plate (thread M3 or 6-32: check the cooler) | 12 | radiator onto its 3 brackets | the cooler's short screws are made for a ~1 mm steel wall: about 3 mm longer, never deeper into the radiator than its own |
@@ -95,15 +94,15 @@ Generated from the model by `uv run python -m cad.assembly` (`cad/bom.py`); edit
 
 | Item | Qty | Where | Notes |
 |---|---|---|---|
-| Filament: PETG-CF black | 10.1 kg | printed parts (solid model, upper bound) | the slicer gives the real figure after the test prints |
-| Filament: PETG black | 1 g | printed parts (solid model, upper bound) | the slicer gives the real figure after the test prints |
+| Filament: PETG-CF black | 10.5 kg | printed parts (solid model, upper bound) | the slicer gives the real figure after the test prints |
+| Filament: PETG black | 2 g | printed parts (solid model, upper bound) | the slicer gives the real figure after the test prints |
 | Filament: PETG neon green | 65 g | printed parts (solid model, upper bound) | the slicer gives the real figure after the test prints |
-| Filament: PETG translucent green | 48 g | printed parts (solid model, upper bound) | the slicer gives the real figure after the test prints |
+| Filament: PETG translucent green | 60 g | printed parts (solid model, upper bound) | the slicer gives the real figure after the test prints |
 | Filament: TPU black | 11 g | printed parts (solid model, upper bound) | the slicer gives the real figure after the test prints |
 | Hook-and-loop strap 20 × 200 mm | 2 | cable board: the hubs |  |
 | Hook-and-loop cable ties 12 mm and zip ties ≤ 4.8 mm | 1 set | cable board tie slots, cable runs |  |
 | Hook-up wire (AWG 24-26) and heat-shrink | 1 set | power button (switch, 2 LEDs), LED strip joints |  |
-| Glue for PETG-CF seams (2-part epoxy or similar) | 1 set | fin cover (6 tiles), sled tiles, window ring (4 pieces), light-line inserts | type to choose (test with T06) |
+| Glue for PETG-CF seams (2-part epoxy or similar) | 1 set | front cover (6 tiles, button retainer), sled tiles, window ring (4 pieces), light-line inserts | type to choose (test with T06) |
 
 ## 9. Printed parts (87)
 
@@ -152,14 +151,14 @@ Print orientation, sizes and support: `build/report.md`; STLs in `build/stl/`. F
 
 | Part | Material | Print size (mm) |
 |---|---|---|
-| button_retainer | PETG-CF black | 48 × 12 × 2 |
-| front_cover_1 | PETG-CF black | 185 × 149 × 30 |
-| front_cover_2 | PETG-CF black | 140 × 149 × 30 |
-| front_cover_3 | PETG-CF black | 193 × 149 × 30 |
-| front_cover_4 | PETG-CF black | 185 × 149 × 30 |
-| front_cover_5 | PETG-CF black | 140 × 149 × 30 |
-| front_cover_6 | PETG-CF black | 193 × 149 × 30 |
-| light_power_button | PETG translucent green | 34 × 9 × 23 |
+| button_retainer | PETG-CF black | 37 × 32 × 2 |
+| front_cover_1 | PETG-CF black | 198 × 165 × 30 |
+| front_cover_2 | PETG-CF black | 132 × 165 × 30 |
+| front_cover_3 | PETG-CF black | 207 × 165 × 30 |
+| front_cover_4 | PETG-CF black | 198 × 165 × 30 |
+| front_cover_5 | PETG-CF black | 132 × 165 × 30 |
+| front_cover_6 | PETG-CF black | 207 × 165 × 30 |
+| light_power_button | PETG translucent green | 36 × 31 × 23 |
 | power_button_sleeve | PETG black | printed with light_power_button (2nd material) |
 
 ### Front plate (7)
@@ -266,7 +265,7 @@ Print orientation, sizes and support: `build/report.md`; STLs in `build/stl/`. F
 - Fan / ARGB hubs: size against the board's headers (10 fans + pump, 3 ARGB headers: light lines, power button, fans)
 - Radiator screws: the cooler's thread and a length for the 5 mm bracket plates
 - Glue for the glued seams (test with T06)
-- Fin cover: 2 more edge magnet pairs under consideration (§8)
+- Front cover: connectors for its 6 glued tiles (§8)
 - LED strip width: must pass the 6.2 mm slot opening (§8)
 - Filament: replace the upper bounds with the slicer's totals
 

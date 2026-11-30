@@ -45,7 +45,7 @@ from .exterior import (
 from .shell import H, W, X_F, Y_L, Y_R, box, cyl, one, split
 
 CoverDesign = namedtuple("CoverDesign", "face finish button tiles", defaults=(None,))
-FRONT_COVER = "fins"          # the design built into the case (COVER_DESIGNS): STLs, BOM, report checks
+FRONT_COVER = "cubes"         # the design built into the case (COVER_DESIGNS): STLs, BOM, report checks
 SHOWN_COVER = "cubes"         # the design ticked in the Blender scene (and so in the README renders)
 
 SEAM_Y = (Y_L + Y_R) / 2      # the tiles' vertical seam (y 139)
@@ -184,7 +184,7 @@ def _grooved_seams(cover):
     return cover - _groove_line((SEAM_Y, Z_BOT - 5), (SEAM_Y, Z_TOP + 5))
 
 
-# --- fins: the MODCASE HYPER-style front (built into the case) ----------------
+# --- fins: the MODCASE HYPER-style front ---------------------------------------
 RIB_Z = (165.0, 305.0)        # hidden ribs at the back of the fins: between the front fans (openings end 161 / 301, start 169 / 309)
 RIB_T = 5.0                   # rib / magnet pad thickness at the middle of a fin gap (10 x 3 magnet: 1.8 mm behind)
 FIN_T = 3.0                   # thin blades, like the MODCASE HYPER front

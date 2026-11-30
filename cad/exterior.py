@@ -992,10 +992,11 @@ def button_hardware(shape=SLIM_BUTTON):
         lt += box(-0.01, yf - 2.15, z - 0.25, 6.0, yf + 2.15, z + 0.25)          # legs DOUT / VDD / GND / DIN, cut after soldering
         out.update(one(f"power_led_{i + 1}", lt, led))
     x1 = MX_MOUNT_X + MX_PLATE_T
-    for i, (s, (ys, z)) in enumerate(zip((-1, 1), button_screws(shape))):
+    for i, (ys, z) in enumerate(button_screws(shape)):                         # retainer screws (none: glued in)
         scr = Pos(COVER_BACK - 0.9, ys, z) * (Rot(Y=90) * Cone(0.8, 1.9, 0.9, align=(Align.CENTER, Align.CENTER, Align.MIN)))
         scr += cyl("x", (COVER_BACK - 0.9 - 2.55 + 0.01, ys, z), 0.8, 5.1)       # M2 x 6 countersunk self-tapping (core)
         out.update(one(f"button_screw_{i + 1}", scr, METAL))
+    for i, s in enumerate((-1, 1)):                                            # the switch holder's screws, every design
         y = yf + s * HOLDER_SCREW_DY
         hs = cyl("x", (x1 + 0.825, y, zc), 2.85, 1.65) + cyl("x", (x1 - 3.0 + 0.01, y, zc), 1.5, 6.0)   # M3 x 6 button head
         out.update(one(f"button_holder_screw_{i + 1}", hs, METAL))

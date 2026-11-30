@@ -160,7 +160,10 @@ def build(printed, frame, cut):
     b.add(os_, "M3 × 6 countersunk, ISO 10642", len(PR.LEDGE_SCREWS), "sled: floor-cover ledge")
     b.add(os_, "M3 × 12 button head", len(E.BASE_CRADLE_SCREWS), "floor tile's left band into the PSU cradle")
     b.add(os_, "M4 × 20 button head", 1, "GPU rest: saddle adjuster (from below)")
-    b.add(os_, "M2 × 6 countersunk self-tapping, DIN 7982", 2, "power button: retainer into the island", "button_screw_")
+    from .covers import COVER_DESIGNS, FRONT_COVER
+    if COVER_DESIGNS[FRONT_COVER].button.screws:                 # else the retainer is glued in
+        b.add(os_, "M2 × 6 countersunk self-tapping, DIN 7982", len(COVER_DESIGNS[FRONT_COVER].button.screws),
+              "power button: retainer into the island", "button_screw_")
     b.add(os_, "6-32 UNC × 3/8\" countersunk", len(E.PSU_HOLES_UV), "PSU into the PSU bracket (5 mm plate)")
     n140 = len([n for n, *_ in BR.bracket_placements() if not n.startswith("bracket_rad")])
     b.add(os_, "Fan screws, self-tapping 5 × 10 mm (or silicone fan pins)", 4 * n140, f"{n140} × 140 mm fans onto their brackets")
@@ -252,7 +255,9 @@ def build(printed, frame, cut):
         if vol[m]:
             b.add(cs, f"Filament: {m}", round(vol[m] / 1000 * DENSITY[m] / 1000, 3), "printed parts (solid model, upper bound)",
                   unit="kg", note="the slicer gives the real figure after the test prints")
-    glued = [f"fin cover ({sum(1 for n in printed if n.startswith('front_cover_'))} tiles)", "sled tiles",
+    from .covers import COVER_DESIGNS, FRONT_COVER
+    ret = "" if COVER_DESIGNS[FRONT_COVER].button.screws else ", button retainer"
+    glued = [f"front cover ({sum(1 for n in printed if n.startswith('front_cover_'))} tiles{ret})", "sled tiles",
              f"window ring ({sum(1 for n in printed if n.startswith('window_bezel_'))} pieces)", "light-line inserts"]
     b.add(cs, "Hook-and-loop strap 20 × 200 mm", len(shell.CB_HUBS), "cable board: the hubs")
     b.add(cs, "Hook-and-loop cable ties 12 mm and zip ties ≤ 4.8 mm", 1, "cable board tie slots, cable runs", unit="set")
@@ -283,7 +288,7 @@ OPEN = ["PCIe riser: choose one (~136 mm + bends, §8)",
         "Fan / ARGB hubs: size against the board's headers (10 fans + pump, 3 ARGB headers: light lines, power button, fans)",
         "Radiator screws: the cooler's thread and a length for the 5 mm bracket plates",
         "Glue for the glued seams (test with T06)",
-        "Fin cover: 2 more edge magnet pairs under consideration (§8)",
+        "Front cover: connectors for its 6 glued tiles (§8)",
         "LED strip width: must pass the 6.2 mm slot opening (§8)",
         "Filament: replace the upper bounds with the slicer's totals"]
 
