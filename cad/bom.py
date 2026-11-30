@@ -288,7 +288,7 @@ OPEN = ["PCIe riser: choose one (~136 mm + bends, §8)",
         "Fan / ARGB hubs: size against the board's headers (10 fans + pump, 3 ARGB headers: light lines, power button, fans)",
         "Radiator screws: the cooler's thread and a length for the 5 mm bracket plates",
         "Glue for the glued seams (test with T06)",
-        "Front cover: connectors for its 6 glued tiles (§8)",
+        "Front cover: glue only for the first print; rim dowels if it fails (§8)",
         "LED strip width: must pass the 6.2 mm slot opening (§8)",
         "Filament: replace the upper bounds with the slicer's totals"]
 
