@@ -18,8 +18,8 @@ Generated from the model by `uv run python -m cad.assembly` (`cad/bom.py`); edit
 | 2020 profile, black anodised, cut to 220 mm | 1 | rail_x_psu_left |  |
 | 2020 profile, black anodised, cut to 110 mm | 1 | rail_psu_top |  |
 | M5 tap in a profile end | 30 | post_front_bar 2, post_left_bar 2, post_rear_left 1, post_tray_front 2, post_tray_rear 2, rail_x_bottom_left 2, rail_x_bottom_right 2, rail_x_bottom_tray 2, rail_x_psu_left 2, rail_x_top_left 2, rail_x_top_right 2, rail_x_top_tray 2, rail_y_bottom_front 2, rail_y_bottom_rear 1, rail_y_top_front 2, rail_y_top_rear 2 | the rails and bars butt against the posts (cad/frame.py); the corner posts' ends stay plain |
-| Joint screw into a tapped end (M5, length per joint system) | 30 | every butt joint | method still to choose with the supplier (screw through a drilled hole, or an end connector) |
-| Corner connectors / angle brackets (D4) | 8 | box corners, optional with screwed butt joints | decide with the joint system |
+| M5 button head, ISO 7380, in each tapped end (blind joint) | 30 | every butt joint (ASSEMBLY.md 1.2) | length to confirm on an offcut of the supplier's profile; tightened through a Ø5 access hole in the receiving profile |
+| Corner connectors / angle brackets (D4) | 8 | box corners, optional | not needed with blind joints; 7 of the 16 inner corner positions collide with parts (design review FRAME-02) |
 
 ## 2. Screws into the frame (M5, drop-in T-nuts)
 

@@ -118,10 +118,10 @@ def build(printed, frame, cut):
         tapped[lbl] += 1
     b.add(fr, "M5 tap in a profile end", len(joints), ", ".join(f"{k} {v}" for k, v in sorted(tapped.items())),
           note="the rails and bars butt against the posts (cad/frame.py); the corner posts' ends stay plain")
-    b.add(fr, "Joint screw into a tapped end (M5, length per joint system)", len(joints), "every butt joint",
-          note="method still to choose with the supplier (screw through a drilled hole, or an end connector)")
-    b.add(fr, "Corner connectors / angle brackets (D4)", 8, "box corners, optional with screwed butt joints",
-          note="decide with the joint system")
+    b.add(fr, "M5 button head, ISO 7380, in each tapped end (blind joint)", len(joints), "every butt joint (ASSEMBLY.md 1.2)",
+          note="length to confirm on an offcut of the supplier's profile; tightened through a Ø5 access hole in the receiving profile")
+    b.add(fr, "Corner connectors / angle brackets (D4)", 8, "box corners, optional",
+          note="not needed with blind joints; 7 of the 16 inner corner positions collide with parts (design review FRAME-02)")
 
     # --- M5 into the frame
     m5("bh", "front plate", -E.FRONT_IN - 6.7, len(E.FRONT_COVER_SCREWS))
