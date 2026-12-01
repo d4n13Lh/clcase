@@ -234,6 +234,10 @@ All test prints (13: files, what each decides, pass criteria) and the log of res
 
 ---
 
+### Design review fixes (2026-12-01, see DESIGN_REVIEW.md)
+- **Left top strip trimmed at x 430** (PRINT-01): its last 5 mm over the rear panel now belong to the rear panel (`rear_panel_2`), as on the window side, so `left_panel_4` is 250 mm tall instead of 255. The build checks heights against 250 (`BED_Z`, Bambu Studio's X1C profile; the spec volume is 256).
+- **Top-fan-plate seam magnets kept** (PRINT-02): the seam rows at y 140 / 220 stay, because they may be useful when no fans are mounted.
+
 ### Power button after test print T05 (2026-11-30)
 - **No press at rest** (`MX_PRELOAD` 0.8 → 0): pressed 0.8 mm the switch's click didn't reset (clicked once only); with 0.8 mm of shims it clicked every time, about when the button is flush. The button stays 2.0 mm proud; the cube button is fingertip-sized, so the click just past flush is fine. Designs without the spring now rest loose on the stem (no preload): they'd need a spring too.
 - **Return spring** (`ButtonShape.spring`, the cubes button): compression spring wire 0.4 × outer 7.5 × 12 mm free (inner ≥ 6.4, solid ≤ 4) round the tail, in a 6 mm groove in the plunger's back, seated on the retainer: 10 mm at rest (holds the button on its seat), 8 at the finger stop, 6 at the retainer. Off-centre the button rubbed in the island and the switch alone couldn't push it back.

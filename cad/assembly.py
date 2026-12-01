@@ -24,6 +24,7 @@ from .printed import coupon_inserts, coupon_magnets, coupon_mx_cutouts, coupon_s
 
 OUT = Path(__file__).resolve().parent.parent / "build"
 BED = 256.0
+BED_Z = 250.0                                 # printable height in Bambu Studio's X1C profile (the spec volume is 256)
 
 GREY = (0.55, 0.57, 0.6)
 DARK = (0.2, 0.2, 0.22)
@@ -472,7 +473,7 @@ def main():
         sizes[name] = s
         a = None if mesh else support_area(flat)
         rows.append(f"| {label or name} | {s.X:.0f} × {s.Y:.0f} × {s.Z:.0f} | {'mesh' if a is None else f'{a:.0f}'} |")
-        if max(s.X, s.Y) > BED or s.Z > BED:
+        if max(s.X, s.Y) > BED or s.Z > BED_Z + 0.01:
             too_big.append(name)
         if a is not None and a > SUPPORT_WARN:
             supported.append(f"{name} ({a:.0f})")
@@ -562,7 +563,7 @@ def main():
         flat = Compound(children=bodies)
         export_stl(flat, str(stl / f"{name}.stl"))
         crow.append((name, len(pieces), flat.bounding_box().size))
-    ctoo = [n for n, _, s in crow if max(s.X, s.Y) > BED or s.Z > BED]
+    ctoo = [n for n, _, s in crow if max(s.X, s.Y) > BED or s.Z > BED_Z + 0.01]
     lines += [f"## Printed parts ({len(rows)})", "",
               "Support = faces pointing down steeper than 45° above the bed, in the exported orientation.", "",
               "| Part | Print size (mm) | Support (cm²) |", "|---|---|---|"] + rows

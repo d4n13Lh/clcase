@@ -564,3 +564,10 @@ The design is mature where it has been tested: the power button now works (T05 p
   - CPU and coolant temperature at full GPU load, with and without a deflector.
   - Temperatures behind the VRM and at the GPU carrier.
   - The earth resistance.
+
+## Status
+
+| Finding | Status | Date |
+|---|---|---|
+| PRINT-01 `left_panel_4` height | Fixed: the left top strip ends at x 430, `rear_panel_2` carries the corner; heights checked against 250 | 2026-12-01 |
+| PRINT-02 top-plate seam magnets in the fan openings | Kept by decision: they may be useful when no fans are mounted | 2026-12-01 |

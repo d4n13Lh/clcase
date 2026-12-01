@@ -1179,7 +1179,7 @@ def left_panel():
     hollow panel: 3 mm skin, solid rims and a solid strip over the left bar;
     the radiator screws' heads sit in the hollow."""
     p = clip(box(FRONT_IN, Y_L - 1, -P.FLOOR_PLATE_T, D, 0, Z_PLATE))      # from the front panel: no corner gap
-    p += _top_strip(Y_L - 1, Y_L + CH_TL)                                    # carries the top-left chamfer
+    p += _top_strip(Y_L - 1, Y_L + CH_TL) & box(-1000, -1000, -1000, D, 1000, 1000)   # top-left chamfer (its last 5 mm over the rear panel belong to the rear panel, as on the window side: the rear tiles stay <= 250 tall)
     p += plate_chamfer("left")                                               # fills the top fan plate's chamfer
     hx0, hx1, hz0, hz1 = FRONT_IN + 30, D - 30, 30.0, H - 30
     hollow = box(hx0, Y_L + 3, hz0, hx1, 1, hz1)                             # hollow: 3 mm skin, rims carry the chamfers
@@ -1324,6 +1324,7 @@ def window():
 def rear_panel():
     p = clip(box(D, Y_L - 1, -P.FLOOR_PLATE_T, X_R + 1, Y_R + 1, Z_PLATE))
     p += _top_strip(Y_R - CH_TR, Y_R + 1) & box(D, -1000, -1000, 1000, 1000, 1000)   # window-side top chamfer over the panel (the window module ends at x 430)
+    p += _top_strip(Y_L - 1, Y_L + CH_TL) & box(D, -1000, -1000, 1000, 1000, 1000)    # left top chamfer over the panel (the left panel ends at x 430)
     io_y1 = IO_Y0 + P.IO_H + 0.5
     p -= box(D - 1, IO_Y0 - 0.5, P.BOARD_Z0 - 1, X_R + 1, io_y1, P.BOARD_Z0 + P.IO_L + 1)   # ATX aperture + 0.5
     p -= box(D - 1, Y_L - 2, -50, X_R + 1, REAR_SEAM[0], REAR_LEFT_Z[0])    # the PSU bracket takes the lower-left corner

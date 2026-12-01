@@ -193,7 +193,7 @@ Print orientation, sizes and support: `build/report.md`; STLs in `build/stl/`. F
 | gpu_slot_cover_1 | PETG-CF black | 114 × 18 × 13 |
 | psu_bracket | PETG-CF black | 200 × 118 × 7 |
 | rear_panel_1 | PETG-CF black | 203 × 118 × 7 |
-| rear_panel_2 | PETG-CF black | 80 × 118 × 7 |
+| rear_panel_2 | PETG-CF black | 98 × 118 × 7 |
 | rear_panel_3 | PETG-CF black | 243 × 180 × 5 |
 | rear_panel_4 | PETG-CF black | 98 × 180 × 5 |
 
@@ -205,7 +205,7 @@ Print orientation, sizes and support: `build/report.md`; STLs in `build/stl/`. F
 | left_panel_1 | PETG-CF black | 248 × 10 × 180 |
 | left_panel_2 | PETG-CF black | 253 × 26 × 180 |
 | left_panel_3 | PETG-CF black | 248 × 10 × 250 |
-| left_panel_4 | PETG-CF black | 253 × 26 × 255 |
+| left_panel_4 | PETG-CF black | 253 × 26 × 250 |
 | light_grip | PETG translucent green | 120 × 12 × 6 |
 
 ### Top (10)
