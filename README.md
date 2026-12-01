@@ -52,6 +52,7 @@ The front cover is exchangeable (magnets). Every design brings its own power but
 |---|---|
 | [`PLAN.md`](PLAN.md) | Requirements, decisions, bill of materials, TODO and the design log. Start with §0 |
 | [`TESTPRINTS.md`](TESTPRINTS.md) | Every test print: what it decides, pass criteria, and the log of results |
+| [`DESIGN_REVIEW.md`](DESIGN_REVIEW.md) | Design review of the whole case (2026-12-01): findings by area with severity, themes, action plan |
 | [`BOM.md`](BOM.md) | Bill of materials, generated from the model on every build ([`cad/bom.py`](cad/bom.py)) |
 | [`cad/params.py`](cad/params.py) | Every dimension in one place (hardware, frame, panels, clearances) |
 | [`cad/frame.py`](cad/frame.py) | The 2020 aluminium skeleton and its cut list |
