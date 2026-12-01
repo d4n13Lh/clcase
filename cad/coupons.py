@@ -82,8 +82,8 @@ def cut_coupons(printed):
     out["coupon_rear_io"] = [(n, c, [])]
 
     # T09 PSU bracket: the frame round the PSU's rear face with its 4 screw pads
-    s = P.PROFILE
-    win = box(P.FRAME_D - 1, s - 6, s - 6, E.X_R + 1, s + P.PSU_H + 6, s + P.PSU_W + 6)
+    s, y0 = P.PROFILE, P.PSU_Y0
+    win = box(P.FRAME_D - 1, y0 - 6, s - 6, E.X_R + 1, y0 + P.PSU_H + 6, s + P.PSU_W + 6)
     out["coupon_psu_holes"] = [("psu_bracket", printed["psu_bracket"] & win, [])]
 
     # T11 top cover: the vent field's corner by the seam's magnet stripe: 3 slot columns, a magnet boss, the bar mesh

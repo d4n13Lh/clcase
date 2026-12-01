@@ -8,14 +8,16 @@ Generated from the model by `uv run python -m cad.assembly` (`cad/bom.py`); edit
 
 | Item | Qty | Where | Notes |
 |---|---|---|---|
-| 2020 profile, black anodised, cut to 470 mm | 4 | post_front_left, post_front_right, post_rear_left, post_rear_right |  |
+| 2020 profile, black anodised, cut to 470 mm | 3 | post_front_left, post_front_right, post_rear_right |  |
 | 2020 profile, black anodised, cut to 430 mm | 3 | post_front_bar, post_left_bar, post_tray_front |  |
 | 2020 profile, black anodised, cut to 390 mm | 6 | rail_x_bottom_left, rail_x_bottom_right, rail_x_bottom_tray, rail_x_top_left, rail_x_top_right, rail_x_top_tray |  |
+| 2020 profile, black anodised, cut to 278 mm | 1 | post_rear_left |  |
+| 2020 profile, black anodised, cut to 260 mm | 1 | rail_y_bottom_rear |  |
 | 2020 profile, black anodised, cut to 258 mm | 1 | post_tray_rear |  |
-| 2020 profile, black anodised, cut to 240 mm | 4 | rail_y_bottom_front, rail_y_bottom_rear, rail_y_top_front, rail_y_top_rear |  |
-| 2020 profile, black anodised, cut to 90 mm | 1 | rail_psu_top |  |
-| M5 tap in a profile end | 29 | post_front_bar 2, post_left_bar 2, post_tray_front 2, post_tray_rear 2, rail_psu_top 1, rail_x_bottom_left 2, rail_x_bottom_right 2, rail_x_bottom_tray 2, rail_x_top_left 2, rail_x_top_right 2, rail_x_top_tray 2, rail_y_bottom_front 2, rail_y_bottom_rear 2, rail_y_top_front 2, rail_y_top_rear 2 | the rails and bars butt against the posts (cad/frame.py); the corner posts' ends stay plain |
-| Joint screw into a tapped end (M5, length per joint system) | 29 | every butt joint | method still to choose with the supplier (screw through a drilled hole, or an end connector) |
+| 2020 profile, black anodised, cut to 240 mm | 3 | rail_y_bottom_front, rail_y_top_front, rail_y_top_rear |  |
+| 2020 profile, black anodised, cut to 110 mm | 1 | rail_psu_top |  |
+| M5 tap in a profile end | 28 | post_front_bar 2, post_left_bar 2, post_rear_left 1, post_tray_front 2, post_tray_rear 2, rail_x_bottom_left 2, rail_x_bottom_right 2, rail_x_bottom_tray 2, rail_x_top_left 2, rail_x_top_right 2, rail_x_top_tray 2, rail_y_bottom_front 2, rail_y_bottom_rear 1, rail_y_top_front 2, rail_y_top_rear 2 | the rails and bars butt against the posts (cad/frame.py); the corner posts' ends stay plain |
+| Joint screw into a tapped end (M5, length per joint system) | 28 | every butt joint | method still to choose with the supplier (screw through a drilled hole, or an end connector) |
 | Corner connectors / angle brackets (D4) | 8 | box corners, optional with screwed butt joints | decide with the joint system |
 
 ## 2. Screws into the frame (M5, drop-in T-nuts)

@@ -1216,7 +1216,7 @@ def left_panel():
 # the front and rear tiles), rear-left post x 420, bottom / top rails z 10 / 460
 # (the rear tile's top screws clear of the grip's LED strip in the rail's slot)
 LEFT_SCREWS = ([(S / 2, 120.0), (60.0, S / 2), (130.0, S / 2), (S / 2, 360.0), (60.0, H - S / 2), (130.0, H - S / 2)]
-               + [(D - S / 2, 120.0), (250.0, S / 2), (350.0, S / 2), (D - S / 2, 360.0), (330.0, H - S / 2), (395.0, H - S / 2)]
+               + [(D - S / 2, 215.0), (250.0, S / 2), (350.0, S / 2), (D - S / 2, 360.0), (330.0, H - S / 2), (395.0, H - S / 2)]
                + [(LEFT_SEAM[0], z) for z in (60.0, 200.0, 290.0, 420.0)])
 # dowels: across the horizontal seam (rims, ribs, bar strip) and the bar seam
 LEFT_DOWELS = ([("z", x, Y_L / 2, LEFT_SEAM[1]) for x in (5.0, 175.0, 185.0, D - 15.0)]
@@ -1447,7 +1447,7 @@ def gpu_slot_covers(slots_used=P.GPU_NOW_SLOTS):
 
 def psu_holes():
     """ATX hole centres in design (y, z) on the PSU's rear face."""
-    return [(S + v, S + P.PSU_W - u) for u, v in [(u, P.PSU_H - y) for u, y in PSU_HOLES_UV]]
+    return [(P.PSU_Y0 + v, S + P.PSU_W - u) for u, v in [(u, P.PSU_H - y) for u, y in PSU_HOLES_UV]]
 
 
 def psu_bracket():
@@ -1457,7 +1457,7 @@ def psu_bracket():
     b = clip(box(D, Y_L - 1, -P.FLOOR_PLATE_T, X_R, REAR_SEAM[0], REAR_LEFT_Z[0]))
     if P.TRAY_POST_REAR_X + S < D - 0.05:                                   # boss onto the PSU rail, if it stands back from x 430
         b += box(P.TRAY_POST_REAR_X + S, 25.0, P.PSU_RAIL_Z + 1, D + 0.01, 105.0, P.PSU_RAIL_Z + S - 1)
-    opening = box(D - 3, S + 4, S + 4, X_R + 1, S + P.PSU_H - 4, S + P.PSU_W - 4)
+    opening = box(D - 3, P.PSU_Y0 + 4, S + 4, X_R + 1, P.PSU_Y0 + P.PSU_H - 4, S + P.PSU_W - 4)
     for y, z in psu_holes():
         opening -= box(D - 4, y - 6, z - 6, X_R + 2, y + 6, z + 6)                      # solid pads around the PSU screws
     b -= opening

@@ -143,9 +143,12 @@ CEM_FINGERS = (47.4, 131.4)    # x16 contacts, from the bracket's outer face (da
 PSU_L = 175.0           # along X
 PSU_W = 150.0           # along Z (standing on its side)
 PSU_H = 86.0            # along Y, fan faces the left panel
+PSU_Y0 = 5.0            # PSU's left face: 5 mm air for its fan behind the left panel; leaves a cable channel between
+                        # the PSU and the sled (EPS route behind the sled). The rear-left post starts above the PSU
+                        # (review FRAME-03 / INT-01, option 3, 2026-12-01)
 PSU_CABLE_CLEAR = 35.0  # modular connectors in front of the PSU
 PSU_REAR_X = 430.0      # PSU rear face flush with the frame rear; rear tray post starts above it
-PSU_RAIL_Z = 172.0      # short 2020 member above the PSU (y 20..110): PSU top stop + tray post base
+PSU_RAIL_Z = 172.0      # 2020 member above the PSU (y 0..110): PSU top stop, base of the rear-left and rear tray posts
 PSU_MAX_L = 220.0       # longest PSU the bay takes: front face at post_tray_front's rear face (x 210); keep-out zone psu_max_zone
 
 # --- Fans -------------------------------------------------------------------

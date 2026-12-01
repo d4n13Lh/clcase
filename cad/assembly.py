@@ -65,11 +65,11 @@ def components():
     for i in range(3):                                             # side by side over the core, above the tube tank
         _fan(c, f"rad_fan_{i+1}", 120, P.FAN120_T, "y", (P.RAD_X0, brackets.RAD_FAN_Y0, cooler.rad_fan_z0(i)), -1)   # push through the radiator
 
-    c["psu"] = block("psu", (P.PSU_L, P.PSU_H, P.PSU_W), (P.PSU_REAR_X - P.PSU_L, P.PROFILE, P.PROFILE), DARK)
+    c["psu"] = block("psu", (P.PSU_L, P.PSU_H, P.PSU_W), (P.PSU_REAR_X - P.PSU_L, P.PSU_Y0, P.PROFILE), DARK)
     c["psu_cable_zone"] = block("psu_cable_zone", (P.PSU_CABLE_CLEAR, P.PSU_H - 20, P.PSU_W),
-                                (P.PSU_REAR_X - P.PSU_L - P.PSU_CABLE_CLEAR, P.PROFILE, P.PROFILE), ZONE + (0.25,))
+                                (P.PSU_REAR_X - P.PSU_L - P.PSU_CABLE_CLEAR, P.PSU_Y0, P.PROFILE), ZONE + (0.25,))
     c["psu_max_zone"] = block("psu_max_zone", (P.PSU_MAX_L, P.PSU_H, P.PSU_W),      # the longest PSU the bay must take
-                              (P.PSU_REAR_X - P.PSU_MAX_L, P.PROFILE, P.PROFILE), ZONE + (0.15,))
+                              (P.PSU_REAR_X - P.PSU_MAX_L, P.PSU_Y0, P.PROFILE), ZONE + (0.15,))
 
     for i in range(3):
         _fan(c, f"front_fan_{i+1}", P.FAN140, P.FAN140_T, "x",
@@ -423,6 +423,8 @@ def main():
     lines += ["## Clearances", "",
               f"- GPU (360 mm space) fans to window frame face: {gpu_gap:.1f} mm (min {P.WINDOW_GAP_MIN:.0f})",
               f"- GPU riser arm to top fans: {brackets.TOP_FAN_Z0 - exterior.GPU_ARM[2]:.1f} mm",
+              f"- PSU: {P.PSU_Y0:.1f} mm of air for its fan behind the left panel; cable channel to the sled's ribs "
+              f"{P.TRAY_Y - printed_mod.RIB_D_PSU - (P.PSU_Y0 + P.PSU_H):.1f} mm (CPU power route behind the sled)",
               f"- GPU (current card) bottom edge to pump top: {P.GPU_EDGE_Z - P.GPU_NOW[1] - comps['pump'].bounding_box().max.Z:.1f} mm",
               f"- Radiator top to top rail: {P.FRAME_H - P.PROFILE - (P.RAD_Z0 + P.RAD_L):.1f} mm",
               "- AIO tubes: " + ", ".join(f"{L:.0f}" for L in cooler.tube_lengths()) + f" mm of the {P.AIO_TUBE_L:.0f} mm tubes "
