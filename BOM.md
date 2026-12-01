@@ -15,9 +15,10 @@ Generated from the model by `uv run python -m cad.assembly` (`cad/bom.py`); edit
 | 2020 profile, black anodised, cut to 260 mm | 1 | rail_y_bottom_rear |  |
 | 2020 profile, black anodised, cut to 258 mm | 1 | post_tray_rear |  |
 | 2020 profile, black anodised, cut to 240 mm | 3 | rail_y_bottom_front, rail_y_top_front, rail_y_top_rear |  |
+| 2020 profile, black anodised, cut to 220 mm | 1 | rail_x_psu_left |  |
 | 2020 profile, black anodised, cut to 110 mm | 1 | rail_psu_top |  |
-| M5 tap in a profile end | 28 | post_front_bar 2, post_left_bar 2, post_rear_left 1, post_tray_front 2, post_tray_rear 2, rail_x_bottom_left 2, rail_x_bottom_right 2, rail_x_bottom_tray 2, rail_x_top_left 2, rail_x_top_right 2, rail_x_top_tray 2, rail_y_bottom_front 2, rail_y_bottom_rear 1, rail_y_top_front 2, rail_y_top_rear 2 | the rails and bars butt against the posts (cad/frame.py); the corner posts' ends stay plain |
-| Joint screw into a tapped end (M5, length per joint system) | 28 | every butt joint | method still to choose with the supplier (screw through a drilled hole, or an end connector) |
+| M5 tap in a profile end | 30 | post_front_bar 2, post_left_bar 2, post_rear_left 1, post_tray_front 2, post_tray_rear 2, rail_x_bottom_left 2, rail_x_bottom_right 2, rail_x_bottom_tray 2, rail_x_psu_left 2, rail_x_top_left 2, rail_x_top_right 2, rail_x_top_tray 2, rail_y_bottom_front 2, rail_y_bottom_rear 1, rail_y_top_front 2, rail_y_top_rear 2 | the rails and bars butt against the posts (cad/frame.py); the corner posts' ends stay plain |
+| Joint screw into a tapped end (M5, length per joint system) | 30 | every butt joint | method still to choose with the supplier (screw through a drilled hole, or an end connector) |
 | Corner connectors / angle brackets (D4) | 8 | box corners, optional with screwed butt joints | decide with the joint system |
 
 ## 2. Screws into the frame (M5, drop-in T-nuts)
@@ -96,7 +97,7 @@ Generated from the model by `uv run python -m cad.assembly` (`cad/bom.py`); edit
 
 | Item | Qty | Where | Notes |
 |---|---|---|---|
-| Filament: PETG-CF black | 10.5 kg | printed parts (solid model, upper bound) | the slicer gives the real figure after the test prints |
+| Filament: PETG-CF black | 10.4 kg | printed parts (solid model, upper bound) | the slicer gives the real figure after the test prints |
 | Filament: PETG black | 2 g | printed parts (solid model, upper bound) | the slicer gives the real figure after the test prints |
 | Filament: PETG neon green | 65 g | printed parts (solid model, upper bound) | the slicer gives the real figure after the test prints |
 | Filament: PETG translucent green | 59 g | printed parts (solid model, upper bound) | the slicer gives the real figure after the test prints |
@@ -143,9 +144,9 @@ Print orientation, sizes and support: `build/report.md`; STLs in `build/stl/`. F
 | bracket_front_1 | PETG-CF black | 136 × 192 × 25 |
 | bracket_front_2 | PETG-CF black | 136 × 192 × 25 |
 | bracket_front_3 | PETG-CF black | 136 × 192 × 25 |
-| bracket_rad_1 | PETG-CF black | 192 × 120 × 25 |
-| bracket_rad_2 | PETG-CF black | 192 × 120 × 25 |
-| bracket_rad_3 | PETG-CF black | 192 × 120 × 25 |
+| bracket_rad_1 | PETG-CF black | 172 × 120 × 25 |
+| bracket_rad_2 | PETG-CF black | 172 × 120 × 25 |
+| bracket_rad_3 | PETG-CF black | 172 × 120 × 25 |
 | bracket_top_1 | PETG-CF black | 136 × 172 × 18 |
 | bracket_top_2 | PETG-CF black | 136 × 172 × 18 |
 

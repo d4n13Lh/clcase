@@ -573,4 +573,5 @@ The design is mature where it has been tested: the power button now works (T05 p
 | FRAME-01 tray post and PSU rail off the slot centres | Fixed: `TRAY_POST_REAR_X` 410, bosses removed, sled path re-checked | 2026-12-01 |
 | FRAME-03 PSU 0.5 mm to the sled ribs | Fixed: PSU moved to the side (5 mm from the left panel), ribs 1.5 mm, 17.5 mm channel | 2026-12-01 |
 | INT-01 no hidden EPS route | Fixed: the CPU power cables run in the channel between the PSU and the sled to the existing EPS cut-out; rear-left post starts above the PSU | 2026-12-01 |
+| (follow-up to option 3) rear-left corner stiffness | New rail from the left bar to the rail above the PSU; radiator brackets hook on the bar's near face so its rear face is free | 2026-12-01 |
 | PRINT-02 top-plate seam magnets in the fan openings | Kept by decision: they may be useful when no fans are mounted | 2026-12-01 |

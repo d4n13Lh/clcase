@@ -43,6 +43,10 @@ def build_frame():
     # tray line), so the PSU can sit flush at the rear
     parts.append(profile_2020("rail_psu_top", P.TRAY_Y, "y",
                               (P.TRAY_POST_REAR_X, 0, P.PSU_RAIL_Z)))
+    # left rail above the PSU: from the left bar's rear face to the PSU rail, at its height, so the rear-left
+    # side is a closed rectangle again (left bar, top-left rail, rear-left post, this rail)
+    parts.append(profile_2020("rail_x_psu_left", P.TRAY_POST_REAR_X - (P.LEFT_BAR_X + S), "x",
+                              (P.LEFT_BAR_X + S, 0, P.PSU_RAIL_Z)))
     parts.append(profile_2020("post_tray_rear", H - S - (P.PSU_RAIL_Z + S), "z",
                               (P.TRAY_POST_REAR_X, P.TRAY_Y - S, P.PSU_RAIL_Z + S)))
 

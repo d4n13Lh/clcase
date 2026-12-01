@@ -23,9 +23,11 @@ fans, 105 mm for 120 fans); fans are fixed to the bracket at the bench.
                 fan plate down, supports under the flanges
   radiator (3)  the hat bracket in a narrower variant (119.6 mm, so three
                 fit the radiator's 120 mm fan pitch; 105 mm pattern only, a
-                rounded-square opening over the fins): flanges on the inner faces
-                of the left bar (slides in, tongue in its rear-face slot) and the
-                front-left post (M5 from inside), plate flush with the frame's
+                rounded-square opening over the fins). At the left bar it hooks
+                like the side variant: its side wall on the bar's NEAR face with a
+                tongue into that face's slot, so it never covers the bar (the bar's
+                rear face carries the rail above the PSU); flange on the front-left
+                post's inner face (M5 from inside); plate flush with the frame's
                 outer left face; radiator behind the plates (y 5..32), fans on
                 its inner side, radiator screws through the plates (heads in the
                 left panel's hollow). The outer faces of the post and the bar stay
@@ -109,13 +111,19 @@ MEMBER_IN = BR_SLOT - P.PROFILE / 2      # 75: members' inner faces at local x -
 def front_bracket(width=BR_W, radiator=False):
     """Local frame as universal_bracket (members on -z, their rear faces at z 0).
     radiator: the 120-pitch variant (119.6 wide, 105 mm pattern only, the opening
-    a rounded square over the radiator's fins, solid round the screw holes)."""
+    a rounded square over the radiator's fins, solid round the screw holes). Its
+    slide-in end hooks like side_bracket: the bar-side wall lies on the bar's near
+    face with a tongue into that face's slot (no flange over the bar), and the
+    2 mm slide room is at the post side."""
     from build123d import chamfer
     m = MEMBER_IN
-    xb0, xb1 = -m + FB_GAP_SLIDE, -m + FB_GAP_SLIDE + FB_WALL_BAR       # bar-side wall
-    xp1, xp0 = m - FB_GAP, m - FB_GAP - FB_WALL_POST                     # post-side wall
+    gb, gp = (FB_GAP, FB_GAP_SLIDE) if radiator else (FB_GAP_SLIDE, FB_GAP)   # slide room at the post / at the bar
+    xb0, xb1 = -m + gb, -m + gb + FB_WALL_BAR                           # bar-side wall
+    xp1, xp0 = m - gp, m - gp - FB_WALL_POST                             # post-side wall
     w = width / 2
-    p = box(-BR_L / 2, -w, 0, xb1, w, BR_T) + box(xp0, -w, 0, BR_L / 2, w, BR_T)       # flanges on the rear faces
+    p = box(xp0, -w, 0, BR_L / 2, w, BR_T)                                          # flange on the post's rear face
+    if not radiator:
+        p += box(-BR_L / 2, -w, 0, xb1, w, BR_T)                                    # flange on the bar's rear face
     p = chamfer([e for e in p.edges() if abs(abs(e.center().X) - BR_L / 2) < 1e-3 and abs(abs(e.center().Y) - w) < 1e-3], BR_CORNER)
     p += box(xb0, -w, -S, xb1, w, BR_T) + box(xp0, -w, -S, xp1, w, BR_T)              # side walls along the members' inner faces
     p += box(xb0, -w, -S, xp1, w, -S + BR_T)                                        # fan plate, front flush with the frame
@@ -127,9 +135,12 @@ def front_bracket(width=BR_W, radiator=False):
         for sx in (-1, 1):
             for sy in (-1, 1):
                 p -= cyl("z", (sx * hh, sy * hh, -S + BR_T / 2), PIN / 2, BR_T + 2)
-    x0, tz = -BR_L / 2, -HOOK_DEPTH                                                 # slide-in end, as universal_bracket
-    p += box(x0 - HOOK_T, -w + 10, tz - 2.7, x0, w - 10, BR_T)
-    p += box(x0, -w + 10, tz - 2.7, x0 + HOOK_TONGUE, w - 10, tz + 2.7)
+    x0, tz = -BR_L / 2, -HOOK_DEPTH
+    if radiator:                                                                    # slide-in end, as side_bracket: tongue
+        p += box(-m - HOOK_TONGUE, -w + 10, tz - 2.7, xb0 + 0.01, w - 10, tz + 2.7)  # from the wall into the bar's near-face slot
+    else:                                                                           # slide-in end, as universal_bracket
+        p += box(x0 - HOOK_T, -w + 10, tz - 2.7, x0, w - 10, BR_T)
+        p += box(x0, -w + 10, tz - 2.7, x0 + HOOK_TONGUE, w - 10, tz + 2.7)
     x = BR_SLOT                                                                     # screw end
     p -= box(x - 2, -P.M5_CLEAR / 2, -1, x + 2, P.M5_CLEAR / 2, BR_T + 1)
     p -= box(x - 2, -5.25, BR_T - 3, x + 2, 5.25, BR_T + 1)
