@@ -1,13 +1,24 @@
 """2020 aluminium skeleton: a box frame plus mounting members.
 
-Posts run the full height; depth and width rails sit between the posts
-(screwed into tapped profile ends). Returns the profiles and a cut list.
+Corner posts run the full height (the rear-left one starts above the PSU);
+depth and width rails sit between the posts, joined with hidden L connectors
+in the slots (three blind joints, BLIND_JOINTS). Returns the profiles and a
+cut list.
 """
 
 from . import params as P
 from .parts import profile_2020
 
 S = P.PROFILE
+
+
+# Joint method (ASSEMBLY.md 1.2): hidden L connectors in the slots of a face both profiles share flush, at every
+# butt joint except these three (butting, receiving), where both shared faces' slots are taken (fan bracket hooks,
+# window LED strips / light inserts, floor bolts): blind joints (tapped end, button head in the receiving slot,
+# tightened through an access hole). L_CONNECTOR_SECOND: joints with both shared faces free (checked 2026-12-01).
+BLIND_JOINTS = (("rail_x_bottom_right", "post_rear_right"), ("rail_x_top_right", "post_rear_right"),
+                ("rail_x_bottom_tray", "rail_y_bottom_front"))
+L_CONNECTOR_SECOND = 13
 
 
 def build_frame():
@@ -63,6 +74,7 @@ def build_frame():
 
     # (no GPU post: the printed GPU carrier bolts to post_tray_rear and post_rear_right)
 
+    assert all(any(p.label == a for p in parts) and any(p.label == r for p in parts) for a, r in BLIND_JOINTS)
     cut = {}
     for p in parts:
         bb = p.bounding_box()

@@ -113,15 +113,16 @@ def build(printed, frame, cut):
     for length, n in sorted(cut.items(), reverse=True):
         b.add(fr, f"2020 profile, black anodised, cut to {length:.0f} mm", n, ", ".join(sorted(members[length])), unit="pcs")
     joints = _frame_joints(frame)
-    tapped = defaultdict(int)
-    for lbl in joints:
-        tapped[lbl] += 1
-    b.add(fr, "M5 tap in a profile end", len(joints), ", ".join(f"{k} {v}" for k, v in sorted(tapped.items())),
-          note="the rails and bars butt against the posts (cad/frame.py); the corner posts' ends stay plain")
-    b.add(fr, "M5 button head, ISO 7380, in each tapped end (blind joint)", len(joints), "every butt joint (ASSEMBLY.md 1.2)",
-          note="length to confirm on an offcut of the supplier's profile; tightened through a Ø5 access hole in the receiving profile")
-    b.add(fr, "Corner connectors / angle brackets (D4)", 8, "box corners, optional",
-          note="not needed with blind joints; 7 of the 16 inner corner positions collide with parts (design review FRAME-02)")
+    from .frame import BLIND_JOINTS, L_CONNECTOR_SECOND
+    blind = [a for a, _ in BLIND_JOINTS]
+    b.add(fr, "Hidden L connector for 2020 slots, with grub screws", len(joints) - len(blind),
+          "every butt joint except the blind joints (ASSEMBLY.md 1.2)",
+          note=f"legs <= 30 mm (checked); a second one fits at {L_CONNECTOR_SECOND} joints with both faces free (optional)")
+    b.add(fr, "M5 tap in a profile end", len(blind), ", ".join(f"{a} 1" for a in sorted(blind)),
+          note="only the blind joints' ends; the other joints use L connectors")
+    b.add(fr, "M5 button head, ISO 7380, in a tapped end (blind joint)", len(blind),
+          "; ".join(f"{a} into {r}" for a, r in BLIND_JOINTS),
+          note="where both faces' slots are taken; length to confirm on an offcut; tightened through a Ø5 access hole in the receiving profile")
 
     # --- M5 into the frame
     m5("bh", "front plate", -E.FRONT_IN - 6.7, len(E.FRONT_COVER_SCREWS))

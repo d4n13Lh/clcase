@@ -17,9 +17,9 @@ Generated from the model by `uv run python -m cad.assembly` (`cad/bom.py`); edit
 | 2020 profile, black anodised, cut to 240 mm | 3 | rail_y_bottom_front, rail_y_top_front, rail_y_top_rear |  |
 | 2020 profile, black anodised, cut to 220 mm | 1 | rail_x_psu_left |  |
 | 2020 profile, black anodised, cut to 110 mm | 1 | rail_psu_top |  |
-| M5 tap in a profile end | 30 | post_front_bar 2, post_left_bar 2, post_rear_left 1, post_tray_front 2, post_tray_rear 2, rail_x_bottom_left 2, rail_x_bottom_right 2, rail_x_bottom_tray 2, rail_x_psu_left 2, rail_x_top_left 2, rail_x_top_right 2, rail_x_top_tray 2, rail_y_bottom_front 2, rail_y_bottom_rear 1, rail_y_top_front 2, rail_y_top_rear 2 | the rails and bars butt against the posts (cad/frame.py); the corner posts' ends stay plain |
-| M5 button head, ISO 7380, in each tapped end (blind joint) | 30 | every butt joint (ASSEMBLY.md 1.2) | length to confirm on an offcut of the supplier's profile; tightened through a Ø5 access hole in the receiving profile |
-| Corner connectors / angle brackets (D4) | 8 | box corners, optional | not needed with blind joints; 7 of the 16 inner corner positions collide with parts (design review FRAME-02) |
+| Hidden L connector for 2020 slots, with grub screws | 27 | every butt joint except the blind joints (ASSEMBLY.md 1.2) | legs <= 30 mm (checked); a second one fits at 13 joints with both faces free (optional) |
+| M5 tap in a profile end | 3 | rail_x_bottom_right 1, rail_x_bottom_tray 1, rail_x_top_right 1 | only the blind joints' ends; the other joints use L connectors |
+| M5 button head, ISO 7380, in a tapped end (blind joint) | 3 | rail_x_bottom_right into post_rear_right; rail_x_top_right into post_rear_right; rail_x_bottom_tray into rail_y_bottom_front | where both faces' slots are taken; length to confirm on an offcut; tightened through a Ø5 access hole in the receiving profile |
 
 ## 2. Screws into the frame (M5, drop-in T-nuts)
 
