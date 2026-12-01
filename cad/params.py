@@ -44,7 +44,8 @@ TRAY_T = 5.0
 TRAY_X0 = 178.0         # D-open: main tray tiles start here; front-left zone is open main chamber
 TRAY_STRIP_X0 = 145.0   # cable/grommet strip in front of the tray tiles
 TRAY_POST_FRONT_X = 190.0   # front tray post (x .. x+20), behind the board
-TRAY_POST_REAR_X = 408.2    # rear tray post, centred behind the rear board-hole column (above the PSU)
+TRAY_POST_REAR_X = 410.0    # rear tray post (above the PSU), its rear face flush with the rear posts at x 430: centred on the
+                            # slots it butts into (408.2 put it and the PSU rail 1.8 mm off them: review FRAME-01)
 TRAY_SPLIT_Z = 240.0    # tray tiles split horizontally here (glued + 4 dowels into one sled)
 INSERT_M3_D = 4.0       # heat-set insert hole (Ruthex M3, verify with coupon)
 INSERT_M3_L = 5.7

@@ -306,7 +306,7 @@ def psu_supports():
 
 
 # --- Cable board: above the PSU, on the tray posts' left faces ------------------
-# A 4 mm plate across post_tray_front and post_tray_rear (x 190..428.2), its back
+# A 4 mm plate across post_tray_front and post_tray_rear (x 190..430), its back
 # flat on their left faces (y 90), from the PSU rail's top face (z 192: its rear
 # corner sits on the rail) up to z 360, below the sled's header pass-through and
 # vents (their air passes over its top edge). 4 x M5 button heads into drop-in
@@ -315,7 +315,7 @@ def psu_supports():
 # a 20 mm hook-and-loop strap through a slot pair above and below it (the long
 # sides stay free for the plugs); round them a plain grid of 5 x 16 mm slots for
 # zip ties and 12 mm hook-and-loop cable ties. Prints back face down.
-CB_X = (P.TRAY_POST_FRONT_X, P.TRAY_POST_REAR_X + P.PROFILE)      # 190 .. 428.2
+CB_X = (P.TRAY_POST_FRONT_X, P.TRAY_POST_REAR_X + P.PROFILE)      # 190 .. 430
 CB_Z = (P.PSU_RAIL_Z + P.PROFILE, 360.0)                           # 192 .. 360
 CB_T = 4.0
 CB_Y = (P.TRAY_Y - P.PROFILE - CB_T, P.TRAY_Y - P.PROFILE)        # 86 .. 90

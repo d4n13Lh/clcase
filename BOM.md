@@ -29,8 +29,7 @@ Generated from the model by `uv run python -m cad.assembly` (`cad/bom.py`); edit
 | M5 × 6 button head, ISO 7380, black | 13 | fan brackets (one each) 10; rail cover (top tray rail) 2; earth bond (ring terminal) 1 |  |
 | M5 × 14 countersunk, ISO 10642, black | 16 | left panel |  |
 | M5 × 8 countersunk, ISO 10642, black | 2 | carry grip cup (up into the top left rail) |  |
-| M5 × 10 countersunk, ISO 10642, black | 17 | rear panel 11; GPU carrier 2; PSU bracket 4 |  |
-| M5 × 12 countersunk, ISO 10642, black | 6 | rear panel (on the post_tray_rear boss) 2; GPU carrier (on the post_tray_rear boss) 2; PSU bracket (on the PSU rail boss) 2 |  |
+| M5 × 10 countersunk, ISO 10642, black | 23 | rear panel 13; GPU carrier 4; PSU bracket 6 |  |
 | Drop-in T-nut M5, Nut 6 B-type (Hammermutter) | 109 | one per M5 screw above |  |
 
 ## 3. Other screws
@@ -178,7 +177,7 @@ Print orientation, sizes and support: `build/report.md`; STLs in `build/stl/`. F
 
 | Part | Material | Print size (mm) |
 |---|---|---|
-| cable_board | PETG-CF black | 238 × 168 × 9 |
+| cable_board | PETG-CF black | 240 × 168 × 9 |
 | cover_top_tray_rail | PETG-CF black | 110 × 20 × 2 |
 | gpu_rest | PETG-CF black | 50 × 94 × 32 |
 | gpu_rest_liner | TPU black | 12 × 12 × 2 |
@@ -191,9 +190,9 @@ Print orientation, sizes and support: `build/report.md`; STLs in `build/stl/`. F
 |---|---|---|
 | gpu_carrier | PETG-CF black | 160 × 200 × 155 |
 | gpu_slot_cover_1 | PETG-CF black | 114 × 18 × 13 |
-| psu_bracket | PETG-CF black | 200 × 118 × 7 |
-| rear_panel_1 | PETG-CF black | 203 × 118 × 7 |
-| rear_panel_2 | PETG-CF black | 98 × 118 × 7 |
+| psu_bracket | PETG-CF black | 200 × 118 × 5 |
+| rear_panel_1 | PETG-CF black | 203 × 118 × 5 |
+| rear_panel_2 | PETG-CF black | 98 × 118 × 5 |
 | rear_panel_3 | PETG-CF black | 243 × 180 × 5 |
 | rear_panel_4 | PETG-CF black | 98 × 180 × 5 |
 

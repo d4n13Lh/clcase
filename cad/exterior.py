@@ -1341,7 +1341,7 @@ def rear_panel():
     ]
     p -= vent_slots(free, D - 1, X_R + 1, axis="x", along="u", cut_seams=[REAR_SEAM[0]])
     for y, z, boss in REAR_SCREWS:                                          # countersunk M5 into the rear posts / rails
-        if boss:                                                            # post_tray_rear's rear face is at x 428.2
+        if boss and P.TRAY_POST_REAR_X + S < D - 0.05:                      # a boss only if post_tray_rear stands back from x 430
             p += box(P.TRAY_POST_REAR_X + S, y - 8, z - 8, D + 0.01, y + 8, z + 8)
         p -= cyl("x", (D, y, z), P.M5_CLEAR / 2, 14)
         p -= Pos(X_R + 0.01, y, z) * (Rot(Y=-90) * Cone(5.1, P.M5_CLEAR / 2, 2.4, align=(Align.CENTER, Align.CENTER, Align.MIN)))
@@ -1412,7 +1412,8 @@ def gpu_carrier():
     c += box(ax0, ay0, az0, bx + 0.01, ay1, az1)                                # arm over the card
     c += box(bx - 15, yb0 - 1, tongue_tip + 2, bx + 0.01, ay1, az1)             # gusset arm -> bay, above the bracket tongue
     c += box(bx - 4.0, yb0 - 1, body_top + 1.5, bx - 1.9, yb1 + 1, tongue_tip + 2.01)   # lip in front of the tongue
-    c += box(P.TRAY_POST_REAR_X + S, P.TRAY_Y - S + 2, cz0, D + 0.01, P.TRAY_Y - 2, cz1)     # boss onto post_tray_rear (rear face x 428.2)
+    if P.TRAY_POST_REAR_X + S < D - 0.05:                                   # boss onto post_tray_rear, if it stands back from x 430
+        c += box(P.TRAY_POST_REAR_X + S, P.TRAY_Y - S + 2, cz0, D + 0.01, P.TRAY_Y - 2, cz1)
     # bay opening (the bracket's connector opening + 2 mm) and the tab pocket under the bottom rail
     c -= box(bx - 1, yb0 - 1, GPU_SLOT_Z - P.CEM_OPEN_H[1] - 2, X_R + 1, yb1 + 1, GPU_SLOT_Z - P.CEM_OPEN_H[0] + 2)
     c -= box(bx - 1, yb0 - 1, GPU_TAB_Z - 11.6, bx + P.CEM_TAB_OUT + 1.0, yb1 + 1, GPU_TAB_Z)
@@ -1454,7 +1455,8 @@ def psu_bracket():
     the PSU, 6 x M5 (countersunk) into the rear-left post, the rear bottom rail
     and the PSU rail. The panel tiles come off without touching it."""
     b = clip(box(D, Y_L - 1, -P.FLOOR_PLATE_T, X_R, REAR_SEAM[0], REAR_LEFT_Z[0]))
-    b += box(P.TRAY_POST_REAR_X + S, 25.0, P.PSU_RAIL_Z + 1, D + 0.01, 105.0, P.PSU_RAIL_Z + S - 1)   # boss onto the PSU rail (rear face x 428.2)
+    if P.TRAY_POST_REAR_X + S < D - 0.05:                                   # boss onto the PSU rail, if it stands back from x 430
+        b += box(P.TRAY_POST_REAR_X + S, 25.0, P.PSU_RAIL_Z + 1, D + 0.01, 105.0, P.PSU_RAIL_Z + S - 1)
     opening = box(D - 3, S + 4, S + 4, X_R + 1, S + P.PSU_H - 4, S + P.PSU_W - 4)
     for y, z in psu_holes():
         opening -= box(D - 4, y - 6, z - 6, X_R + 2, y + 6, z + 6)                      # solid pads around the PSU screws

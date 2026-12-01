@@ -137,15 +137,20 @@ def build(printed, frame, cut):
     m5("bh", "earth bond (ring terminal)", 1.5, 1)
     m5("cs", "left panel", P.PANEL_SIDE, len(E.LEFT_SCREWS))
     m5("cs", "carry grip cup (up into the top left rail)", P.FRAME_H - P.PROFILE - E.GRIP_Z[1], len(E.GRIP_SCREWS_X))
-    for boss in (False, True):
-        n = sum(1 for _, _, bo in E.REAR_SCREWS if bo == boss)
-        m5("cs", "rear panel" + (" (on the post_tray_rear boss)" if boss else ""), BOSS if boss else P.PANEL_REAR, n)
-    for boss in (False, True):
-        n = sum(1 for y, _ in E.GPU_CARRIER_SCREWS if (y == P.TRAY_Y - S / 2) == boss)
-        m5("cs", "GPU carrier" + (" (on the post_tray_rear boss)" if boss else ""), BOSS if boss else P.PANEL_REAR, n)
-    on_boss = [(y, z) for y, z in E.PSU_BR_SCREWS if z == P.PSU_RAIL_Z + S / 2 and 25.0 <= y <= 105.0]
-    m5("cs", "PSU bracket", P.PANEL_REAR, len(E.PSU_BR_SCREWS) - len(on_boss))
-    m5("cs", "PSU bracket (on the PSU rail boss)", BOSS, len(on_boss))
+    if BOSS > P.PANEL_REAR + 0.05:                        # post_tray_rear / the PSU rail stand back from x 430: plates on bosses
+        for boss in (False, True):
+            n = sum(1 for _, _, bo in E.REAR_SCREWS if bo == boss)
+            m5("cs", "rear panel" + (" (on the post_tray_rear boss)" if boss else ""), BOSS if boss else P.PANEL_REAR, n)
+        for boss in (False, True):
+            n = sum(1 for y, _ in E.GPU_CARRIER_SCREWS if (y == P.TRAY_Y - S / 2) == boss)
+            m5("cs", "GPU carrier" + (" (on the post_tray_rear boss)" if boss else ""), BOSS if boss else P.PANEL_REAR, n)
+        on_boss = [(y, z) for y, z in E.PSU_BR_SCREWS if z == P.PSU_RAIL_Z + S / 2 and 25.0 <= y <= 105.0]
+        m5("cs", "PSU bracket", P.PANEL_REAR, len(E.PSU_BR_SCREWS) - len(on_boss))
+        m5("cs", "PSU bracket (on the PSU rail boss)", BOSS, len(on_boss))
+    else:                                                 # flush (x 430): every rear plate straight on the frame
+        m5("cs", "rear panel", P.PANEL_REAR, len(E.REAR_SCREWS))
+        m5("cs", "GPU carrier", P.PANEL_REAR, len(E.GPU_CARRIER_SCREWS))
+        m5("cs", "PSU bracket", P.PANEL_REAR, len(E.PSU_BR_SCREWS))
     tn = sum(Bom.qty(line) for line in b.sections[fix].values())
     b.add(fix, "Drop-in T-nut M5, Nut 6 B-type (Hammermutter)", tn, "one per M5 screw above")
 

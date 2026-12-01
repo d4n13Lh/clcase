@@ -236,6 +236,7 @@ All test prints (13: files, what each decides, pass criteria) and the log of res
 
 ### Design review fixes (2026-12-01, see DESIGN_REVIEW.md)
 - **Left top strip trimmed at x 430** (PRINT-01): its last 5 mm over the rear panel now belong to the rear panel (`rear_panel_2`), as on the window side, so `left_panel_4` is 250 mm tall instead of 255. The build checks heights against 250 (`BED_Z`, Bambu Studio's X1C profile; the spec volume is 256).
+- **Rear tray post and PSU rail on the slot centres** (FRAME-01): `TRAY_POST_REAR_X` 408.2 → 410, so both are centred on the slots they butt into (rear face flush at x 430) and standard 2020 joint hardware fits. The 1.8 mm bosses on the rear panel, GPU carrier and PSU bracket are gone (6 × M5×12 → M5×10); the sled's rear screws and the cable board follow (x 420 / 430). Sled path re-checked: clear, rear screws reached with the key tilted 6°+ as before.
 - **Top-fan-plate seam magnets kept** (PRINT-02): the seam rows at y 140 / 220 stay, because they may be useful when no fans are mounted.
 
 ### Power button after test print T05 (2026-11-30)
