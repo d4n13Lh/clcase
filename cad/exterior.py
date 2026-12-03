@@ -752,7 +752,10 @@ COVER_MAG_SIDE_Z = 235.0
 COVER_MAG_PRELOAD = 0.75
 # dust mesh: the front 4 mm of the front plate, over its whole face, printed
 # with it (face down) as slicer infill: the STL is solid, a modifier STL over
-# the mesh volume sets 0 walls / 0 top+bottom layers / sparse infill
+# the mesh volume sets 1 wall / 0 top+bottom layers / gyroid sparse infill
+# (PLAN.md, "Printing the plate tiles"). The mesh runs to every tile edge, so
+# that one wall is what the cover's rim slides on and the tiles butt with;
+# pockets reaching into the mesh layer get solid pads round them.
 FRONT_MESH_T = 4.0
 
 
@@ -1085,9 +1088,9 @@ def front_plate():
     fc = box(FRONT_IN, 0, 0, 0, W, H)
     mesh = box(FRONT_IN, 0, 0, FRONT_IN + FRONT_MESH_T, W, H)
     side_mags = [k for part, _, k, _, _ in cover_mag_pairs() if part == "front_plate"]
-    for k in side_mags:                                                        # solid pads round the side-edge magnets
-        b = k.bounding_box()
-        mesh -= box(FRONT_IN - 1, b.min.Y - 4, b.min.Z - 1, FRONT_IN + FRONT_MESH_T + 1, b.max.Y + 4, b.max.Z + 1)
+    for k in side_mags:                                                        # solid pads round the side-edge magnets: the pockets
+        b = k.bounding_box()                                                   # reach 1.6 mm into the mesh layer; 2.5 solid above / below
+        mesh -= box(FRONT_IN - 1, b.min.Y - 4, b.min.Z - 2.5, FRONT_IN + FRONT_MESH_T + 1, b.max.Y + 4, b.max.Z + 2.5)
     from .brackets import FRONT_ZC
     for zc in FRONT_ZC:                                                        # air openings over the fans
         fc -= cyl("x", (FRONT_IN / 2, FAN_YC, zc), P.FAN140 / 2 - 4, -FRONT_IN + 2)

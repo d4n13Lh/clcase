@@ -391,9 +391,9 @@ Replaces the 3 front mesh inlays and their pockets.
 - **Fin cover tile seams** moved to z 165 / 305, on the hidden ribs (glue faces); y 140 stays (inside a blade).
 - **Fan brackets:** round Ø 128 opening, 4 mm corner chamfers, 1 mm chamfer on the outer top edges.
 
-**Printing the plate tiles (Orca / Bambu Studio):** load `mesh_cover_front_N.stl`, then add `mesh_cover_front_N_mesh_modifier.stl` to the same object as a **modifier** (it lands exactly on the mesh volume, z 0–4, mesh face on the bed). Modifier settings: wall loops 1, top shell layers 0, bottom shell layers 0, sparse infill pattern **gyroid** (decided 2026-11-28), density ~25–35 % (≈ 1.5–2 mm holes; lower = more airflow). The rest of the plate prints solid as usual.
+**Printing the plate tiles (Orca / Bambu Studio):** load `mesh_cover_front_N.stl`, then add `mesh_cover_front_N_mesh_modifier.stl` to the same object as a **modifier** (it lands exactly on the mesh volume, z 0–4, mesh face on the bed). Modifier settings: wall loops 1, top shell layers 0, bottom shell layers 0, sparse infill pattern **gyroid** (decided 2026-11-28), density ~25–35 % (≈ 1.5–2 mm holes; lower = more airflow). The rest of the plate prints solid as usual. The wall loop matters: the mesh runs to every tile edge, so that one wall closes the edges the cover's rim slides on and the seam faces (with 0 walls they would be raw gyroid).
 
-**Test first:** `coupon_mesh.stl` (64 × 64 × 4 mm) + `coupon_mesh_modifier.stl` (inner 60 × 60, same settings). Print two gyroid copies, 25 % and 35 %, hold each in front of a running fan, pick the density. The bottom plate (`bottom_plate_N_mesh_modifier.stl`) uses the same settings.
+**Test first:** `coupon_mesh.stl` (64 × 64 × 4 mm) + `coupon_mesh_modifier.stl` (the whole 64 × 64: the mesh runs to the edges as on the tiles; same settings). Print two gyroid copies, 25 % and 35 %, hold each in front of a running fan, pick the density. The bottom plate (`bottom_plate_N_mesh_modifier.stl`) uses the same settings.
 
 ### Front fan brackets: hat profile (2026-11-26)
 - The 3 front brackets are a **hat-profile variant** (`front_bracket()` in `cad/brackets.py`). The flanges on the rear faces of the front bar and the right post, the tongue at the slide-in end and the slotted M5 at the post are unchanged.

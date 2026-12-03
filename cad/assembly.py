@@ -544,8 +544,8 @@ def main():
         emit(name, place_min(r * part, 0, 0, 0))
     # fit-test coupons (not part of the case): front mesh (+ modifier), insert holes, profile sleeves
     from build123d import Align, Box
-    export_stl(Box(64, 64, exterior.FRONT_MESH_T, align=(Align.MIN,) * 3), str(stl / "coupon_mesh.stl"))   # 2 mm solid rim
-    export_stl(Pos(2, 2, 0) * Box(60, 60, exterior.FRONT_MESH_T, align=(Align.MIN,) * 3), str(stl / "coupon_mesh_modifier.stl"))
+    export_stl(Box(64, 64, exterior.FRONT_MESH_T, align=(Align.MIN,) * 3), str(stl / "coupon_mesh.stl"))
+    export_stl(Box(64, 64, exterior.FRONT_MESH_T, align=(Align.MIN,) * 3), str(stl / "coupon_mesh_modifier.stl"))   # mesh to the edges, as on the tiles
     crow = [("coupon_mesh (+ modifier)", 1, Box(64, 64, exterior.FRONT_MESH_T).bounding_box().size)]
     for name, part in {**coupon_inserts(), **coupon_sleeves(), **coupon_mx_cutouts(), **coupon_magnets()}.items():
         flat = place_min(part, 0, 0, 0)
