@@ -160,9 +160,15 @@ def cover_zone():
 # (DESIGN_REVIEW FRONT-01). RIM_LEAD_IN: 45° chamfer on the opening's back
 # edge at the top and the sides, so the rim finds the plate when pushed
 # straight back; the bottom's clearance is its own lead-in.
+# RIM_RELIEF: the rim's back face stops short of x 0, where the parts behind
+# it start (top covers, window module, left panel, top fan plate, floor
+# tiles), so the plate face (x -10) is the cover's only depth stop, the seam
+# shows an even shadow line and the window module tips out without rubbing
+# (DESIGN_REVIEW PANEL-01). The back magnet pairs pull across it.
 PLATE_GAP = 0.5               # each side (y)
 PLATE_GAP_BOTTOM = 1.0        # below the plate (z); none above it
 RIM_LEAD_IN = 0.8
+RIM_RELIEF = 0.3
 
 
 def clip(part):
@@ -733,8 +739,9 @@ MAGNET = (10.2, 3.2)          # pocket for 10 × 3 mm N52 disc magnets (Ø, dept
 COVER_BACK = X_F + FIN_DEPTH  # cover / fixed frame interface on the flat front
 MAG_POS = []                  # no magnets on the plate's front face (no pads between the blades)
 # front cover magnets: 10 x 5 x 3 mm block pairs (cover_mag_pairs()).
-# COVER_MAG_BACK pull the cover's rim straight back (x) onto the fixed parts
-# behind it, right at the visible seam (x 0): into the top fan plate's front
+# COVER_MAG_BACK pull the cover's rim straight back (x) toward the fixed parts
+# behind it, across the visible seam (RIM_RELIEF, so they hold the cover on
+# the plate face and never close): into the top fan plate's front
 # edge above the front plate and the floor tiles' front below it ((y, z),
 # blocks 10 along y, 5 along z). COVER_MAG_SIDE_Z: one pair in each side edge
 # of the front plate (left, window side), pulling sideways (blocks 10 along z,
@@ -766,12 +773,13 @@ def cover_mag_pairs():
     (3.2 deep for the 3 mm magnet), the magnets centred in them."""
     pl, pw, pd = EDGE_MAG
     out = []
-    for y, z in COVER_MAG_BACK:                       # rim's back face <-> the part behind it (x 0)
+    xb = -RIM_RELIEF
+    for y, z in COVER_MAG_BACK:                       # rim's back face (xb) <-> the part behind it (x 0)
         part = "top_fan_plate" if z > H else "floor_plate"
         out.append((part,
-                    box(-pd, y - pl / 2, z - pw / 2, 0.01, y + pl / 2, z + pw / 2),
+                    box(xb - pd, y - pl / 2, z - pw / 2, xb + 0.01, y + pl / 2, z + pw / 2),
                     box(-0.01, y - pl / 2, z - pw / 2, pd, y + pl / 2, z + pw / 2),
-                    box(-pd + 0.1, y - 5, z - 2.5, -0.1, y + 5, z + 2.5),
+                    box(xb - pd + 0.1, y - 5, z - 2.5, xb - 0.1, y + 5, z + 2.5),
                     box(0.1, y - 5, z - 2.5, pd - 0.1, y + 5, z + 2.5)))
     z, xk = COVER_MAG_SIDE_Z, FRONT_IN / 2
     xc = xk - COVER_MAG_PRELOAD                       # the cover's pocket sits forward of the plate's
@@ -1313,6 +1321,9 @@ def window():
     bez += plate_chamfer("window")                                           # fills the top fan plate's chamfer
     bez -= box(ACR_X[0], yb, ACR_Z[0], ACR_X[1], Y_R + 2, ACR_Z[1])
     bez -= box(25, W - 1, 25, D - 25, Y_R + 2, H - 25)
+    bez -= box(D - RIM_RELIEF, Y_R - CH_TR - 1, Z_BOT - 10, D + 10, Y_R + 10, Z_TOP + 10)   # rear end (incl. the top chamfer
+                                                                                  # strip) short of the rear panel, like the front
+                                                                                  # seam: tips out without rubbing either face
     # light lines: head (4 wide) to the rebate floor, stem (5.8 wide) through
     # the ring into the slot opening; channels LIGHT_CLEAR oversize
     xr, zr0, zr1 = WIN_LINE_REAR
