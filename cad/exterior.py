@@ -319,6 +319,15 @@ def light(name, part):
     return one(name, part, ACCENT_TRANS)
 
 
+# Light-line inserts (translucent PETG T bars: top cover, window lines, grip)
+# sit in channels LIGHT_CLEAR wider per side and longer at each end, so they
+# seat although FDM prints slots narrow and ribs wide (DESIGN_REVIEW PRINT-04,
+# test print T15). The depths stay exact: the insert's shoulder bears on the
+# channel's step, at least 0.5 mm wide even with the insert pushed to one
+# side, so no light gets round the head.
+LIGHT_CLEAR = 0.2
+
+
 # --- Base ------------------------------------------------------------------
 
 # M5 bolt positions on the top / bottom rails (slot centres), clear of the
@@ -669,7 +678,9 @@ def top_cover():
     # plate 11 mm below; a baffle wall keeps the light out of the slots
     yc, zs0 = TOP_LINE_Y, Z_TOP - skin
     line = box(40, yc - 2, Z_TOP - 3, 400, yc + 2, Z_TOP) + box(40, yc - 3, zs0 - 1, 400, yc + 3, Z_TOP - 3)
-    p -= box(39.95, yc - 2.05, Z_TOP - 3.05, 400.05, yc + 2.05, Z_TOP + 1) + box(39.95, yc - 3.05, zs0 - 1.05, 400.05, yc + 3.05, Z_TOP - 2.95)
+    lc = LIGHT_CLEAR
+    p -= box(40 - lc, yc - 2 - lc, Z_TOP - 3.05, 400 + lc, yc + 2 + lc, Z_TOP + 1) \
+        + box(40 - lc, yc - 3 - lc, zs0 - 1.05, 400 + lc, yc + 3 + lc, Z_TOP - 2.95)
     p += box(40, yc - TOP_LED_ROOM / 2 - 1.3, Z_PLATE + 0.6, 400, yc - TOP_LED_ROOM / 2, zs0 + 0.01)   # baffle
     out = split("top_cover", p, xs=[TOP_SEAM_X])
     out.update(split("light_top", clip(line), xs=[TOP_SEAM_X], color=ACCENT_TRANS))
@@ -1212,9 +1223,10 @@ def left_panel():
     c = GRIP_T + 0.3                                                         # grip: hole for the cup, light-line channel, cable groove
     p -= box(GRIP_X[0] - c, Y_L - 1, GRIP_Z[0] - c, GRIP_X[1] + c, 1, H - S + 0.3)
     lx0, lx1, zl = GRIP_LED_X[0], GRIP_LED_X[1], GRIP_LED_Z
-    p -= box(lx0 - 0.05, Y_L - 1, zl - 2.05, lx1 + 0.05, Y_L + 2.6, zl + 2.05)
-    p -= box(lx0 - 0.05, Y_L + 2.5, zl - 3.0, lx1 + 0.05, 1, zl + 3.0)
-    p -= box(lx1 + 1, -2.0, H - S - 10, lx1 + 5, 1, zl + 3.0)
+    lc = LIGHT_CLEAR
+    p -= box(lx0 - lc, Y_L - 1, zl - 2 - lc, lx1 + lc, Y_L + 2.6, zl + 2 + lc)
+    p -= box(lx0 - lc, Y_L + 2.5, zl - 2.9 - lc, lx1 + lc, 1, zl + 2.9 + lc)
+    p -= box(lx1 + 1, -2.0, H - S - 10, lx1 + 5, 1, zl + 2.9 + lc)
     for x, z in LEFT_SCREWS:
         p -= cyl("y", (x, Y_L / 2, z), P.M5_CLEAR / 2, 14)
         p -= Pos(x, Y_L - 0.01, z) * (Rot(X=-90) * Cone(5.1, P.M5_CLEAR / 2, 2.4, align=(Align.CENTER, Align.CENTER, Align.MIN)))
@@ -1299,19 +1311,21 @@ def window():
     bez -= box(ACR_X[0], yb, ACR_Z[0], ACR_X[1], Y_R + 2, ACR_Z[1])
     bez -= box(25, W - 1, 25, D - 25, Y_R + 2, H - 25)
     # light lines: head (4 wide) to the rebate floor, stem (5.8 wide) through
-    # the ring into the slot opening; channels 0.05 / 0.1 mm oversize
+    # the ring into the slot opening; channels LIGHT_CLEAR oversize
     xr, zr0, zr1 = WIN_LINE_REAR
     zb, xb0, xb1 = WIN_LINE_BOTTOM
     lines = [box(xr - 2, yb - 2.5, zr0, xr + 2, yb, zr1) + box(xr - 2.9, W - 1.6, zr0, xr + 2.9, yb - 2.5, zr1),
              box(xb0, yb - 2.5, zb - 2, xb1, yb, zb + 2) + box(xb0, W - 1.6, zb - 2.9, xb1, yb - 2.5, zb + 2.9)]
-    bez -= box(xr - 2.05, yb - 2.6, zr0 - 0.05, xr + 2.05, yb + 0.1, zr1 + 0.05)
-    bez -= box(xr - 3.0, W - 0.1, zr0 - 0.05, xr + 3.0, yb - 2.5, zr1 + 0.05)
-    bez -= box(xb0 - 0.05, yb - 2.6, zb - 2.05, xb1 + 0.05, yb + 0.1, zb + 2.05)
-    bez -= box(xb0 - 0.05, W - 0.1, zb - 3.0, xb1 + 0.05, yb - 2.5, zb + 3.0)
+    lc = LIGHT_CLEAR
+    bez -= box(xr - 2 - lc, yb - 2.6, zr0 - lc, xr + 2 + lc, yb + 0.1, zr1 + lc)
+    bez -= box(xr - 2.9 - lc, W - 0.1, zr0 - lc, xr + 2.9 + lc, yb - 2.5, zr1 + lc)
+    bez -= box(xb0 - lc, yb - 2.6, zb - 2 - lc, xb1 + lc, yb + 0.1, zb + 2 + lc)
+    bez -= box(xb0 - lc, W - 0.1, zb - 2.9 - lc, xb1 + lc, yb - 2.5, zb + 2.9 + lc)
     # cable grooves on the back, from the slots to the window opening at the
-    # rear-bottom corner (the LED strips' leads go into the case there)
-    bez -= box(D - 26, W - 0.01, zr0 - 6, xr + 3, W + 2, zr0 - 0.5)
-    bez -= box(xb1 - 1, W - 0.01, zb - 3, D - 25 + 0.5, W + 2, 26)
+    # rear-bottom corner (the LED strips' leads go into the case there); the
+    # rear one stops 0.45 short of its channel
+    bez -= box(D - 26, W - 0.01, zr0 - 6, xr + 3, W + 2, zr0 - lc - 0.45)
+    bez -= box(xb1 - 1, W - 0.01, zb - 2.9 - lc, D - 25 + 0.5, W + 2, 26)
     mx, my, mz = WIN_MAG
     for x in WIN_MAG_X:                                                      # magnets facing the plate's
         bez -= box(x - mx / 2, W - 0.01, WIN_MAG_Z - mz / 2, x + mx / 2, W + my, WIN_MAG_Z + mz / 2)

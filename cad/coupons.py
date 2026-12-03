@@ -112,6 +112,21 @@ def cut_coupons(printed):
               _piece(printed, "mesh_cover_front_", box(E.FRONT_IN - 1, -1, z - 15, 1, 16, z + 15), also="mesh_front_") + ([],)]
     out["coupon_cover_magnets"] = pieces
 
+    # T15 light inserts: 30 mm of three channels, one per print situation (the top
+    # cover's skin, face down; the window bezel's bottom line, upright in the
+    # standing bezel; its rear line, level in it), and the same 30 mm of each insert
+    yc, zs0 = E.TOP_LINE_Y, E.Z_TOP - 4.0
+    zb, xr = E.WIN_LINE_BOTTOM[0], E.WIN_LINE_REAR[0]
+    big = 1e3
+    out["coupon_light_channels"] = [
+        _piece(printed, "top_cover_", box(100, yc - 7, zs0, 130, yc + 7, E.Z_TOP + 1)) + ([],),
+        _piece(printed, "window_bezel_", box(100, P.FRAME_W - 1, zb - 8, 130, E.Y_R + 1, zb + 8)) + ([],),
+        _piece(printed, "window_bezel_", box(xr - 8, P.FRAME_W - 1, 300, E.D + 1, E.Y_R + 1, 330)) + ([],)]
+    out["coupon_light_inserts"] = [
+        _piece(printed, "light_top_", box(100, -big, -big, 130, big, big)) + ([],),
+        _piece(printed, "light_window_bottom_", box(100, -big, -big, 130, big, big)) + ([],),
+        _piece(printed, "light_window_rear_", box(-big, -big, 300, big, big, 330)) + ([],)]
+
     # T13 sled template: two frames with standoff posts (the hole pattern is larger than the bed)
     tpl = PR.sled_template()
     out["coupon_sled_template_a"] = [(Rot(X=-90), tpl["a"], [])]    # world: posts point -y -> up
