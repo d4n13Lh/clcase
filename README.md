@@ -73,6 +73,8 @@ The front cover is exchangeable (magnets). Every design brings its own power but
 
 ## Building the model
 
+To look at the model without building it, download `case.blend` (Blender scene), `case_assembly.step` and `case_assembly.glb` from the [2026-12-01 snapshot release](https://github.com/d4n13Lh/clcase/releases/tag/snapshot-2026-12-01) (newer snapshots, if any, are on the [releases page](https://github.com/d4n13Lh/clcase/releases)). They lag behind the source; build it for the current state.
+
 You need [uv](https://docs.astral.sh/uv/) (Python 3.12) and, for the renders, [Blender](https://www.blender.org/) (tested with 5.3).
 
 ```sh
