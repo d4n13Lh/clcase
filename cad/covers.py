@@ -38,7 +38,7 @@ from build123d import Compound, Kind, Polyline, Pos, Rot, extrude, loft, make_fa
 from . import params as P
 from .exterior import (
     BUTTON_W, BUTTON_Z, CH_BL, CH_BR, CH_TL, CH_TR, COVER_BACK, FIN_DEPTH, FRONT_SPLIT_Z,
-    GUIDE_CLEAR, ISLAND_W, MAG_POS, MAGNET, PLATE_GAP, PLUNGER_H, PLUNGER_W, SLIM_BUTTON, X_RETAINER, Z_BOT, Z_TOP, ButtonShape,
+    GUIDE_CLEAR, ISLAND_W, MAG_POS, MAGNET, PLATE_GAP, PLATE_GAP_BOTTOM, PLUNGER_H, PLUNGER_W, RIM_LEAD_IN, SLIM_BUTTON, X_RETAINER, Z_BOT, Z_TOP, ButtonShape,
     _chamfered, button_centre, button_cover_cuts, button_light, button_plunger, button_retainer, chamfered_outline, cover_mag_pairs,
     cover_zone, fins, hull, light, slot_outline,
 )
@@ -614,13 +614,26 @@ COVER_DESIGNS = {
 }
 
 
+def _rim_lead_in():
+    """45° lead-in on the rim opening's back edge (x 0), RIM_LEAD_IN deep, at
+    the top and the sides (the bottom has PLATE_GAP_BOTTOM of clearance)."""
+    y0, y1, z0, z1 = -PLATE_GAP, W + PLATE_GAP, -PLATE_GAP_BOTTOM, H
+
+    def outline(x, d):                       # the opening at x, grown by d at the top and the sides
+        f = make_face(Polyline((y0 - d, z0), (y1 + d, z0), (y1 + d, z1 + d), (y0 - d, z1 + d), close=True))
+        return Pos(x, 0, 0) * (Rot(Z=90) * Rot(X=90) * f)
+
+    e = 0.5                                  # run on past the rim's back face
+    return loft([outline(-RIM_LEAD_IN, 0), outline(e, RIM_LEAD_IN + e)])
+
+
 def _cover_mount(cover):
     """The edge running back 10 mm round the front plate (flush with the
     sides, top and bottom) and the magnet pockets in it (cover_mag_pairs):
     in its back face, facing the top fan plate and the floor tiles, and in its
     side faces, facing the plate's side edges."""
     cover += (hull() & box(COVER_BACK - 0.01, Y_L - 10, Z_BOT - 10, 0, Y_R + 10, Z_TOP + 10)) \
-        - box(COVER_BACK - 1, -PLATE_GAP, -PLATE_GAP, 1, W + PLATE_GAP, H + PLATE_GAP)
+        - box(COVER_BACK - 1, -PLATE_GAP, -PLATE_GAP_BOTTOM, 1, W + PLATE_GAP, H) - _rim_lead_in()
     for _, c, _, _, _ in cover_mag_pairs():
         cover -= c
     for y, z in MAG_POS:

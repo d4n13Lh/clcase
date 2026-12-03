@@ -153,7 +153,16 @@ def cover_zone():
 # so the plate never shows and the top cover / side panels come off
 # independently. The cover's top edge rests on the plate and carries it;
 # lift it slightly and pull forward.
-PLATE_GAP = 0.2
+# Rim clearance round the plate (hidden inside the rim): no gap above the
+# plate because the cover hangs on its top edge, so all the vertical clearance
+# is below it, and the sides share the lateral play. Sized for the M5 play of
+# the 6-tile plate (±0.25 per screw) and PETG-CF shrink on the 470 mm cover
+# (DESIGN_REVIEW FRONT-01). RIM_LEAD_IN: 45° chamfer on the opening's back
+# edge at the top and the sides, so the rim finds the plate when pushed
+# straight back; the bottom's clearance is its own lead-in.
+PLATE_GAP = 0.5               # each side (y)
+PLATE_GAP_BOTTOM = 1.0        # below the plate (z); none above it
+RIM_LEAD_IN = 0.8
 
 
 def clip(part):
@@ -722,10 +731,12 @@ MAG_POS = []                  # no magnets on the plate's front face (no pads be
 # so a seated pair still pulls the cover back onto the plate (lined-up pockets
 # give no force at rest, and the power button's switch spring pushes the cover
 # forward). Clear of the plate screws, the top plate's bolts and magnets, the
-# floor bolts, feet and seam (y 110) and the cover's tile seams.
+# floor bolts, feet and seam (y 110) and the cover's tile seams. The floor
+# pair sits 0.5 below the floor tiles' middle: 1.9 mm of skin to the rim
+# opening (PLATE_GAP_BOTTOM below the plate) and to the tiles' underside.
 EDGE_MAG = (10.2, 5.2, 3.2)   # pocket (along the edge, across, depth)
 COVER_MAG_BACK = [(30.0, H + P.TOP_PLATE_T / 2), (W - 30.0, H + P.TOP_PLATE_T / 2),
-                  (95.0, -FLOOR_T / 2), (W - 95.0, -FLOOR_T / 2)]
+                  (95.0, -FLOOR_T / 2 - 0.5), (W - 95.0, -FLOOR_T / 2 - 0.5)]
 COVER_MAG_SIDE_Z = 235.0
 COVER_MAG_PRELOAD = 0.75
 # dust mesh: the front 4 mm of the front plate, over its whole face, printed
