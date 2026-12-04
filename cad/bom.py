@@ -88,7 +88,7 @@ MODULES = [("Front plate", ("mesh_cover_front", "button_switch_holder")),
            ("Left panel", ("left_panel", "grip_cup", "light_grip")),
            ("Window", ("window_bezel", "light_window")),
            ("Rear", ("rear_panel", "psu_bracket", "gpu_carrier", "gpu_slot_cover")),
-           ("Base", ("bottom_plate", "foot", "floor_plate", "floor_cover", "floor_beam")),
+           ("Base", ("bottom_plate", "bottom_strip", "foot", "floor_plate", "floor_cover", "floor_beam")),
            ("Sled", ("tray_",)),
            ("Fan brackets", ("bracket_",)),
            ("Interior", ("psu_", "gpu_rest", "cover_top_tray", "cable_board"))]

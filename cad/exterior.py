@@ -415,17 +415,25 @@ BASE_CRADLE_SCREWS = [(300.0, 55.0), (370.0, 55.0)]
 BASE_DOWELS = ([("y", x, BASE_SEAM[1]) for x in (25.0, 75.0, 92.0, 425.0)]   # x 92: between the tray-rail bolt (x 105) and floor fan 1
                + [("x", BASE_SEAM[0], y) for y in (30.0, 70.0, 271.0)])
 BOTTOM_T = 4.0                # bottom plate (floor filter), z -20..-16
+# The removable filter lies between two solid end strips that the feet clamp (each strip's holes fit the
+# feet's bodies, the wider bases press it up, a collar round each hole bears on the floor tile), so the
+# filter goes round no foot. Its x range; the strips end 0.15 mm short of it on each side of the joint.
+BOTTOM_FILTER_X = (37.0, 393.0)   # 5 mm clear of the front feet's bases (x 2..32) and the rear ones' (x 398..428)
+BOTTOM_STRIP_COLLAR = 3.0         # collar round each foot hole, from the strip's top up to the floor tile
 # bottom plate grid: its bars (x 105 / 320, y 100 / 180), the seam (x 210) and the rim. Magnets sit where a
 # bar or the seam meets the rim (none at the inner crossings): a pair (plate + floor tile), or where a floor
 # fan bracket is (no tile) one in the plate only (its partner goes into a blank if the floor is ever closed).
-# Front / rear: on the rails' lines between the M5s. The window edge hangs in a groove (WIN_GROOVE).
+# Front / rear: 8 mm inside the filter's ends; rim nodes next to a floor-tile bolt or cradle screw are skipped.
+# The window edge hangs in a groove (WIN_GROOVE).
 BOTTOM_BARS_X, BOTTOM_BARS_Y = (105.0, 320.0), (100.0, 180.0)
-BOTTOM_GRID_X = (S / 2, BOTTOM_BARS_X[0], BOTTOM_SEAM_X - 12.0, BOTTOM_SEAM_X + 12.0, BOTTOM_BARS_X[1], D - S / 2)
+BOTTOM_GRID_X = (BOTTOM_FILTER_X[0] + 8.0, BOTTOM_BARS_X[0], BOTTOM_SEAM_X - 12.0, BOTTOM_SEAM_X + 12.0,
+                 BOTTOM_BARS_X[1], BOTTOM_FILTER_X[1] - 8.0)
 BOTTOM_GRID_Y = (28.0, BOTTOM_BARS_Y[0], BOTTOM_BARS_Y[1], W - 28.0)
 BOTTOM_SCREW_NODES = [(BOTTOM_BARS_X[0], P.TRAY_Y - S / 2)]
 # window edge: the plate's upstand + tongue slides into a groove in a rib along the skirt's inside (x range,
 # rib inner face y, groove z0 / z1, tongue z0 / z1 and tip y)
 WIN_GROOVE = (38.0, 392.0, 261.0, -12.6, -10.4, -12.3, -10.7, 263.5)
+WIN_TONGUE_CH = 0.8           # chamfer on the tongue's top outer edge: it passes the groove's top edge as the plate swings up
 MAG_D, MAG_H = 10.2, 3.2      # 10 x 3 mm magnet pockets
 
 
@@ -468,6 +476,8 @@ def bottom_magnets():
         for x in BOTTOM_GRID_X:
             rim = x in (BOTTOM_GRID_X[0], BOTTOM_GRID_X[-1]) or y in (BOTTOM_GRID_Y[0], BOTTOM_GRID_Y[-1])
             if not rim or (x, y) in BOTTOM_SCREW_NODES or any(abs(x - cx) < FOOT_X / 2 + 9.5 and abs(y - cy) < FOOT_Y / 2 + 9.5 for cx, cy in feet):
+                continue
+            if any((x - bx) ** 2 + (y - by) ** 2 < 12.0 ** 2 for bx, by in BASE_BOLTS + BASE_CRADLE_SCREWS):   # head in the tile's underside
                 continue
             under_bracket = cut.min.X - 6 < x < cut.max.X + 6 and y > cut.min.Y - 6
             (only if under_bracket else pairs).append((x, y))
@@ -519,21 +529,38 @@ def floor_plate():
 
 
 def bottom_plate():
-    """Floor filter, 2 halves: 4 mm plate with the mesh printed in (like the
-    front plate: solid frame + mesh volume for a slicer modifier), flush with
-    the skirt's bottom edge. Hangs on magnets under the floor tiles (bosses on
-    top, one on every node of its bar grid; under the floor fan brackets they
-    wait for a closed floor) and, at the window edge, on a tongue in a groove
-    of the skirt: hook that edge in, swing the plate up. The foot holes are
-    larger than the foot bases, so it comes off by hand without touching the
-    feet. Ribs on top stiffen the mesh."""
+    """Floor filter between two fixed end strips, flush with the skirt's bottom edge.
+
+    Filter, 2 halves: 4 mm plate with the mesh printed in (like the front
+    plate: solid frame + mesh volume for a slicer modifier). Hangs on magnets
+    under the floor tiles (bosses on top, one on every rim node of its bar
+    grid; under the floor fan brackets they wait for a closed floor) and, at
+    the window edge, on a tongue in a groove of the skirt: hook that edge in,
+    swing the half up about its window-side bottom edge
+    (tools/bottom_swing.py checks the path). It goes round no foot, so it
+    comes off by hand without touching them. Ribs on top stiffen the mesh.
+
+    End strips (`bottom_strip_front` / `_rear`): solid, clamped by the feet.
+    Each strip's holes fit the feet's bodies, the wider bases press it up
+    and a collar round each hole bears on the floor tile."""
     z0, z1 = Z_BOT, Z_BOT + BOTTOM_T
+    ztop = -FLOOR_T                                                  # the floor tiles' underside
     slab = _base_slab(z0 - 1, -P.FLOOR_PLATE_T)
     shell = offset(slab, amount=-(SKIRT_T + 0.3), openings=[f for f in slab.faces() if abs(f.normal_at().Z) > 0.99])
     opening = ((slab - shell) & box(-10, -50, z0, X_R + 10, Y_R + 50, z0 + 0.5)).faces().sort_by(Axis.Z)[0]
-    outer = extrude(opening, amount=BOTTOM_T, dir=(0, 0, 1))         # straight edges: the skirt's bottom opening is its narrowest
-    for cx, cy in (foot_centre(x, y) for x, y in FOOT_XY):
-        outer -= box(cx - FOOT_X / 2 - 0.5, cy - FOOT_Y / 2 - 0.5, z0 - 1, cx + FOOT_X / 2 + 0.5, cy + FOOT_Y / 2 + 0.5, z1 + 1)
+    whole = extrude(opening, amount=BOTTOM_T, dir=(0, 0, 1))         # straight edges: the skirt's bottom opening is its narrowest
+    fx0, fx1 = BOTTOM_FILTER_X
+    out = {}
+    for name, xa, xb in (("bottom_strip_front", -50.0, fx0 - 0.15), ("bottom_strip_rear", fx1 + 0.15, X_R + 50)):
+        cut = box(xa, -100, z0 - 1, xb, Y_R + 100, ztop + 1)
+        strip = whole & cut
+        within = extrude(opening, amount=ztop - z0, dir=(0, 0, 1)) & cut
+        for x, y in FOOT_XY:
+            if xa < x < xb:
+                strip += foot_body_box(x, y, z1 - 0.01, ztop, grow=0.3 + BOTTOM_STRIP_COLLAR) & within
+                strip -= foot_body_box(x, y, z0 - 1, ztop + 1, grow=0.3)
+        out.update(one(name, strip, BODY))
+    outer = whole & box(fx0 + 0.15, -100, z0 - 1, fx1 - 0.15, Y_R + 100, z1 + 1)
     rim, bar = 6.0, 6.0
     bottom = outer.faces().sort_by(Axis.Z)[0]
     frame = outer - extrude(offset(bottom, amount=-rim), amount=BOTTOM_T + 1, dir=(0, 0, 1))
@@ -556,16 +583,17 @@ def bottom_plate():
         ribs += box(full[0], yb - 1.25, z1 - 0.01, full[2], yb + 1.25, z1 + 4)
     ribs &= extrude(outer.faces().sort_by(Axis.Z)[-1], amount=4)
     frame += ribs
-    ztop = -FLOOR_T                                                               # up to the tile's underside (or a blank's)
-    for x, y in pairs + only:
+    for x, y in pairs + only:                                                     # bosses up to the tile's underside (or a blank's)
         frame += cyl("z", (x, y, (z1 + ztop) / 2), 7.0, ztop - z1)
         frame -= cyl("z", (x, y, ztop - MAG_H / 2 + 0.01), MAG_D / 2, MAG_H)
     gx0, gx1, ry, gz0, gz1, tz0, tz1, tip = WIN_GROOVE                           # window edge: upstand + tongue into the groove
-    frame += box(gx0, ry - 3.7, z1 - 0.01, gx1, ry - 0.7, tz1) + box(gx0, ry - 0.71, tz0, gx1, tip, tz1)
+    tongue = box(gx0, ry - 0.71, tz0, gx1, tip, tz1)
+    tongue = chamfer([e for e in tongue.edges() if abs(e.center().Y - tip) < 0.01 and abs(e.center().Z - tz1) < 0.01], length=WIN_TONGUE_CH)
+    frame += box(gx0, ry - 3.7, z1 - 0.01, gx1, ry - 0.7, tz1) + tongue
     seam = box(BOTTOM_SEAM_X - 0.15, full[1], z0 - 1, BOTTOM_SEAM_X + 0.15, full[3], z1 + 10)
     frame -= seam
     mesh -= seam
-    out = split("bottom_plate", frame, xs=[BOTTOM_SEAM_X], color=BODY)
+    out.update(split("bottom_plate", frame, xs=[BOTTOM_SEAM_X], color=BODY))
     out.update(split("mesh_bottom", mesh, xs=[BOTTOM_SEAM_X], color=MESH))
     return out
 
@@ -599,6 +627,8 @@ def base_parts():
     from .brackets import bracket_footprints
     for i, (x, y) in enumerate(FOOT_XY):
         cx, cy = foot_centre(x, y)
+        assert cx + FOOT_X / 2 <= BOTTOM_FILTER_X[0] - 4 or cx - FOOT_X / 2 >= BOTTOM_FILTER_X[1] + 4, \
+            f"foot_{i+1}'s base is not fully under an end strip of the bottom plate"
         base = box(cx - FOOT_X / 2, cy - FOOT_Y / 2, -P.FEET_H, cx + FOOT_X / 2, cy + FOOT_Y / 2, Z_BOT)
         base = chamfer([e for e in base.edges() if abs(e.center().Z + P.FEET_H) < 0.01], length=4)
         foot = base + foot_body_box(x, y, Z_BOT - 0.01, 0.0)
