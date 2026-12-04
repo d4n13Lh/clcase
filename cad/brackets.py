@@ -41,7 +41,7 @@ cover); there are no loose mesh inlays.
 from build123d import Location, Plane, Pos
 
 from . import params as P
-from .shell import FAN_YC, FLOOR_TOP_FAN_XC, H, S, SIDE_FAN_SHIFT, W, box, cyl, one
+from .shell import FAN_YC, FLOOR_FAN_XC, H, S, SIDE_FAN_SHIFT, TOP_FAN_XC, W, box, cyl, one
 
 # --- bracket -----------------------------------------------------------------------
 BR_L, BR_W, BR_T = 190.0, 136.0, 5.0
@@ -53,7 +53,8 @@ H140, H120 = P.FAN140_HOLES / 2, P.FAN120_HOLES / 2
 PIN = 4.6
 
 FAN = P.FAN140
-FAN_X0 = tuple(xc - FAN / 2 for xc in FLOOR_TOP_FAN_XC)           # x 130, 270
+TOP_FAN_X0 = tuple(xc - FAN / 2 for xc in TOP_FAN_XC)             # x 130, 270
+FLOOR_FAN_X0 = tuple(xc - FAN / 2 for xc in FLOOR_FAN_XC)         # x 115, 255
 SPAN_MID_Y = (P.TRAY_Y - S / 2 + W - S / 2) / 2                   # y 185 (= FAN_YC)
 
 # fan positions that follow from the brackets
@@ -199,9 +200,9 @@ def _place(part, origin, x_dir, z_dir):
 def bracket_placements():
     """(name, origin, local x direction (-x = slide-in end), local z (away from the members))."""
     out = []
-    for i, x0 in enumerate(FAN_X0):
-        xc = x0 + FAN / 2
+    for i, xc in enumerate(TOP_FAN_XC):
         out.append((f"bracket_top_{i+1}", (xc, SPAN_MID_Y, H), (0, 1, 0), (0, 0, 1)))
+    for i, xc in enumerate(FLOOR_FAN_XC):
         out.append((f"bracket_floor_{i+1}", (xc, SPAN_MID_Y, 0.0), (0, 1, 0), (0, 0, -1)))
     for i, zc in enumerate(FRONT_ZC):
         out.append((f"bracket_front_{i+1}", (S, SPAN_MID_Y, zc), (0, 1, 0), (1, 0, 0)))

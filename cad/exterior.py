@@ -18,8 +18,8 @@ from build123d import (
 
 from . import params as P
 from .shell import (
-    ACCENT, ACCENT_TRANS, ACRYLIC, BODY, D, MESH, FAN_YC, FLOOR_TOP_FAN_XC, GPU_BAY_Y0, GPU_SLOT_Z,
-    GPU_TAB_Z, H, S, SIDE_FAN_Y0, SIDE_FAN_YC, TPU, W, X_F, X_R, Y_L, Y_R, box, cyl, gpu_pcb_y, gpu_screw_y, one, slots, split,
+    ACCENT, ACCENT_TRANS, ACRYLIC, BODY, D, MESH, FAN_YC, FLOOR_FAN_XC, GPU_BAY_Y0, GPU_SLOT_Z,
+    GPU_TAB_Z, H, S, SIDE_FAN_Y0, SIDE_FAN_YC, TOP_FAN_XC, TPU, W, X_F, X_R, Y_L, Y_R, box, cyl, gpu_pcb_y, gpu_screw_y, one, slots, split,
 )
 
 Z_BOT = -20.0                               # bottom of the skirt (feet go below it)
@@ -412,7 +412,7 @@ BASE_BOLTS = ([(x, y) for x in (S / 2, D - S / 2) for y in (80.0, 140.0, 200.0)]
 # the left band (rear chamber floor) also hangs on the PSU cradle, which is
 # bolted to both rails: M3 from below into inserts in the cradle
 BASE_CRADLE_SCREWS = [(300.0, 55.0), (370.0, 55.0)]
-BASE_DOWELS = ([("y", x, BASE_SEAM[1]) for x in (25.0, 75.0, 125.0, 425.0)]
+BASE_DOWELS = ([("y", x, BASE_SEAM[1]) for x in (25.0, 75.0, 92.0, 425.0)]   # x 92: between the tray-rail bolt (x 105) and floor fan 1
                + [("x", BASE_SEAM[0], y) for y in (30.0, 70.0, 271.0)])
 BOTTOM_T = 4.0                # bottom plate (floor filter), z -20..-16
 # bottom plate grid: its bars (x 105 / 320, y 100 / 180), the seam (x 210) and the rim. Magnets sit where a
@@ -442,7 +442,7 @@ def _skirt_ring(t=SKIRT_T):
 
 def _floor_fan_xy():
     """Floor fan footprints (x0, y0, x1, y1)."""
-    return [(xc - P.FAN140 / 2, SIDE_FAN_Y0, xc + P.FAN140 / 2, SIDE_FAN_Y0 + P.FAN140) for xc in FLOOR_TOP_FAN_XC]
+    return [(xc - P.FAN140 / 2, SIDE_FAN_Y0, xc + P.FAN140 / 2, SIDE_FAN_Y0 + P.FAN140) for xc in FLOOR_FAN_XC]
 
 
 def _floor_bracket_cut():
@@ -602,11 +602,12 @@ def base_parts():
         base = box(cx - FOOT_X / 2, cy - FOOT_Y / 2, -P.FEET_H, cx + FOOT_X / 2, cy + FOOT_Y / 2, Z_BOT)
         base = chamfer([e for e in base.edges() if abs(e.center().Z + P.FEET_H) < 0.01], length=4)
         foot = base + foot_body_box(x, y, Z_BOT - 0.01, 0.0)
-        for fp in bracket_footprints("floor", clear=0.3):                    # notch around a floor bracket and its fan
+        fb = foot.bounding_box()                                             # all 4 feet alike: none reaches a floor fan or its bracket
+        for fp in bracket_footprints("floor", clear=0.3):
             b = fp.bounding_box()
-            foot -= box(b.min.X, b.min.Y - 2.5, Z_BOT, b.max.X, b.max.Y, b.max.Z)
+            assert b.max.X <= fb.min.X or fb.max.X <= b.min.X or b.max.Y <= fb.min.Y or fb.max.Y <= b.min.Y, f"foot_{i+1} meets a floor fan bracket"
         for fx0, fy0, fx1, fy1 in _floor_fan_xy():
-            foot -= box(fx0 - 0.5, fy0 - 0.5, Z_BOT, fx1 + 0.5, fy1 + 0.5, 0.01)
+            assert fx1 + 0.5 <= fb.min.X or fb.max.X <= fx0 - 0.5 or fy1 + 0.5 <= fb.min.Y or fb.max.Y <= fy0 - 0.5, f"foot_{i+1} is in a floor fan's way"
         foot -= cyl("z", (x, y, (0 - P.FEET_H) / 2), P.M5_CLEAR / 2, 60)
         foot -= cyl("z", (x, y, -P.FEET_H + FOOT_PAD_T + 3), 5.0, 6.0)          # bolt head
         pad = box(cx - FOOT_X / 2 + 4, cy - FOOT_Y / 2 + 4, -P.FEET_H, cx + FOOT_X / 2 - 4, cy + FOOT_Y / 2 - 4, -P.FEET_H + FOOT_PAD_T)
@@ -637,7 +638,7 @@ def top_fan_plate():
     fps = bracket_footprints("top")
     for fp in fps:
         p -= fp & box(-1000, -1000, -1000, 1000, 1000, H + 5.3)               # pocket only up to 0.3 above the bracket
-    for xc in FLOOR_TOP_FAN_XC:
+    for xc in TOP_FAN_XC:
         p -= cyl("z", (xc, SIDE_FAN_YC, H + t / 2), P.FAN140 / 2 - 4, t + 2)
     for x, y in top_plate_bolts():
         p -= cyl("z", (x, y, H + t / 2), P.M5_CLEAR / 2, t + 2)
@@ -1129,8 +1130,9 @@ def front_plate():
     return out
 
 
-FLOOR_BEAM_X = (55.0, 129.0)   # floor beam on the tray rail's and the right bottom rail's tops, in front of floor fan 1
-COVER_SPLIT_X = 270.0          # floor covers split between the two floor fans
+FLOOR_BEAM_X = (55.0, FLOOR_FAN_XC[0] - P.FAN140 / 2 - 1)   # floor beam on the tray rail's and the right bottom rail's tops, 1 mm in front of floor fan 1 (x 114)
+FLOOR_BEAM_SCREW_X = (65.0, FLOOR_BEAM_X[1] - 10)           # M5 into both rails' top slots, 10 mm in from the beam's ends
+COVER_SPLIT_X = FLOOR_FAN_XC[0] + P.FAN140 / 2              # floor covers split between the two floor fans (x 255)
 
 
 def floor_covers():
@@ -1149,7 +1151,7 @@ def floor_covers():
     out = {}
     bx0, bx1 = FLOOR_BEAM_X
     beam = box(bx0, P.TRAY_Y - S + 2, rt, bx1, W - 2, z0)
-    for x in (65.0, 120.0):
+    for x in FLOOR_BEAM_SCREW_X:
         for y in (P.TRAY_Y - S / 2, W - S / 2):
             beam -= cyl("z", (x, y, (rt + z0) / 2), P.M5_CLEAR / 2, 10)
             beam -= cyl("z", (x, y, z0 - 1.5 + 0.01), 5.3, 3.0)
@@ -1167,7 +1169,7 @@ def floor_covers():
             part += peg - split_
         return part
 
-    fan_cut = [cyl("z", (xc, SIDE_FAN_YC, (z0 + z1) / 2), 68, 10) for xc in FLOOR_TOP_FAN_XC]
+    fan_cut = [cyl("z", (xc, SIDE_FAN_YC, (z0 + z1) / 2), 68, 10) for xc in FLOOR_FAN_XC]
     a = box(51.0, P.FAN_Y0, z0, COVER_SPLIT_X, W - 5, z1)
     a += box(bx1 + 0.5, W - 15, rt, COVER_SPLIT_X, W - 5, z0 + 0.01)        # rib on the right rail
     a = pegs(a, [(160.0, W - S / 2), (240.0, W - S / 2)], "x")
@@ -1192,7 +1194,7 @@ def floor_covers():
     left -= box(P.LEFT_BAR_X - 0.5, -1, rt - 10, P.LEFT_BAR_X + S + 1, S + 0.5, z1 + 1)   # left bar post
     left -= box(P.LEFT_BAR_X - 5.2, -1, rt - 10, P.LEFT_BAR_X + S + 1, S + 5.6, z1 + 1)   # radiator hat bracket (wall + flange)
     out.update(one("floor_cover_left", left))
-    x0 = FLOOR_TOP_FAN_XC[0] - P.FAN140 / 2                                   # beam .. tray ledge: one TPU pad on fan 1's corner,
+    x0 = FLOOR_FAN_XC[0] - P.FAN140 / 2                                   # beam .. tray ledge: one TPU pad on fan 1's corner,
     px, py = x0 + 4.5, SIDE_FAN_Y0 + 4.5                                      # its peg pressed into a blind hole in cover 1
     pad = cyl("z", (px, py, (P.FAN140_T + z0) / 2), 3.0, z0 - P.FAN140_T) + cyl("z", (px, py, z0 + 0.7), 1.5, 1.4)
     out["floor_cover_1"] = out["floor_cover_1"] - cyl("z", (px, py, z0 + 0.7), 1.6, 1.42)

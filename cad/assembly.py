@@ -74,9 +74,9 @@ def components():
     for i in range(3):
         _fan(c, f"front_fan_{i+1}", P.FAN140, P.FAN140_T, "x",
              (brackets.FRONT_FAN_X0, P.FAN_Y0, P.PROFILE + 5 + i * P.FAN140))
-    for i, x in enumerate((130.0, 270.0)):
-        _fan(c, f"floor_fan_{i+1}", P.FAN140, P.FAN140_T, "z", (x, shell.SIDE_FAN_Y0, brackets.FLOOR_FAN_Z0))   # in, blowing up
-        _fan(c, f"top_fan_{i+1}", P.FAN140, P.FAN140_T, "z", (x, shell.SIDE_FAN_Y0, brackets.TOP_FAN_Z0))       # out, blowing up
+    for i, (xf, xt) in enumerate(zip(brackets.FLOOR_FAN_X0, brackets.TOP_FAN_X0)):
+        _fan(c, f"floor_fan_{i+1}", P.FAN140, P.FAN140_T, "z", (xf, shell.SIDE_FAN_Y0, brackets.FLOOR_FAN_Z0))   # in, blowing up
+        _fan(c, f"top_fan_{i+1}", P.FAN140, P.FAN140_T, "z", (xt, shell.SIDE_FAN_Y0, brackets.TOP_FAN_Z0))       # out, blowing up
     return c
 
 

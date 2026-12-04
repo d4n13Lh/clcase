@@ -34,7 +34,8 @@ FAN_YC = P.FAN_Y0 + P.FAN140 / 2
 SIDE_FAN_SHIFT = 2.3
 SIDE_FAN_Y0 = P.FAN_Y0 + SIDE_FAN_SHIFT
 SIDE_FAN_YC = FAN_YC + SIDE_FAN_SHIFT
-FLOOR_TOP_FAN_XC = (130 + 70, 270 + 70)
+TOP_FAN_XC = (130 + 70, 270 + 70)        # x 130..410: fans edge to edge, the rear one at the rear rail
+FLOOR_FAN_XC = (115 + 70, 255 + 70)      # x 115..395: 15 mm forward of the top fans, clear of the rear feet
 ZONE_C = Color(1.0, 0.5, 0.1, 0.25)
 
 # vertical GPU: slot bay of P.GPU_SLOTS positions, board side first; a card of n
@@ -123,7 +124,7 @@ def one(name, part, color=BODY):
 def floor_plate():
     t = P.FLOOR_PLATE_T
     p = box(0, 0, -t, D, W, 0)
-    for xc in FLOOR_TOP_FAN_XC:
+    for xc in FLOOR_FAN_XC:
         p -= cyl("z", (xc, FAN_YC, -t / 2), 66, t + 2)
     return split("floor_plate", p, xs=[D / 2], ys=[110])
 
@@ -163,7 +164,7 @@ def filter_drawer():
 def top_fan_plate():
     t = P.TOP_PLATE_T
     p = box(0, 0, H, D, W, H + t)
-    for xc in FLOOR_TOP_FAN_XC:
+    for xc in TOP_FAN_XC:
         p -= cyl("z", (xc, FAN_YC, H + t / 2), 66, t + 2)
     return split("top_fan_plate", p, xs=[D / 2], ys=[110])
 
