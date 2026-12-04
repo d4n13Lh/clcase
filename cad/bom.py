@@ -20,7 +20,7 @@ from . import shell
 S = P.PROFILE
 M5_LENGTHS = (6, 8, 10, 12, 14, 16, 20, 25, 30, 35, 40)
 DENSITY = {"PETG-CF black": 1.30, "PETG black": 1.27, "PETG neon green": 1.27, "PETG translucent green": 1.27, "TPU black": 1.21}
-MESH_FILL = 0.30          # the printed-in dust meshes are sparse infill
+MESH_FILL = 0.35          # the printed-in dust meshes are sparse infill: gyroid 35 % (T03)
 BOSS = P.PANEL_REAR + P.FRAME_D - (P.TRAY_POST_REAR_X + S)    # rear plates on a boss onto post_tray_rear / the PSU rail
 
 

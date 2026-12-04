@@ -99,7 +99,7 @@ The model uses design coordinates (x to the rear, y toward the window, z up) and
 
 - **Materials:** black PETG-CF for the body and everything that carries load (fan brackets, GPU carrier, PSU bracket, sled, feet); neon green PETG for accents; translucent green PETG for the light inserts; TPU for feet pads and liners.
 - **Print the coupons first:** `coupon_inserts` (insert hole sizes), `coupon_sleeve_*` (fit on the 2020 profile), `coupon_mesh` + modifier (mesh pattern and density).
-- **Mesh panels:** load `*_mesh_modifier.stl` onto its part as a modifier: 1 wall, no top or bottom layers, gyroid infill at about 25–35 % (density from test T03).
+- **Mesh panels:** load `*_mesh_modifier.stl` onto its part as a modifier: 1 wall, no top or bottom layers, gyroid infill at 35 % (test T03).
 - **Supports:** the STLs come oriented. The report lists the few parts that still need supports, with the area.
 - **Hardware to buy:** see the bill of materials in [PLAN.md §6](PLAN.md#6-bill-of-materials-draft).
 
