@@ -7,7 +7,9 @@ AMS slots 1, 2, ... Multi-material parts (the power button's translucent core
 + black sleeve) are one object with a part per filament, on a plate of their
 own so the single-material parts don't add filament swaps to every layer. The
 purge volumes are rough (dark to light 550 mm³, else 150-180): let Bambu
-Studio recalculate them (Flushing volumes) if you change colours.
+Studio recalculate them (Flushing volumes) if you change colours. Modifier
+parts (the mesh coupon's) carry their settings in the file, as if added in
+Bambu Studio with Add modifier > Load.
 
 Uses the Bambu Studio flatpak's command line (com.bambulab.BambuStudio). Its
 system presets inherit from parent and template files, which the command line
@@ -34,8 +36,22 @@ PETG_CF = ("Bambu PETG-CF @BBL X1C 0.4 nozzle", "#2B2B2B")
 PETG_BLACK = ("Bambu PETG HF @BBL X1C", "#000000")
 PETG_CLEAR_GREEN = ("Bambu PETG Translucent @BBL X1C", "#39FF14")
 
-# job: [(plate name, [(object name, [(stl, filament), ...]), ...]), ...]
+# mesh modifier (PLAN §5, front plate): the volume prints as gyroid with one wall
+# closing its edges and no top or bottom layers, so the mesh shows on both faces
+def mesh(density):
+    return {"wall_loops": "1", "top_shell_layers": "0", "bottom_shell_layers": "0",
+            "sparse_infill_pattern": "gyroid", "sparse_infill_density": f"{density}%"}
+
+
+# job: [(plate name, [(object name, [part, ...]), ...]), ...]
+# part: (stl, filament) or (stl, filament, settings) for a modifier with its settings
 JOBS = {
+    "T03": [
+        ("T03 front mesh, gyroid 25 % and 35 %", [
+            ("T03 mesh 25 %", [("coupon_mesh", PETG_CF), ("coupon_mesh_modifier", PETG_CF, mesh(25))]),
+            ("T03 mesh 35 %", [("coupon_mesh", PETG_CF), ("coupon_mesh_modifier", PETG_CF, mesh(35))]),
+        ]),
+    ],
     "T05": [
         ("T05 PETG-CF parts", [
             ("T05 island (cover)", [("coupon_button_island", PETG_CF)]),
@@ -77,6 +93,22 @@ def _light(colour):
     return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.5
 
 
+def _modifier(text, obj, stl, settings):
+    """model_settings.config with the part loaded from stl in object obj made a
+    modifier carrying settings."""
+    import re
+    head = f'<metadata key="name" value="{obj}"/>'
+    i = text.index(head)
+    j = text.index("</object>", i)
+    block = text[i:j]
+    m = re.search(rf'<part id="\d+" subtype="normal_part"[^>]*>(?:(?!</part>).)*?key="source_file" value="{stl}.stl".*?</part>', block, re.S)
+    assert m, f"{stl} not found in {obj}"
+    part = m.group(0).replace('subtype="normal_part"', 'subtype="modifier_part"', 1)
+    lines = "".join(f'      <metadata key="{k}" value="{v}"/>\n' for k, v in settings.items())
+    part = part.replace("      <mesh_stat", lines + "      <mesh_stat", 1)
+    return text[:i] + block[:m.start()] + part + block[m.end():] + text[j:]
+
+
 def build(job):
     plates = JOBS[job]
     objects = [o for _, objs in plates for o in objs]   # assemble index = position in this list + 1
@@ -86,7 +118,7 @@ def build(job):
     work.mkdir(parents=True)
     fils = []                                            # AMS slots in order of first use
     for _, parts in objects:
-        for _, f in parts:
+        for _, f, *_ in parts:
             if f not in fils:
                 fils.append(f)
 
@@ -104,7 +136,7 @@ def build(job):
         entries = []
         for _, parts in objs:
             k += 1
-            for stl, f in parts:
+            for stl, f, *_ in parts:
                 path = STL / f"{stl}.stl"
                 if not path.exists():
                     sys.exit(f"{path} missing: run uv run python -m cad.assembly first")
@@ -129,8 +161,11 @@ def build(job):
             data = zin.read(item.filename)
             if item.filename == "Metadata/model_settings.config":
                 text = data.decode()
-                for k, (name, _) in enumerate(objects):
+                for k, (name, parts) in enumerate(objects):
                     text = text.replace(f'<metadata key="name" value="assemble_{k + 1}"/>', f'<metadata key="name" value="{name}"/>', 1)
+                    for stl, _, *mod in parts:
+                        if mod:
+                            text = _modifier(text, name, stl, mod[0])
                 data = text.encode()
             elif item.filename == "Metadata/project_settings.config":
                 cfg = json.loads(data)
@@ -165,7 +200,12 @@ def check(dest):
         parts = []
         for part in re.findall(r"<part .*?</part>", obj, re.S):
             ext = re.search(r'key="extruder" value="(\d+)"', part) or obj_ext
-            parts.append(f"{re.search(r'key=.name. value=.([^\"]*).', part).group(1)} (slot {ext.group(1) if ext else 1})")
+            pname = re.search(r'key=.name. value=.([^\"]*).', part).group(1)
+            if 'subtype="modifier_part"' in part:
+                sets = re.findall(r'key="(wall_loops|top_shell_layers|bottom_shell_layers|sparse_infill_pattern|sparse_infill_density)" value="([^"]*)"', part)
+                parts.append(f"{pname} (modifier: " + ", ".join(f"{k} {v}" for k, v in sets) + ")")
+            else:
+                parts.append(f"{pname} (slot {ext.group(1) if ext else 1})")
         out.append(f"  [{plate_of.get(oid, '?')}] {name}: " + ", ".join(parts))
     area = cfg["printable_area"]
     out.append(f"  printer {cfg['printer_settings_id']}, bed {area[2]}, {cfg['curr_bed_type']}, process {cfg['print_settings_id']}")
