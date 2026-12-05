@@ -106,7 +106,7 @@ ACCENT_NAMES = ("tray_strip",)
 # outer, mainly decorative printed parts (shown white); structural/internal
 # printed parts stay black (fan brackets too, in their own collection), light inserts green
 DECO_NAMES = ("front_cover", "top_cover", "left_panel", "window_bezel", "rear_panel",
-              "base_skirt", "bottom_plate", "bottom_strip", "floor_plate", "drawer_front")
+              "base_skirt", "bottom_plate", "floor_plate", "drawer_front")
 
 
 def classify(name):
@@ -179,7 +179,7 @@ CASE_MODULES = [
     ("Left panel", ("left_panel", "dowel_left", "grip_cup", "light_grip")),
     ("Window", ("window_bezel", "acrylic", "light_window", "dowel_window", "win_magnet_bezel")),
     ("Rear panel", ("rear_panel", "psu_bracket", "gpu_carrier", "gpu_slot_cover")),
-    ("Bottom plate", ("bottom_plate", "mesh_bottom", "bottom_strip", "base_magnet_plate")),   # the magnetic floor filter with its mesh and magnets, the end strips the feet clamp
+    ("Bottom plate", ("bottom_plate", "mesh_bottom", "base_magnet_plate")),   # the magnetic floor filter with its mesh and magnets
     ("Floor plate", ("floor_plate", "dowel_base", "base_magnet_tile", "front_magnet_floor_plate")),   # the floor tiles with their dowels and magnets
     ("Feet", ("foot_",)),
     ("Inner floor", ("floor_cover", "floor_beam")),

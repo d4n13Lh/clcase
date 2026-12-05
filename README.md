@@ -69,7 +69,7 @@ The front cover is exchangeable (magnets). Every design brings its own power but
 | [`tools/make_3mf.py`](tools/make_3mf.py) | Bambu Studio project files for print jobs (test prints T03, T05): plates arranged, X1C presets, filaments per part, mesh modifiers with their settings, checked by slicing |
 | [`tools/render_covers.py`](tools/render_covers.py) | Renders every front cover design (front and window-side views) for comparison |
 | [`tools/sled_path.py`](tools/sled_path.py) | Checks that the sled comes out and its screws can be reached |
-| [`tools/bottom_swing.py`](tools/bottom_swing.py) | Checks that each half of the bottom plate's filter swings on past the skirt, feet and end strips |
+| [`tools/bottom_swing.py`](tools/bottom_swing.py) | Checks that each half of the bottom plate's filter swings on past the skirt and feet, and that the floor fans come out downward |
 | `concepts.html`, `styles.html` | Early layout concepts and style mockups |
 
 ## Building the model

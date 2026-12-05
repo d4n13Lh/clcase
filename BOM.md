@@ -2,7 +2,7 @@
 
 Generated from the model by `uv run python -m cad.assembly` (`cad/bom.py`); edit the model or `cad/bom.py`, not this file. Quantities follow the holes, pockets and parts in the model; `build/report.md` → BOM check confirms that every modelled hardware part is listed here. Screws into the frame are sized for drop-in T-nuts: the clamp + 4 to 5.5 mm.
 
-**Printed parts:** 89 (§9; the report lists 87 print files: the bottom window-ring pieces print as a pair, the plunger's black sleeve with its core). **Bought:** §1-8. **Already owned:** §10. **Open:** §11.
+**Printed parts:** 87 (§9; the report lists 85 print files: the bottom window-ring pieces print as a pair, the plunger's black sleeve with its core). **Bought:** §1-8. **Already owned:** §10. **Open:** §11.
 
 ## 1. Frame (2020, slot 6 B-type)
 
@@ -97,7 +97,7 @@ Generated from the model by `uv run python -m cad.assembly` (`cad/bom.py`); edit
 
 | Item | Qty | Where | Notes |
 |---|---|---|---|
-| Filament: PETG-CF black | 10.5 kg | printed parts (solid model, upper bound) | the slicer gives the real figure after the test prints |
+| Filament: PETG-CF black | 10.6 kg | printed parts (solid model, upper bound) | the slicer gives the real figure after the test prints |
 | Filament: PETG black | 2 g | printed parts (solid model, upper bound) | the slicer gives the real figure after the test prints |
 | Filament: PETG neon green | 65 g | printed parts (solid model, upper bound) | the slicer gives the real figure after the test prints |
 | Filament: PETG translucent green | 59 g | printed parts (solid model, upper bound) | the slicer gives the real figure after the test prints |
@@ -107,18 +107,16 @@ Generated from the model by `uv run python -m cad.assembly` (`cad/bom.py`); edit
 | Hook-up wire (AWG 24-26) and heat-shrink | 1 set | power button (switch, 2 LEDs), LED strip joints |  |
 | Glue for PETG-CF seams (2-part epoxy or similar) | 1 set | front cover (6 tiles, button retainer), sled tiles, window ring (4 pieces), light-line inserts | type to choose (test with T06) |
 
-## 9. Printed parts (89)
+## 9. Printed parts (87)
 
 Print orientation, sizes and support: `build/report.md`; STLs in `build/stl/`. Filament totals: §8.
 
-### Base (21)
+### Base (19)
 
 | Part | Material | Print size (mm) |
 |---|---|---|
 | bottom_plate_1 | PETG-CF black | 173 × 244 × 10 |
-| bottom_plate_2 | PETG-CF black | 183 × 244 × 10 |
-| bottom_strip_front | PETG-CF black | 34 × 241 × 10 |
-| bottom_strip_rear | PETG-CF black | 39 × 241 × 10 |
+| bottom_plate_2 | PETG-CF black | 186 × 244 × 10 |
 | floor_beam | PETG-CF black | 59 × 186 × 8 |
 | floor_cover_1 | PETG-CF black | 204 × 160 × 15 |
 | floor_cover_2 | PETG-CF black | 173 × 160 × 15 |
